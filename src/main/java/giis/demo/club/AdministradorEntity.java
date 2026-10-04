@@ -1,4 +1,4 @@
 package giis.demo.club;
 
-public class AdministradorEntity {
+public class AdministradorEntity extends EmpleadoEntity{
 }
