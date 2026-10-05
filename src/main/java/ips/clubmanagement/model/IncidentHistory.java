@@ -1,17 +1,15 @@
 package ips.clubmanagement.model;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 public class IncidentHistory {
 
     private Integer id;
     private Employee author;
-    private String action;
+    private IncidentChangeType changeType;
+    private String previousValue;
+    private String newValue;
     private LocalDateTime createdAt;
-
-    public IncidentHistory() {
-    }
 
     public Integer getId() {
         return id;
@@ -29,12 +27,28 @@ public class IncidentHistory {
         this.author = author;
     }
 
-    public String getAction() {
-        return action;
+    public IncidentChangeType getChangeType() {
+        return changeType;
     }
 
-    public void setAction(String action) {
-        this.action = action;
+    public void setChangeType(IncidentChangeType changeType) {
+        this.changeType = changeType;
+    }
+
+    public String getPreviousValue() {
+        return previousValue;
+    }
+
+    public void setPreviousValue(String previousValue) {
+        this.previousValue = previousValue;
+    }
+
+    public String getNewValue() {
+        return newValue;
+    }
+
+    public void setNewValue(String newValue) {
+        this.newValue = newValue;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -43,31 +57,5 @@ public class IncidentHistory {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-        IncidentHistory other = (IncidentHistory) o;
-        return id != null && id.equals(other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
-
-    @Override
-    public String toString() {
-        return "IncidentHistory{" +
-                "id=" + id +
-                ", action='" + action + "'" +
-                ", createdAt=" + createdAt +
-                "}";
     }
 }

@@ -8,7 +8,9 @@ public class WaterMeasurement {
 
     private Integer id;
     private Facility facility;
+    private Employee employee;
     private LocalDateTime measuredAt;
+
     private BigDecimal ph;
     private BigDecimal freeChlorine;
     private BigDecimal alkalinity;
@@ -16,6 +18,14 @@ public class WaterMeasurement {
     private BigDecimal calciumHardness;
 
     public WaterMeasurement() {
+    }
+
+    public Employee getEmployee() {
+        return employee;
+    }
+
+    public void setEmployee(Employee employee) {
+        this.employee = employee;
     }
 
     public Integer getId() {

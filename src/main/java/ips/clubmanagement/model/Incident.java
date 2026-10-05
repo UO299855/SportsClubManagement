@@ -1,27 +1,25 @@
 package ips.clubmanagement.model;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public class Incident {
 
     private Integer id;
-    private LocalDate dayCreated;
+
     private Facility facility;
     private Employee creator;
     private Employee assignee;
+
     private IncidentType type;
     private IncidentStatus status;
+
     private String description;
     private LocalDateTime createdAt;
+
     private List<IncidentComment> comments = new ArrayList<>();
     private List<IncidentHistory> history = new ArrayList<>();
-
-    public Incident() {
-    }
 
     public Integer getId() {
         return id;
@@ -29,14 +27,6 @@ public class Incident {
 
     public void setId(Integer id) {
         this.id = id;
-    }
-
-    public LocalDate getDayCreated() {
-        return dayCreated;
-    }
-
-    public void setDayCreated(LocalDate dayCreated) {
-        this.dayCreated = dayCreated;
     }
 
     public Facility getFacility() {
@@ -109,42 +99,5 @@ public class Incident {
 
     public void setHistory(List<IncidentHistory> history) {
         this.history = history;
-    }
-
-    public void addComment(IncidentComment comment) {
-        comments.add(comment);
-    }
-
-    public void addHistoryEntry(IncidentHistory entry) {
-        history.add(entry);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-        Incident other = (Incident) o;
-        return id != null && id.equals(other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
-
-    @Override
-    public String toString() {
-        return "Incident{" +
-                "id=" + id +
-                ", dayCreated=" + dayCreated +
-                ", type=" + type +
-                ", status=" + status +
-                ", description='" + description + "'" +
-                ", createdAt=" + createdAt +
-                "}";
     }
 }

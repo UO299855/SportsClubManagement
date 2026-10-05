@@ -6,7 +6,7 @@ public class Facility {
 
     private Integer id;
     private String name;
-    private String type;
+    private FacilityType type;
     private Team team;
 
     public Facility() {
@@ -28,11 +28,11 @@ public class Facility {
         this.name = name;
     }
 
-    public String getType() {
+    public FacilityType getType() {
         return type;
     }
 
-    public void setType(String type) {
+    public void setType(FacilityType type) {
         this.type = type;
     }
 
