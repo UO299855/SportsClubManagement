@@ -1,0 +1,785 @@
+-- =========================================================
+-- POPULATE.SQL
+-- Datos iniciales válidos para Club Management
+--
+-- Reglas cubiertas:
+-- - Centro abierto de lunes a sábado, 09:00-20:00
+-- - Equipos de al menos 2 empleados
+-- - Cada empleado pertenece como máximo a un equipo
+-- - Varias instalaciones por equipo
+-- - Jornada completa: 8 h/día y 40 h/semana
+-- - Sin jornadas partidas
+-- - Cobertura continua 09:00-20:00
+-- - Jornadas vigentes durante los próximos 90 días
+-- - Mediciones únicamente sobre piscinas
+-- - Mediciones dentro de los umbrales permitidos
+-- - Incidencias coherentes con tipos/estados del modelo
+-- =========================================================
+
+
+-- =========================================================
+-- 1. EQUIPOS
+-- =========================================================
+
+INSERT INTO team (name)
+VALUES ('Equipo Mantenimiento A');
+
+INSERT INTO team (name)
+VALUES ('Equipo Mantenimiento B');
+
+
+-- =========================================================
+-- 2. EMPLEADOS
+--
+-- Empleado 1: administrador, no pertenece a equipo de
+-- mantenimiento.
+--
+-- Cada equipo tiene 4 empleados:
+--   - 2 para cubrir 09:00-17:00
+--   - 2 para cubrir 12:00-20:00
+--
+-- Unos trabajan L-V y otros M-S.
+-- =========================================================
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Administrador', 'ADMIN', TRUE, 22, 11, NULL);
+
+
+-- Equipo A
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Ana', 'EMPLOYEE', TRUE, 22, 11, 1);
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Bruno', 'EMPLOYEE', TRUE, 22, 11, 1);
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Carlos', 'EMPLOYEE', TRUE, 22, 11, 1);
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Diana', 'EMPLOYEE', TRUE, 22, 11, 1);
+
+
+-- Equipo B
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Elena', 'EMPLOYEE', TRUE, 22, 11, 2);
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Fernando', 'EMPLOYEE', TRUE, 22, 11, 2);
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Gabriela', 'EMPLOYEE', TRUE, 22, 11, 2);
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Hugo', 'EMPLOYEE', TRUE, 22, 11, 2);
+
+
+-- =========================================================
+-- 3. INSTALACIONES
+--
+-- Cada equipo mantiene varias instalaciones.
+-- =========================================================
+
+-- Equipo A
+
+INSERT INTO facility (name, type, team_id)
+VALUES ('Piscina Interior', 'POOL', 1);
+
+INSERT INTO facility (name, type, team_id)
+VALUES ('Piscina Exterior', 'POOL', 1);
+
+INSERT INTO facility (name, type, team_id)
+VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1);
+
+
+-- Equipo B
+
+INSERT INTO facility (name, type, team_id)
+VALUES ('Gimnasio Principal', 'GYM', 2);
+
+INSERT INTO facility (name, type, team_id)
+VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 2);
+
+INSERT INTO facility (name, type, team_id)
+VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2);
+
+
+-- =========================================================
+-- 4. JORNADAS
+--
+-- Apertura: 09:00 - 20:00.
+--
+-- Cada equipo:
+--
+-- Empleado A:
+-- L-V 09:00-17:00
+--
+-- Empleado B:
+-- M-S 09:00-17:00
+--
+-- Empleado C:
+-- L-V 12:00-20:00
+--
+-- Empleado D:
+-- M-S 12:00-20:00
+--
+-- Todos trabajan:
+-- 5 días * 8 horas = 40 horas semanales.
+--
+-- Se garantiza cobertura:
+-- Lunes:       09:00-20:00
+-- Martes-V:    09:00-20:00
+-- Sábado:      09:00-20:00
+--
+-- Durante los próximos 90 días.
+-- =========================================================
+
+
+-- ==========================
+-- EQUIPO A
+-- ==========================
+
+-- Ana: lunes-viernes, 09:00-17:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           2,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           NULL,
+           NULL
+       );
+
+
+-- Bruno: martes-sábado, 09:00-17:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           3,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           NULL,
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           NULL
+       );
+
+
+-- Carlos: lunes-viernes, 12:00-20:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           4,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           NULL,
+           NULL
+       );
+
+
+-- Diana: martes-sábado, 12:00-20:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           5,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           NULL,
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           NULL
+       );
+
+
+-- ==========================
+-- EQUIPO B
+-- ==========================
+
+-- Elena: lunes-viernes, 09:00-17:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           6,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           NULL,
+           NULL
+       );
+
+
+-- Fernando: martes-sábado, 09:00-17:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           7,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           NULL,
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           '09:00',
+           NULL
+       );
+
+
+-- Gabriela: lunes-viernes, 12:00-20:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           8,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           NULL,
+           NULL
+       );
+
+
+-- Hugo: martes-sábado, 12:00-20:00
+INSERT INTO schedule (
+    employee_id,
+    start_date,
+    end_date,
+    shift_type,
+    monday_start,
+    tuesday_start,
+    wednesday_start,
+    thursday_start,
+    friday_start,
+    saturday_start,
+    sunday_start
+)
+VALUES (
+           9,
+           CURRENT_DATE,
+           DATEADD('DAY', 90, CURRENT_DATE),
+           'FULL_TIME',
+           NULL,
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           '12:00',
+           NULL
+       );
+
+
+-- =========================================================
+-- 5. SOLICITUDES DE AUSENCIA
+--
+-- No introducimos inicialmente ausencias APPROVED que
+-- puedan romper la cobertura de instalaciones.
+--
+-- Esta solicitud está pendiente, por lo que aún no afecta
+-- a la disponibilidad efectiva.
+-- =========================================================
+
+INSERT INTO leave_request (
+    employee_id,
+    start_date,
+    end_date,
+    type,
+    status
+)
+VALUES (
+           2,
+           DATEADD('DAY', 30, CURRENT_DATE),
+           DATEADD('DAY', 34, CURRENT_DATE),
+           'VACATION',
+           'PENDING'
+       );
+
+
+-- Una solicitud de asunto propio rechazada.
+INSERT INTO leave_request (
+    employee_id,
+    start_date,
+    end_date,
+    type,
+    status
+)
+VALUES (
+           6,
+           DATEADD('DAY', 15, CURRENT_DATE),
+           DATEADD('DAY', 15, CURRENT_DATE),
+           'PERSONAL_LEAVE',
+           'REJECTED'
+       );
+
+
+-- =========================================================
+-- 6. INCIDENCIAS
+--
+-- IncidentType:
+-- FACILITIES
+-- PLATFORM
+-- ECONOMIC
+-- OTHER
+--
+-- IncidentStatus:
+-- OPEN
+-- ASSIGNED
+-- PENDING_REPLY
+-- CLOSED
+--
+-- No hay dos incidencias no cerradas del mismo tipo,
+-- instalación y día.
+-- =========================================================
+
+
+-- Incidencia 1
+-- Piscina Interior
+-- Asignada a Bruno
+INSERT INTO incident (
+    facility_id,
+    creator_id,
+    assignee_id,
+    type,
+    status,
+    description,
+    created_at
+)
+VALUES (
+           1,
+           2,
+           3,
+           'FACILITIES',
+           'ASSIGNED',
+           'Se detecta una fuga de agua junto al borde de la piscina interior.',
+           DATEADD('DAY', -3, CURRENT_TIMESTAMP)
+       );
+
+
+-- Incidencia 2
+-- Gimnasio
+-- Asignada a Fernando
+INSERT INTO incident (
+    facility_id,
+    creator_id,
+    assignee_id,
+    type,
+    status,
+    description,
+    created_at
+)
+VALUES (
+           4,
+           6,
+           7,
+           'FACILITIES',
+           'ASSIGNED',
+           'Una máquina del gimnasio presenta un funcionamiento anómalo.',
+           DATEADD('DAY', -2, CURRENT_TIMESTAMP)
+       );
+
+
+-- Incidencia 3
+-- Plataforma
+-- Asignada a Diana
+INSERT INTO incident (
+    facility_id,
+    creator_id,
+    assignee_id,
+    type,
+    status,
+    description,
+    created_at
+)
+VALUES (
+           2,
+           4,
+           5,
+           'PLATFORM',
+           'PENDING_REPLY',
+           'No se muestran correctamente los datos de la instalación.',
+           DATEADD('DAY', -1, CURRENT_TIMESTAMP)
+       );
+
+
+-- Incidencia cerrada.
+INSERT INTO incident (
+    facility_id,
+    creator_id,
+    assignee_id,
+    type,
+    status,
+    description,
+    created_at
+)
+VALUES (
+           5,
+           8,
+           9,
+           'FACILITIES',
+           'CLOSED',
+           'La iluminación de la pista de tenis no funcionaba correctamente.',
+           DATEADD('DAY', -10, CURRENT_TIMESTAMP)
+       );
+
+
+-- =========================================================
+-- 7. HISTÓRICO DE INCIDENCIAS
+--
+-- El histórico refleja cambios reales de las incidencias.
+-- author_id NULL representa una operación automática
+-- realizada por el sistema.
+-- =========================================================
+
+
+-- Asignación automática incidencia 1
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           1,
+           NULL,
+           'ASSIGNMENT',
+           NULL,
+           '3',
+           DATEADD('DAY', -3, CURRENT_TIMESTAMP)
+       );
+
+
+-- OPEN -> ASSIGNED incidencia 1
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           1,
+           NULL,
+           'STATUS',
+           'OPEN',
+           'ASSIGNED',
+           DATEADD('DAY', -3, CURRENT_TIMESTAMP)
+       );
+
+
+-- Asignación automática incidencia 2
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           2,
+           NULL,
+           'ASSIGNMENT',
+           NULL,
+           '7',
+           DATEADD('DAY', -2, CURRENT_TIMESTAMP)
+       );
+
+
+-- OPEN -> ASSIGNED incidencia 2
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           2,
+           NULL,
+           'STATUS',
+           'OPEN',
+           'ASSIGNED',
+           DATEADD('DAY', -2, CURRENT_TIMESTAMP)
+       );
+
+
+-- Incidencia 3 asignada automáticamente
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           3,
+           NULL,
+           'ASSIGNMENT',
+           NULL,
+           '5',
+           DATEADD('DAY', -1, CURRENT_TIMESTAMP)
+       );
+
+
+-- OPEN -> ASSIGNED
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           3,
+           NULL,
+           'STATUS',
+           'OPEN',
+           'ASSIGNED',
+           DATEADD('DAY', -1, CURRENT_TIMESTAMP)
+       );
+
+
+-- El empleado asignado solicita más detalles
+INSERT INTO incident_history (
+    incident_id,
+    author_id,
+    change_type,
+    previous_value,
+    new_value,
+    created_at
+)
+VALUES (
+           3,
+           5,
+           'STATUS',
+           'ASSIGNED',
+           'PENDING_REPLY',
+           DATEADD('HOUR', 1, DATEADD('DAY', -1, CURRENT_TIMESTAMP))
+       );
+
+
+-- =========================================================
+-- 8. COMENTARIOS
+-- =========================================================
+
+
+-- El asignado de la incidencia 3 solicita más información.
+INSERT INTO incident_comment (
+    incident_id,
+    author_id,
+    content,
+    created_at
+)
+VALUES (
+           3,
+           5,
+           'Necesito más detalles sobre el error que aparece en pantalla.',
+           DATEADD('HOUR', 1, DATEADD('DAY', -1, CURRENT_TIMESTAMP))
+       );
+
+
+-- Comentario del creador de la incidencia 1.
+INSERT INTO incident_comment (
+    incident_id,
+    author_id,
+    content,
+    created_at
+)
+VALUES (
+           1,
+           2,
+           'La fuga se encuentra junto al acceso lateral de la piscina.',
+           DATEADD('HOUR', 1, DATEADD('DAY', -3, CURRENT_TIMESTAMP))
+       );
+
+
+-- =========================================================
+-- 9. MEDICIONES DE AGUA
+--
+-- Solo se realizan sobre instalaciones POOL.
+--
+-- Valores válidos:
+--
+-- pH:              6.0 - 9.0
+-- Cloro:           > 0 y < 5 ppm
+-- Alcalinidad:     40 - 200 ppm
+-- Ácido cianúrico: < 75 ppm
+-- Dureza cálcica:  50 - 899 ppm
+-- =========================================================
+
+
+-- Piscina Interior
+INSERT INTO water_measurement (
+    facility_id,
+    employee_id,
+    measured_at,
+    ph,
+    free_chlorine,
+    alkalinity,
+    cyanuric_acid,
+    calcium_hardness
+)
+VALUES (
+           1,
+           2,
+           CURRENT_TIMESTAMP,
+           7.20,
+           1.50,
+           100.00,
+           35.00,
+           250.00
+       );
+
+
+-- Piscina Exterior
+INSERT INTO water_measurement (
+    facility_id,
+    employee_id,
+    measured_at,
+    ph,
+    free_chlorine,
+    alkalinity,
+    cyanuric_acid,
+    calcium_hardness
+)
+VALUES (
+           2,
+           3,
+           CURRENT_TIMESTAMP,
+           7.60,
+           2.00,
+           120.00,
+           40.00,
+           300.00
+       );

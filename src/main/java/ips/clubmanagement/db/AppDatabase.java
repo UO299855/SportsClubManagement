@@ -24,7 +24,8 @@ public class AppDatabase extends AppDbUtil {
 
 
 	/**
-	 * Crea una instancia, leyendo los parametros de driver y url de application.properties
+	 * Crea una instancia leyendo los parámetros de conexión
+	 * definidos en config/db.properties.
 	 */
 	public AppDatabase() {
 		Properties prop = new Properties();
@@ -36,7 +37,7 @@ public class AppDatabase extends AppDbUtil {
 		driver = prop.getProperty("datasource.driver");
 		url = prop.getProperty("datasource.url");
 		if (driver == null || url == null)
-			throw new AppDbException("Configuracion de driver y/o url no encontrada en application.properties");
+			throw new AppDbException("Configuracion de driver y/o url no encontrada en db.properties");
 		DbUtils.loadDriver(driver);
 	}
 
