@@ -58,7 +58,16 @@ public class IncidentService {
                     + "values (?, ?, ?, CURRENT_TIMESTAMP)";
 
 
+    private static final String FIND_INCIDENTS_BY_CREATOR =
+            "select id, facility_id, creator_id, assignee_id, type, status, description, created_at "
+                    + "from incident "
+                    + "where creator_id = ? "
+                    + "order by created_at desc";
 
+    private static final String FIND_INCIDENT_BY_CREATOR =
+            "select status "
+                    + "from incident "
+                    + "where id = ? and creator_id = ?";
 
 
     private final AppDatabase db = new AppDatabase();
@@ -117,6 +126,29 @@ public class IncidentService {
                 IncidentStatus.ASSIGNED.name());
 
         return incidentId;
+    }
+
+    public List<Object[]> findIncidentsCreatedBy(int employeeId){
+        if(!employeeExists(employeeId)){
+            throw new IllegalArgumentException("Employee does not exist or is inactive");
+        }
+
+        return db.executeQueryArray(FIND_INCIDENTS_BY_CREATOR, employeeId);
+    }
+
+    public void addComment(int incidentId, int employeeId, String comment){
+        if(comment == null || comment.isBlank()){
+            throw new IllegalArgumentException("Comment cannot be empty");
+        }
+
+        // Check the status of the incident of the employee
+        String status = findIncidentStatusIfCreator(incidentId, employeeId);
+        if(status == null ){
+            throw new IllegalArgumentException("Incident does not exist or was not created by this employee");
+        }
+
+
+        addCommentToIncident(incidentId, employeeId, comment);
     }
 
     private boolean employeeExists(int employeeId){
@@ -193,5 +225,14 @@ public class IncidentService {
 
     private void addCommentToIncident(int incidentId, int authorId, String content){
         db.executeUpdate(INSERT_COMMENT, incidentId, authorId, content);
+    }
+
+    private String findIncidentStatusIfCreator(int incidentId, int employeeId){
+        List<Object[]> result = db.executeQueryArray(FIND_INCIDENTS_BY_CREATOR, incidentId, employeeId);
+
+        if(result.isEmpty()){
+            return null;
+        }
+        return (String) result.get(0)[0];
     }
 }
