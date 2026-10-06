@@ -52,6 +52,15 @@ public class IncidentService {
                     + "(incident_id, author_id, change_type, previous_value, new_value, created_at) "
                     + "values (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
 
+    private static final String INSERT_COMMENT =
+            "insert into incident_comment "
+                    + "(incident_id, author_id, content, created_at) "
+                    + "values (?, ?, ?, CURRENT_TIMESTAMP)";
+
+
+
+
+
     private final AppDatabase db = new AppDatabase();
 
     public int createIncident(int creatorId, int facilityId, IncidentType type, String description){
@@ -86,6 +95,8 @@ public class IncidentService {
         Integer existingIncidentId = findExistingIncident(facilityId, type);
 
         if(existingIncidentId != null){
+            // Añadimos un comentario a una incidencia que está abierta
+            addCommentToIncident(existingIncidentId, creatorId, description);
             return existingIncidentId;  //Devolvemos el id de la incidencia
         }
 
@@ -178,5 +189,9 @@ public class IncidentService {
     private void addHistory(int incidentId, Integer authorId, String changeType,
                             String previousValue, String newValue){
         db.executeUpdate(INSERT_HISTORY, incidentId, authorId, changeType, previousValue, newValue);
+    }
+
+    private void addCommentToIncident(int incidentId, int authorId, String content){
+        db.executeUpdate(INSERT_COMMENT, incidentId, authorId, content);
     }
 }
