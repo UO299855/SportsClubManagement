@@ -1,15 +1,13 @@
-package ips.clubmanagement.model;
+package ips.clubmanagement.model.entity;
 
 import java.util.Objects;
 
-public class Facility {
+public class Team {
 
     private Integer id;
     private String name;
-    private FacilityType type;
-    private Team team;
 
-    public Facility() {
+    public Team() {
     }
 
     public Integer getId() {
@@ -28,22 +26,6 @@ public class Facility {
         this.name = name;
     }
 
-    public FacilityType getType() {
-        return type;
-    }
-
-    public void setType(FacilityType type) {
-        this.type = type;
-    }
-
-    public Team getTeam() {
-        return team;
-    }
-
-    public void setTeam(Team team) {
-        this.team = team;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -52,7 +34,7 @@ public class Facility {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        Facility other = (Facility) o;
+        Team other = (Team) o;
         return id != null && id.equals(other.id);
     }
 
@@ -63,10 +45,9 @@ public class Facility {
 
     @Override
     public String toString() {
-        return "Facility{" +
+        return "Team{" +
                 "id=" + id +
                 ", name='" + name + "'" +
-                ", type='" + type + "'" +
                 "}";
     }
 }
