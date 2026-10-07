@@ -1,10 +1,10 @@
-package service;
+package ips.clubmanagement.model.service;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.AppDbException;
-import ips.clubmanagement.model.IncidentChangeType;
-import ips.clubmanagement.model.IncidentStatus;
-import ips.clubmanagement.model.IncidentType;
+import ips.clubmanagement.model.entity.IncidentChangeType;
+import ips.clubmanagement.model.entity.IncidentStatus;
+import ips.clubmanagement.model.entity.IncidentType;
 
 import java.sql.*;
 import java.util.List;

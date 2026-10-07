@@ -1,4 +1,4 @@
-package ips.clubmanagement.model;
+package ips.clubmanagement.model.entity;
 
 public enum ShiftType {
     FULL_TIME,
