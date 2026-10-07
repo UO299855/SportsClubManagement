@@ -1,0 +1,30 @@
+package ips.clubmanagement.ui;
+
+import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
+import ips.clubmanagement.ui.contract.ChildScreen;
+import java.util.ArrayList;
+import java.util.List;
+
+public class EmployeePanel extends AbstractIntermediateScreen  {
+
+    final static String SCREEN_NAME = "Panel de empleado";
+
+    private List<ChildScreen> menuScreens;
+
+    public EmployeePanel(ClubManagementWindow window) {
+        super(window);
+    }
+
+    @Override
+    protected List<ChildScreen> getMenuScreens() {
+        if (this.menuScreens != null) return this.menuScreens;
+        menuScreens = new ArrayList<>();
+        // menuScreens.add(myScreen)
+        return menuScreens;
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return SCREEN_NAME;
+    }
+}
