@@ -1,5 +1,7 @@
 package ips.clubmanagement.ui.util;
 
+import javax.swing.*;
+
 public class FieldValidation {
     public static boolean isDouble(String num) {
         if (num == null) {
@@ -11,5 +13,9 @@ public class FieldValidation {
         } catch (NumberFormatException e) {
             return false;
         }
+    }
+
+    public static String getFieldText(JFormattedTextField field) {
+        return field.getText().trim();
     }
 }

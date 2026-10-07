@@ -1,162 +1,252 @@
 package ips.clubmanagement.ui;
 
+import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.PoolMonitorService;
+import ips.clubmanagement.model.service.PoolMonitorServiceImpl;
+import ips.clubmanagement.ui.util.DecimalDocumentFilter;
 import ips.clubmanagement.ui.util.FieldValidation;
 
 import javax.swing.*;
+import javax.swing.text.AbstractDocument;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public class SwimmingpoolFormWindow extends JFrame {
 
-    private final JTextField txtPh;
-    private final JTextField txtFreeChlorine;
-    private final JTextField txtAlkalinity;
-    private final JTextField txtCyanuricAcid;
-    private final JTextField txtCalciumHardness;
+    private static final String WINDOW_TITLE = "Valores de la piscina";
 
-    private PoolMonitorService service;
-    private WaterMeasurement measurement = new WaterMeasurement();
+    private static final String LABEL_PH = "pH:";
+    private static final String LABEL_FREE_CHLORINE = "Cloro libre (ppm):";
+    private static final String LABEL_ALKALINITY = "Alcalinidad (ppm):";
+    private static final String LABEL_CYANURIC_ACID = "Ácido cianúrico (ppm):";
+    private static final String LABEL_CALCIUM_HARDNESS = "Dureza cálcica (ppm):";
 
-    public SwimmingpoolFormWindow() {
-        setTitle("Estado de la piscina");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    private static final String BUTTON_CONFIRM = "Confirmar";
+
+    private static final String MESSAGE_MISSING_DATA =
+            "Por favor, complete todos los campos antes de continuar.";
+
+    private static final String TITLE_MISSING_DATA =
+            "Datos incompletos";
+
+    private static final String MESSAGE_INVALID_DATA =
+            "Todos los campos deben contener números válidos.";
+
+    private static final String TITLE_INVALID_DATA =
+            "Datos no válidos";
+
+    private static final String CONFIRMATION_MESSAGE =
+            "Compruebe los valores introducidos:\n\n";
+
+    private static final String CONFIRMATION_PH =
+            "pH: ";
+
+    private static final String CONFIRMATION_FREE_CHLORINE =
+            "Cloro libre: ";
+
+    private static final String CONFIRMATION_ALKALINITY =
+            "Alcalinidad: ";
+
+    private static final String CONFIRMATION_CYANURIC_ACID =
+            "Ácido cianúrico: ";
+
+    private static final String CONFIRMATION_CALCIUM_HARDNESS =
+            "Dureza cálcica: ";
+
+    private static final String CONFIRMATION_UNIT =
+            " ppm\n";
+
+    private static final String CONFIRMATION_QUESTION =
+            "\n¿Desea confirmar estos valores?";
+
+    private static final String CONFIRMATION_TITLE =
+            "Confirmar datos";
+
+    private static final String INCIDENCE_MESSAGE =
+            "Los valores de la piscina están fuera de los límites establecidos.\n"
+                    + "Se ha abierto una incidencia de piscina.";
+
+    private static final String NO_INCIDENCE_MESSAGE =
+            "Los valores de la piscina son correctos.";
+
+    private static final String INCIDENCE_TITLE =
+            "Incidencia abierta";
+
+    private static final String NO_INCIDENCE_TITLE =
+            "Valores correctos";
+
+    private final JFormattedTextField txtPh;
+    private final JFormattedTextField txtFreeChlorine;
+    private final JFormattedTextField txtAlkalinity;
+    private final JFormattedTextField txtCyanuricAcid;
+    private final JFormattedTextField txtCalciumHardness;
+
+    private final PoolMonitorService service = new PoolMonitorServiceImpl();
+    private final Employee employee;
+    private final Facility facility;
+
+    public SwimmingpoolFormWindow(Employee employee, Facility facility) {
+        this.employee = employee;
+        this.facility = facility;
+
+        setTitle(WINDOW_TITLE);
+        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         setSize(450, 300);
         setLocationRelativeTo(null);
 
         JPanel panel = new JPanel(new GridLayout(6, 2, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        // pH
-        panel.add(new JLabel("pH:"));
-        txtPh = new JTextField();
+        panel.add(new JLabel(LABEL_PH));
+        txtPh = createDecimalField();
         panel.add(txtPh);
 
-        // Free chlorine
-        panel.add(new JLabel("Free chlorine (ppm):"));
-        txtFreeChlorine = new JTextField();
+        panel.add(new JLabel(LABEL_FREE_CHLORINE));
+        txtFreeChlorine = createDecimalField();
         panel.add(txtFreeChlorine);
 
-        // Alkalinity
-        panel.add(new JLabel("Alkalinity (ppm):"));
-        txtAlkalinity = new JTextField();
+        panel.add(new JLabel(LABEL_ALKALINITY));
+        txtAlkalinity = createDecimalField();
         panel.add(txtAlkalinity);
 
-        // Cyanuric acid
-        panel.add(new JLabel("Cyanuric acid (ppm):"));
-        txtCyanuricAcid = new JTextField();
+        panel.add(new JLabel(LABEL_CYANURIC_ACID));
+        txtCyanuricAcid = createDecimalField();
         panel.add(txtCyanuricAcid);
 
-        // Calcium hardness
-        panel.add(new JLabel("Calcium hardness (ppm):"));
-        txtCalciumHardness = new JTextField();
+        panel.add(new JLabel(LABEL_CALCIUM_HARDNESS));
+        txtCalciumHardness = createDecimalField();
         panel.add(txtCalciumHardness);
 
-        // Confirmation button
-        JButton btnConfirm = new JButton("Confirm");
+        JButton btnConfirm = new JButton(BUTTON_CONFIRM);
+
         panel.add(new JLabel());
         panel.add(btnConfirm);
 
-        // Button action
-        btnConfirm.addActionListener(e -> {
-
-            // Check that all fields have been filled in
-            if (txtPh.getText().trim().isEmpty()
-                    || txtFreeChlorine.getText().trim().isEmpty()
-                    || txtAlkalinity.getText().trim().isEmpty()
-                    || txtCyanuricAcid.getText().trim().isEmpty()
-                    || txtCalciumHardness.getText().trim().isEmpty()) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Please fill in all the fields before continuing.",
-                        "Missing data",
-                        JOptionPane.WARNING_MESSAGE
-                );
-
-                return;
-            }
-
-            if (!FieldValidation.isDouble(txtPh.getText())
-                    || !FieldValidation.isDouble(txtFreeChlorine.getText())
-                    || !FieldValidation.isDouble(txtAlkalinity.getText())
-                    || !FieldValidation.isDouble(txtCyanuricAcid.getText())
-                    || !FieldValidation.isDouble(txtCalciumHardness.getText())) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "All fields must contain valid numbers.",
-                        "Invalid data",
-                        JOptionPane.WARNING_MESSAGE
-                );
-
-                return;
-            }
-
-            String ph = txtPh.getText().trim();
-            String freeChlorine = txtFreeChlorine.getText().trim();
-            String alkalinity = txtAlkalinity.getText().trim();
-            String cyanuricAcid = txtCyanuricAcid.getText().trim();
-            String calciumHardness = txtCalciumHardness.getText().trim();
-
-            int option = JOptionPane.showConfirmDialog(
-                    this,
-                    "Do you want to confirm the submission of these values?",
-                    "Confirm data",
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.QUESTION_MESSAGE
-            );
-
-            if (option == JOptionPane.CANCEL_OPTION) {
-                return;
-            }
-
-            if (option == JOptionPane.OK_OPTION) {
-
-                measurement.setPh(
-                        BigDecimal.valueOf(Double.parseDouble(ph))
-                );
-
-                measurement.setFreeChlorine(
-                        BigDecimal.valueOf(Double.parseDouble(freeChlorine))
-                );
-
-                measurement.setAlkalinity(
-                        BigDecimal.valueOf(Double.parseDouble(alkalinity))
-                );
-
-                measurement.setCalciumHardness(
-                        BigDecimal.valueOf(Double.parseDouble(calciumHardness))
-                );
-
-                measurement.setCyanuricAcid(
-                        BigDecimal.valueOf(Double.parseDouble(cyanuricAcid))
-                );
-
-                boolean valuesValid = service.checkPoolValues(measurement);
-
-                if (!valuesValid) {
-
-                    service.openPoolIncidence(measurement);
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "The pool values are out of range.\n"
-                                    + "A pool incidence has been opened.",
-                            "Incidence opened",
-                            JOptionPane.WARNING_MESSAGE
-                    );
-                }
-            }
-        });
+        btnConfirm.addActionListener(e -> confirmValues());
 
         add(panel);
     }
 
+    private JFormattedTextField createDecimalField() {
+        JFormattedTextField field = new JFormattedTextField();
+
+        ((AbstractDocument) field.getDocument())
+                .setDocumentFilter(new DecimalDocumentFilter());
+
+        return field;
+    }
+
+    private void confirmValues() {
+        String ph = getFieldText(txtPh);
+        String freeChlorine = getFieldText(txtFreeChlorine);
+        String alkalinity = getFieldText(txtAlkalinity);
+        String cyanuricAcid = getFieldText(txtCyanuricAcid);
+        String calciumHardness = getFieldText(txtCalciumHardness);
+
+        if (ph.isEmpty()
+                || freeChlorine.isEmpty()
+                || alkalinity.isEmpty()
+                || cyanuricAcid.isEmpty()
+                || calciumHardness.isEmpty()) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    MESSAGE_MISSING_DATA,
+                    TITLE_MISSING_DATA,
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        if (!FieldValidation.isDouble(ph)
+                || !FieldValidation.isDouble(freeChlorine)
+                || !FieldValidation.isDouble(alkalinity)
+                || !FieldValidation.isDouble(cyanuricAcid)
+                || !FieldValidation.isDouble(calciumHardness)) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    MESSAGE_INVALID_DATA,
+                    TITLE_INVALID_DATA,
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        String confirmationMessage =
+                CONFIRMATION_MESSAGE
+                        + CONFIRMATION_PH + ph + "\n"
+                        + CONFIRMATION_FREE_CHLORINE + freeChlorine
+                        + CONFIRMATION_UNIT
+                        + CONFIRMATION_ALKALINITY + alkalinity
+                        + CONFIRMATION_UNIT
+                        + CONFIRMATION_CYANURIC_ACID + cyanuricAcid
+                        + CONFIRMATION_UNIT
+                        + CONFIRMATION_CALCIUM_HARDNESS + calciumHardness
+                        + CONFIRMATION_UNIT
+                        + CONFIRMATION_QUESTION;
+
+        int option = JOptionPane.showConfirmDialog(
+                this,
+                confirmationMessage,
+                CONFIRMATION_TITLE,
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (option != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        WaterMeasurement measurement = new WaterMeasurement();
+
+        measurement.setEmployee(employee);
+        measurement.setFacility(facility);
+        measurement.setPh(new BigDecimal(ph));
+        measurement.setFreeChlorine(new BigDecimal(freeChlorine));
+        measurement.setAlkalinity(new BigDecimal(alkalinity));
+        measurement.setCyanuricAcid(new BigDecimal(cyanuricAcid));
+        measurement.setCalciumHardness(new BigDecimal(calciumHardness));
+
+        boolean valuesValid = service.checkPoolValues(measurement);
+        service.saveWaterMeasurement(measurement);
+
+        if (!valuesValid) {
+            service.openPoolIncidence(measurement);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    INCIDENCE_MESSAGE,
+                    INCIDENCE_TITLE,
+                    JOptionPane.WARNING_MESSAGE
+            );
+        } else {
+            JOptionPane.showMessageDialog(
+                    this,
+                    NO_INCIDENCE_MESSAGE,
+                    NO_INCIDENCE_TITLE,
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        }
+
+        dispose();
+    }
+
+    private String getFieldText(JFormattedTextField field) {
+        return field.getText().trim();
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            SwimmingpoolFormWindow window = new SwimmingpoolFormWindow();
+            SwimmingpoolFormWindow window =
+                    new SwimmingpoolFormWindow(new Employee(), new Facility());
+
             window.setVisible(true);
         });
     }
