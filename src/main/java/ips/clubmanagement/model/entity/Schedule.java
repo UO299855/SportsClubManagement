@@ -1,18 +1,22 @@
-package ips.clubmanagement.model;
+package ips.clubmanagement.model.entity;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 
-public class LeaveRequest {
+public class Schedule {
 
     private Integer id;
     private Employee employee;
     private LocalDate startDate;
     private LocalDate endDate;
-    private LeaveType type;
-    private LeaveStatus status;
+    private ShiftType shiftType;
+    private Map<DayOfWeek, LocalTime> startTimes = new EnumMap<>(DayOfWeek.class);
 
-    public LeaveRequest() {
+    public Schedule() {
     }
 
     public Integer getId() {
@@ -47,20 +51,36 @@ public class LeaveRequest {
         this.endDate = endDate;
     }
 
-    public LeaveType getType() {
-        return type;
+    public ShiftType getShiftType() {
+        return shiftType;
     }
 
-    public void setType(LeaveType type) {
-        this.type = type;
+    public void setShiftType(ShiftType shiftType) {
+        this.shiftType = shiftType;
     }
 
-    public LeaveStatus getStatus() {
-        return status;
+    public Map<DayOfWeek, LocalTime> getStartTimes() {
+        return startTimes;
     }
 
-    public void setStatus(LeaveStatus status) {
-        this.status = status;
+    public void setStartTimes(Map<DayOfWeek, LocalTime> startTimes) {
+        this.startTimes = startTimes;
+    }
+
+    public LocalTime getStartTime(DayOfWeek day) {
+        return startTimes.get(day);
+    }
+
+    public void setStartTime(DayOfWeek day, LocalTime time) {
+        if (time == null) {
+            startTimes.remove(day);
+        } else {
+            startTimes.put(day, time);
+        }
+    }
+
+    public boolean isDayOff(DayOfWeek day) {
+        return !startTimes.containsKey(day);
     }
 
     @Override
@@ -71,7 +91,7 @@ public class LeaveRequest {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        LeaveRequest other = (LeaveRequest) o;
+        Schedule other = (Schedule) o;
         return id != null && id.equals(other.id);
     }
 
@@ -82,12 +102,11 @@ public class LeaveRequest {
 
     @Override
     public String toString() {
-        return "LeaveRequest{" +
+        return "Schedule{" +
                 "id=" + id +
                 ", startDate=" + startDate +
                 ", endDate=" + endDate +
-                ", type=" + type +
-                ", status=" + status +
+                ", shiftType=" + shiftType +
                 "}";
     }
 }

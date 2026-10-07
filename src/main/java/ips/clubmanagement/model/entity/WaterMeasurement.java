@@ -1,4 +1,4 @@
-package ips.clubmanagement.model;
+package ips.clubmanagement.model.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

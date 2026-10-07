@@ -1,4 +1,4 @@
-package ips.clubmanagement.model;
+package ips.clubmanagement.model.entity;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
