@@ -28,5 +28,4 @@ public class ClubManagementWindow extends JFrame {
 
 
 
-
 }
