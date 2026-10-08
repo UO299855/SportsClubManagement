@@ -2,11 +2,10 @@ package ips.clubmanagement.model.service;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.AppDbException;
-import ips.clubmanagement.model.entity.IncidentChangeType;
-import ips.clubmanagement.model.entity.IncidentStatus;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.*;
 
 import java.sql.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class IncidentService {
@@ -59,15 +58,21 @@ public class IncidentService {
 
 
     private static final String FIND_INCIDENTS_BY_CREATOR =
-            "select id, facility_id, creator_id, assignee_id, type, status, description, created_at "
-                    + "from incident "
-                    + "where creator_id = ? "
-                    + "order by created_at desc";
+            "select i.id, f.name, i.type, i.status, i.description, i.created_at "
+                    + "from incident i "
+                    + "join facility f on f.id = i.facility_id "
+                    + "where i.creator_id = ? "
+                    + "order by i.created_at desc";
 
     private static final String FIND_INCIDENT_BY_CREATOR =
             "select status "
                     + "from incident "
                     + "where id = ? and creator_id = ?";
+
+    private static final String SET_INCIDENT_ASSIGNED =
+            "update incident "
+                    + "set status = 'ASSIGNED' "
+                    + "where id = ?";
 
 
     private final AppDatabase db = new AppDatabase();
@@ -146,9 +151,39 @@ public class IncidentService {
         if(status == null ){
             throw new IllegalArgumentException("Incident does not exist or was not created by this employee");
         }
-
-
         addCommentToIncident(incidentId, employeeId, comment);
+
+        if(IncidentStatus.PENDING_REPLY.name().equals(status)){
+            db.executeUpdate(SET_INCIDENT_ASSIGNED, incidentId);
+
+            addHistory(incidentId, employeeId,
+                    IncidentChangeType.STATUS.name(), IncidentStatus.PENDING_REPLY.name(),
+                    IncidentStatus.ASSIGNED.name());
+        }
+    }
+
+    public List<Facility> findAllFacilities() {
+
+        List<Object[]> rows = db.executeQueryArray(
+                "select id, name, type from facility order by name"
+        );
+
+        List<Facility> facilities = new ArrayList<>();
+
+        for (Object[] row : rows) {
+
+            Facility facility = new Facility();
+
+            facility.setId(((Number) row[0]).intValue());
+            facility.setName((String) row[1]);
+            facility.setType(
+                    FacilityType.valueOf((String) row[2])
+            );
+
+            facilities.add(facility);
+        }
+
+        return facilities;
     }
 
     private boolean employeeExists(int employeeId){
@@ -195,8 +230,6 @@ public class IncidentService {
                     }
                     throw new AppDbException("Could not obtain generated incident id");
                 }
-
-
         } catch (SQLException e){
             throw new AppDbException(e);
         }
@@ -227,12 +260,19 @@ public class IncidentService {
         db.executeUpdate(INSERT_COMMENT, incidentId, authorId, content);
     }
 
-    private String findIncidentStatusIfCreator(int incidentId, int employeeId){
-        List<Object[]> result = db.executeQueryArray(FIND_INCIDENTS_BY_CREATOR, incidentId, employeeId);
+    private String findIncidentStatusIfCreator(int incidentId, int employeeId) {
 
-        if(result.isEmpty()){
+        List<Object[]> result =
+                db.executeQueryArray(
+                        FIND_INCIDENT_BY_CREATOR,
+                        incidentId,
+                        employeeId
+                );
+
+        if (result.isEmpty()) {
             return null;
         }
+
         return (String) result.get(0)[0];
     }
 }
