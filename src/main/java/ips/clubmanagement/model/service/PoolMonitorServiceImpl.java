@@ -1,10 +1,12 @@
 package ips.clubmanagement.model.service;
 
+import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 public class PoolMonitorServiceImpl implements PoolMonitorService {
@@ -22,6 +24,7 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
     private static final String ZONE_ID = "Europe/Madrid";
 
     private static final String INCIDENT_MESSAGE = "Los valores de %s están fuera de los valores permitidos.\nValores permitidos: %.1f - %.1f.\nValor medido: %s";
+    private static final String NO_INCIDENCE_MESSAGE = "No hay ninguna incidencia con los valores de la medición.";
 
     private String incidentMessage;
 
@@ -62,7 +65,14 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
         );
     }
 
+    @Override
+    public List<Facility> findAllSwimmingPools() {
+        return List.of(new Facility(),
+                new Facility(),
+                new Facility());
+    }
+
     public String getIncidentMessage() {
-        return incidentMessage != null ? incidentMessage : "No hay ninguna incidencia con los valores de la medición.";
+        return incidentMessage != null ? incidentMessage : NO_INCIDENCE_MESSAGE;
     }
 }

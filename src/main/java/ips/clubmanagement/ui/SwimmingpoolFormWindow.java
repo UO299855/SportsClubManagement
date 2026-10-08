@@ -5,6 +5,8 @@ import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.PoolMonitorService;
 import ips.clubmanagement.model.service.PoolMonitorServiceImpl;
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.DecimalDocumentFilter;
 import ips.clubmanagement.ui.util.FieldValidation;
 
@@ -12,18 +14,33 @@ import javax.swing.*;
 import javax.swing.text.AbstractDocument;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.util.List;
 
-public class SwimmingpoolFormWindow extends JFrame {
+public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
-    private static final String WINDOW_TITLE = "Valores de la piscina";
+    private static final String SCREEN_TITLE =
+            "Formulario de medición de piscina";
 
-    private static final String LABEL_PH = "pH:";
-    private static final String LABEL_FREE_CHLORINE = "Cloro libre (ppm):";
-    private static final String LABEL_ALKALINITY = "Alcalinidad (ppm):";
-    private static final String LABEL_CYANURIC_ACID = "Ácido cianúrico (ppm):";
-    private static final String LABEL_CALCIUM_HARDNESS = "Dureza cálcica (ppm):";
+    private static final String LABEL_FACILITY =
+            "Piscina:";
 
-    private static final String BUTTON_CONFIRM = "Confirmar";
+    private static final String LABEL_PH =
+            "pH:";
+
+    private static final String LABEL_FREE_CHLORINE =
+            "Cloro libre (ppm):";
+
+    private static final String LABEL_ALKALINITY =
+            "Alcalinidad (ppm):";
+
+    private static final String LABEL_CYANURIC_ACID =
+            "Ácido cianúrico (ppm):";
+
+    private static final String LABEL_CALCIUM_HARDNESS =
+            "Dureza cálcica (ppm):";
+
+    private static final String BUTTON_CONFIRM =
+            "Confirmar";
 
     private static final String MESSAGE_MISSING_DATA =
             "Por favor, complete todos los campos antes de continuar.";
@@ -42,6 +59,9 @@ public class SwimmingpoolFormWindow extends JFrame {
 
     private static final String CONFIRMATION_PH =
             "pH: ";
+
+    private static final String CONFIRMATION_SWIMMINGPOOL =
+            "Piscina (id, nombre): (%s, %s)\n";
 
     private static final String CONFIRMATION_FREE_CHLORINE =
             "Cloro libre: ";
@@ -77,56 +97,33 @@ public class SwimmingpoolFormWindow extends JFrame {
     private static final String NO_INCIDENCE_TITLE =
             "Valores correctos";
 
-    private final JFormattedTextField txtPh;
-    private final JFormattedTextField txtFreeChlorine;
-    private final JFormattedTextField txtAlkalinity;
-    private final JFormattedTextField txtCyanuricAcid;
-    private final JFormattedTextField txtCalciumHardness;
+    private JFormattedTextField txtPh;
+    private JFormattedTextField txtFreeChlorine;
+    private JFormattedTextField txtAlkalinity;
+    private JFormattedTextField txtCyanuricAcid;
+    private JFormattedTextField txtCalciumHardness;
 
-    private final PoolMonitorService service = new PoolMonitorServiceImpl();
-    private final Employee employee;
-    private final Facility facility;
+    private JComboBox<Facility> cmbFacility;
 
-    public SwimmingpoolFormWindow(Employee employee, Facility facility) {
-        this.employee = employee;
-        this.facility = facility;
+    private final PoolMonitorService service =
+            new PoolMonitorServiceImpl();
 
-        setTitle(WINDOW_TITLE);
-        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        setSize(450, 300);
-        setLocationRelativeTo(null);
+    private transient Employee employee;
 
-        JPanel panel = new JPanel(new GridLayout(6, 2, 10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+    private JPanel panel;
 
-        panel.add(new JLabel(LABEL_PH));
-        txtPh = createDecimalField();
-        panel.add(txtPh);
+    public SwimmingpoolFormWindow(ParentScreen parent) {
+        super(parent);
+        loadPools();
+    }
 
-        panel.add(new JLabel(LABEL_FREE_CHLORINE));
-        txtFreeChlorine = createDecimalField();
-        panel.add(txtFreeChlorine);
+    private void loadPools() {
+        List<Facility> facilities =
+                service.findAllSwimmingPools();
 
-        panel.add(new JLabel(LABEL_ALKALINITY));
-        txtAlkalinity = createDecimalField();
-        panel.add(txtAlkalinity);
-
-        panel.add(new JLabel(LABEL_CYANURIC_ACID));
-        txtCyanuricAcid = createDecimalField();
-        panel.add(txtCyanuricAcid);
-
-        panel.add(new JLabel(LABEL_CALCIUM_HARDNESS));
-        txtCalciumHardness = createDecimalField();
-        panel.add(txtCalciumHardness);
-
-        JButton btnConfirm = new JButton(BUTTON_CONFIRM);
-
-        panel.add(new JLabel());
-        panel.add(btnConfirm);
-
-        btnConfirm.addActionListener(e -> confirmValues());
-
-        add(panel);
+        for (Facility facility : facilities) {
+            cmbFacility.addItem(facility);
+        }
     }
 
     private JFormattedTextField createDecimalField() {
@@ -139,13 +136,19 @@ public class SwimmingpoolFormWindow extends JFrame {
     }
 
     private void confirmValues() {
+
+        Facility facility =
+                (Facility) cmbFacility.getSelectedItem();
+
         String ph = getFieldText(txtPh);
         String freeChlorine = getFieldText(txtFreeChlorine);
         String alkalinity = getFieldText(txtAlkalinity);
         String cyanuricAcid = getFieldText(txtCyanuricAcid);
-        String calciumHardness = getFieldText(txtCalciumHardness);
+        String calciumHardness =
+                getFieldText(txtCalciumHardness);
 
-        if (ph.isEmpty()
+        if (facility == null
+                || ph.isEmpty()
                 || freeChlorine.isEmpty()
                 || alkalinity.isEmpty()
                 || cyanuricAcid.isEmpty()
@@ -179,14 +182,19 @@ public class SwimmingpoolFormWindow extends JFrame {
 
         String confirmationMessage =
                 CONFIRMATION_MESSAGE
+                        + String.format(CONFIRMATION_SWIMMINGPOOL, facility.getId(), facility.getName())
                         + CONFIRMATION_PH + ph + "\n"
-                        + CONFIRMATION_FREE_CHLORINE + freeChlorine
+                        + CONFIRMATION_FREE_CHLORINE
+                        + freeChlorine
                         + CONFIRMATION_UNIT
-                        + CONFIRMATION_ALKALINITY + alkalinity
+                        + CONFIRMATION_ALKALINITY
+                        + alkalinity
                         + CONFIRMATION_UNIT
-                        + CONFIRMATION_CYANURIC_ACID + cyanuricAcid
+                        + CONFIRMATION_CYANURIC_ACID
+                        + cyanuricAcid
                         + CONFIRMATION_UNIT
-                        + CONFIRMATION_CALCIUM_HARDNESS + calciumHardness
+                        + CONFIRMATION_CALCIUM_HARDNESS
+                        + calciumHardness
                         + CONFIRMATION_UNIT
                         + CONFIRMATION_QUESTION;
 
@@ -202,7 +210,8 @@ public class SwimmingpoolFormWindow extends JFrame {
             return;
         }
 
-        WaterMeasurement measurement = new WaterMeasurement();
+        WaterMeasurement measurement =
+                new WaterMeasurement();
 
         measurement.setEmployee(employee);
         measurement.setFacility(facility);
@@ -213,11 +222,11 @@ public class SwimmingpoolFormWindow extends JFrame {
         measurement.setCalciumHardness(new BigDecimal(calciumHardness));
 
         boolean valuesValid = service.checkPoolValues(measurement);
+
         service.saveWaterMeasurement(measurement);
 
         if (!valuesValid) {
             service.openPoolIncidence(measurement);
-
             JOptionPane.showMessageDialog(
                     this,
                     INCIDENCE_MESSAGE,
@@ -232,20 +241,68 @@ public class SwimmingpoolFormWindow extends JFrame {
                     JOptionPane.INFORMATION_MESSAGE
             );
         }
-
-        dispose();
     }
 
-    private String getFieldText(JFormattedTextField field) {
+    private String getFieldText(
+            JFormattedTextField field) {
+
         return field.getText().trim();
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            SwimmingpoolFormWindow window =
-                    new SwimmingpoolFormWindow(new Employee(), new Facility());
+    @Override
+    protected JPanel getCenterPanel() {
 
-            window.setVisible(true);
-        });
+        if (this.panel == null) {
+            this.panel = createCenterPanel();
+        }
+
+        return this.panel;
+    }
+
+    private JPanel createCenterPanel() {
+
+        JPanel p = new JPanel(new GridLayout(7, 2, 10, 10));
+        p.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        p.add(new JLabel(LABEL_FACILITY));
+        cmbFacility = new JComboBox<>();
+        p.add(cmbFacility);
+
+        p.add(new JLabel(LABEL_PH));
+        txtPh = createDecimalField();
+        p.add(txtPh);
+
+        p.add(new JLabel(LABEL_FREE_CHLORINE));
+        txtFreeChlorine = createDecimalField();
+        p.add(txtFreeChlorine);
+
+        p.add(new JLabel(LABEL_ALKALINITY));
+        txtAlkalinity = createDecimalField();
+        p.add(txtAlkalinity);
+
+        p.add(new JLabel(LABEL_CYANURIC_ACID));
+        txtCyanuricAcid = createDecimalField();
+        p.add(txtCyanuricAcid);
+
+        p.add(new JLabel(LABEL_CALCIUM_HARDNESS));
+        txtCalciumHardness = createDecimalField();
+        p.add(txtCalciumHardness);
+
+        p.add(new JLabel());
+        JButton btnConfirm = new JButton(BUTTON_CONFIRM);
+
+        btnConfirm.addActionListener(e -> confirmValues());
+        p.add(btnConfirm);
+        return p;
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return SCREEN_TITLE;
+    }
+
+    @Override
+    public void onShow(Employee selectedEmployee) {
+        this.employee = selectedEmployee;
     }
 }

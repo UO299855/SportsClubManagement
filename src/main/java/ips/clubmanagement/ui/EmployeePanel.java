@@ -20,6 +20,7 @@ public class EmployeePanel extends AbstractIntermediateScreen  {
         if (this.menuScreens != null) return this.menuScreens;
         menuScreens = new ArrayList<>();
         // menuScreens.add(myScreen)
+        menuScreens.add(new SwimmingpoolFormWindow(this));
         return menuScreens;
     }
 
