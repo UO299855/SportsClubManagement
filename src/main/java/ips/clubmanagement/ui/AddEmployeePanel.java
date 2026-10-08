@@ -5,7 +5,8 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.EmployeeService;
+import ips.clubmanagement.model.service.EmployeeServiceImpl;
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -19,14 +20,16 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-public class AddEmployeePanel extends JPanel {
+public class AddEmployeePanel extends AbstractReturnScreen {
+
+    private static final String SCREEN_TITLE = "Añadir empleado";
 
     private static final LocalTime OPENING_TIME = LocalTime.of(9, 0);
     private static final LocalTime CLOSING_TIME = LocalTime.of(20, 0);
     private static final int WORKING_DAYS_PER_WEEK = 5;
 
-    private final EmployeeService employeeService;
-    private final Runnable returnToAdmin;
+    private final AdminPanel adminPanel;
+    private JPanel centerPanel;
 
     private final JTextField nameField = new JTextField(20);
     private final JComboBox<Role> roleComboBox =
@@ -58,43 +61,43 @@ public class AddEmployeePanel extends JPanel {
             new EnumMap<>(DayOfWeek.class);
 
     private final JButton acceptButton = new JButton("Aceptar");
-    private final JButton backButton = new JButton("Volver");
 
 
 
+    public AddEmployeePanel(AdminPanel adminPanel) {
+        super(adminPanel);
 
-    public AddEmployeePanel(EmployeeService employeeService,
-                            List<Team> teams,
-                            Runnable returnToAdmin) {
-        this.employeeService = employeeService;
-        this.returnToAdmin = returnToAdmin;
+        this.adminPanel = adminPanel;
         this.teamComboBox = new JComboBox<>();
 
-        configureTeamComboBox(teams);
+        configureTeamComboBox(List.of());
         configureShiftTypeComboBox();
         configureScheduleFields();
         initializePanel();
     }
 
+    @Override
+    protected JPanel getCenterPanel() {
+        if (centerPanel == null) {
+            centerPanel = new JPanel();
+        }
+        return centerPanel;
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return SCREEN_TITLE;
+    }
+
     private void initializePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(new EmptyBorder(20, 20, 20, 20));
+        JPanel panel = getCenterPanel();
+        panel.setLayout(new BorderLayout(10, 10));
+        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JLabel titleLabel = new JLabel(
-                "Añadir empleado",
-                SwingConstants.CENTER
-        );
-        titleLabel.setFont(titleLabel.getFont().deriveFont(
-                Font.BOLD,
-                20f
-        ));
-
-        add(titleLabel, BorderLayout.NORTH);
-        add(createFormPanel(), BorderLayout.CENTER);
-        add(createButtonPanel(), BorderLayout.SOUTH);
+        panel.add(createFormPanel(), BorderLayout.CENTER);
+        panel.add(createButtonPanel(), BorderLayout.SOUTH);
 
         acceptButton.addActionListener(event -> addEmployee());
-        backButton.addActionListener(event -> goBack());
         shiftTypeComboBox.addActionListener(event -> updateAvailableStartTimes());
     }
 
@@ -160,7 +163,6 @@ public class AddEmployeePanel extends JPanel {
 
     private JPanel createButtonPanel() {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttonPanel.add(backButton);
         buttonPanel.add(acceptButton);
         return buttonPanel;
     }
@@ -346,7 +348,7 @@ public class AddEmployeePanel extends JPanel {
         schedule.setEmployee(employee);
 
         try {
-            employeeService.addEmployee(employee, schedule);
+            new EmployeeServiceImpl().addEmployee(employee, schedule);
 
             JOptionPane.showMessageDialog(
                     this,
@@ -356,7 +358,7 @@ public class AddEmployeePanel extends JPanel {
             );
 
             clearForm();
-            goBack();
+            adminPanel.backToParent();
         } catch (RuntimeException exception) {
             showError(
                     "No se pudo añadir el empleado: "
@@ -443,12 +445,6 @@ public class AddEmployeePanel extends JPanel {
         };
     }
 
-    private void goBack() {
-        if (returnToAdmin != null) {
-            returnToAdmin.run();
-        }
-    }
-
     private void showError(String message) {
         JOptionPane.showMessageDialog(
                 this,
@@ -457,4 +453,8 @@ public class AddEmployeePanel extends JPanel {
                 JOptionPane.ERROR_MESSAGE
         );
     }
+
+
+
+
 }

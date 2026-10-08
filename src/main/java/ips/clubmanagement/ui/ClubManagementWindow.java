@@ -25,7 +25,7 @@ public class ClubManagementWindow extends JFrame {
         JPanel loginPanel = new JPanel();
         return loginPanel;
     }
-
+    //TODO esta clase deberia implementar parentScreen?
 
 
 }
