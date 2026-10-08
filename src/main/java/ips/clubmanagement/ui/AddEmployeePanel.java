@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
@@ -333,19 +334,19 @@ public class AddEmployeePanel extends JPanel {
             return;
         }
 
-        EmployeeService.EmployeeDto dto = new EmployeeService.EmployeeDto();
-        dto.id = null;
-        dto.name = name;
-        dto.role = (Role) roleComboBox.getSelectedItem();
-        dto.active = activeCheckBox.isSelected();
-        dto.vacationDays = (Integer) vacationDaysSpinner.getValue();
-        dto.personalLeaveDays =
-                (Integer) personalLeaveDaysSpinner.getValue();
-        dto.team = (Team) teamComboBox.getSelectedItem();
-        dto.schedule = schedule;
+        Employee employee = new Employee();
+        employee.setName(name);
+        employee.setRole((Role) roleComboBox.getSelectedItem());
+        employee.setActive(activeCheckBox.isSelected());
+        employee.setVacationDays((Integer) vacationDaysSpinner.getValue());
+        employee.setPersonalLeaveDays(
+                (Integer) personalLeaveDaysSpinner.getValue());
+        employee.setTeam((Team) teamComboBox.getSelectedItem());
+
+        schedule.setEmployee(employee);
 
         try {
-            employeeService.AddEmployee(dto);
+            employeeService.addEmployee(employee, schedule);
 
             JOptionPane.showMessageDialog(
                     this,
