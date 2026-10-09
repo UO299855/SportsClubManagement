@@ -64,11 +64,9 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private JComboBox<Employee> getLoginCombo() {
         if(this.employeeCombo != null) return this.employeeCombo;
-        List<Employee> allEmployees = getAllEmployees();
-        DefaultComboBoxModel<Employee> model = new DefaultComboBoxModel<>();
-        model.addAll(allEmployees);
-        this.employeeCombo = new JComboBox<>(model);
 
+        // TODO fill combo in onShow
+        this.employeeCombo = ComboUtil.comboFromValues(getAllEmployees());
         ComboUtil.setComboBoxDisplay(employeeCombo, (employee -> {
             return String.format("%s (%s)", employee.getName(), employee.getRole());
         }));

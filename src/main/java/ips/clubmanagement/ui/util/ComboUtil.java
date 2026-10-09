@@ -2,6 +2,9 @@ package ips.clubmanagement.ui.util;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class ComboUtil {
@@ -28,6 +31,42 @@ public class ComboUtil {
                 }
                 return this;
             }
+        });
+    }
+
+    /**
+     * Wraps the cast to get a combo-box's selected item
+     * @param combo The combo from which we want the selected item
+     * @return The selected item, if present, or null otherwise
+     * @param <E> Type of the combobox
+     */
+    public static <E> E getSelected(JComboBox<E> combo) {
+        return combo.getItemCount() == 0
+                ? null
+                : combo.getItemAt(combo.getSelectedIndex());
+    }
+
+    public static <E> JComboBox<E> comboFromValues(Collection<E> values) {
+        JComboBox<E> combo = new JComboBox<>();
+        DefaultComboBoxModel<E> model = new DefaultComboBoxModel<>();
+        model.addAll(values);
+        combo.setModel(model);
+        return combo;
+    }
+
+    public static <E> JComboBox<E> comboFromValues(Collection<E> values, E defaultChoice) {
+        if(!values.contains(defaultChoice)) values.add(defaultChoice);
+        JComboBox<E> combo = new JComboBox<>();
+        DefaultComboBoxModel<E> model = new DefaultComboBoxModel<>();
+        model.addAll(values);
+        combo.setModel(model);
+        combo.setSelectedItem(defaultChoice);
+        return combo;
+    }
+
+    public static <T> void onSelect(JComboBox<T> combo, Consumer<T> action) {
+        combo.addActionListener((event) -> {
+            action.accept(getSelected(combo));
         });
     }
 }
