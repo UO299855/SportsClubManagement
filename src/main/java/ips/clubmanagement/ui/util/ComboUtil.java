@@ -54,6 +54,12 @@ public class ComboUtil {
         return combo;
     }
 
+    public static <E> void resetComboValues(JComboBox<E> combo, Collection<E> newValues) {
+        DefaultComboBoxModel<E> model = new DefaultComboBoxModel<>();
+        model.addAll(newValues);
+        combo.setModel(model);
+    }
+
     public static <E> JComboBox<E> comboFromValues(Collection<E> values, E defaultChoice) {
         if(!values.contains(defaultChoice)) values.add(defaultChoice);
         JComboBox<E> combo = new JComboBox<>();

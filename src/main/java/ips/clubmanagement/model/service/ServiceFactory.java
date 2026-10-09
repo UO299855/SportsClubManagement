@@ -2,6 +2,7 @@ package ips.clubmanagement.model.service;
 
 public interface ServiceFactory {
 
-    public EmployeeService createEmployeeService();
-    public TeamService createTeamService();
+    EmployeeService createEmployeeService();
+    TeamService createTeamService();
+    FacilityService createFacilityService();
 }
