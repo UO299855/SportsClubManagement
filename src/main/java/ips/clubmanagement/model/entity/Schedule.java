@@ -4,10 +4,16 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public class Schedule {
+
+    public final static LocalTime OPENING_TIME = LocalTime.of(8,0);
+    public final static LocalTime CLOSING_TIME = LocalTime.of(20,0);
 
     private Integer id;
     private Employee employee;
@@ -17,6 +23,12 @@ public class Schedule {
     private Map<DayOfWeek, LocalTime> startTimes = new EnumMap<>(DayOfWeek.class);
 
     public Schedule() {
+    }
+
+    public static List<LocalTime> getOpeningTimes() {
+        return IntStream.rangeClosed(OPENING_TIME.getHour(), CLOSING_TIME.getHour())
+            .mapToObj(h -> LocalTime.of(h, 0))
+            .toList();
     }
 
     public Integer getId() {
