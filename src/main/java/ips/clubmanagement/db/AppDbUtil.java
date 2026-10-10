@@ -64,7 +64,7 @@ public abstract class AppDbUtil {
 	 * Ejecuta una query sql con los parametros especificados mapeando el resultet en una lista de arrays de objetos;
 	 * Utiliza apache commons-dbutils para relizar el mapeo y el manejo del resto de aspectos de jdbc
 	 */
-	public List<Object[]> executeQueryArray(String sql, Object... params) {
+	public List<Object[]> executeQueryArray(String sql, Object... params) throws PersistenceException {
 		Connection conn = null;
 		try {
 			conn = this.getConnection();
@@ -73,13 +73,13 @@ public abstract class AppDbUtil {
 			QueryRunner runner = new QueryRunner();
 			return runner.query(conn, sql, beanListHandler, params);
 		} catch (SQLException e) {
-			throw new AppDbSetupException(e);
+			throw new PersistenceException(e);
 		} finally {
 			DbUtils.closeQuietly(conn);
 		}
 	}
 
-	public List<Map<String, Object>> executeQueryMap(String sql, Object... params) {
+	public List<Map<String, Object>> executeQueryMap(String sql, Object... params) throws PersistenceException {
 		Connection conn = null;
 		try {
 			conn = this.getConnection();
@@ -87,7 +87,7 @@ public abstract class AppDbUtil {
 			QueryRunner runner = new QueryRunner();
 			return runner.query(conn, sql, beanListHandler, params);
 		} catch (SQLException e) {
-			throw new AppDbSetupException(e);
+			throw new PersistenceException(e);
 		} finally {
 			DbUtils.closeQuietly(conn);
 		}
@@ -111,12 +111,12 @@ public abstract class AppDbUtil {
 	 * Ejecuta una sentencia sql de actualizacion con los parametros especificados;
 	 * Utiliza apache commons-dbutils para manejar todos los aspectos de jdbc
 	 */
-	public static int executeUpdate(String sql,Connection conn, Object... params) {
+	public static int executeUpdate(String sql,Connection conn, Object... params) throws PersistenceException {
 		try {
 			QueryRunner runner = new QueryRunner();
 			return runner.update(conn, sql, params);
 		} catch (SQLException e) {
-			throw new AppDbSetupException(e);
+			throw new PersistenceException(e);
 		}
 	}
 	
@@ -146,14 +146,14 @@ public abstract class AppDbUtil {
 	/**
 	 * Ejecuta un conjunto de sentencias sql de actualizacion en un unico batch
 	 */
-	public void executeBatch(String[] sqls) {
+	public void executeBatch(String[] sqls) throws PersistenceException {
 		executeBatch(Arrays.asList(sqls));
 	}
 	
 	/**
 	 * Ejecuta un conjunto de sentencias sql de actualizacion en un unico batch
 	 */
-	public void executeBatch(List<String> sqls) {
+	public void executeBatch(List<String> sqls) throws PersistenceException {
 		try (Connection cn = DriverManager.getConnection(getUrl()); Statement stmt = cn.createStatement()) {
 			for (String sql : sqls)
 				stmt.addBatch(sql);
@@ -161,7 +161,7 @@ public abstract class AppDbUtil {
 		} catch (SQLException e) {
 			// Importante:  no dejar pasar las excepciones 
 			// (no limitarse a dejar el codigo autogenerado por Eclipse con printStackTrace)
-			throw new AppDbSetupException(e);
+			throw new PersistenceException(e);
 		}
 	}
 

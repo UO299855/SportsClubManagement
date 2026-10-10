@@ -6,4 +6,7 @@ public interface GatewayFactory {
     TeamGateway createTeamGateway();
     ScheduleGateway createScheduleGateway();
     FacilityGateway createFacilityGateway();
+    IncidentGateway createIncidentGateway();
+    IncidentCommentGateway createIncidentCommentGateway();
+    IncidentHistoryGateway createIncidentHistoryGateway();
 }

@@ -37,12 +37,6 @@
 			<artifactId>h2</artifactId>
 			<version>2.3.232</version>
 		</dependency>
-		<!-- For proper DB pool connection -->
-		<dependency>
-			<groupId>com.zaxxer</groupId>
-			<artifactId>HikariCP</artifactId>
-			<version>7.0.2</version>
-		</dependency>
 		<!-- MyBatis (Includes SQL ScriptRunner) -->
 		<dependency>
 			<groupId>org.mybatis</groupId>
@@ -72,6 +66,11 @@
 		  <groupId>io.github.javiertuya</groupId>
 		  <artifactId>visual-assert</artifactId>
 		  <version>2.6.2</version>
+		</dependency>
+		<dependency>
+			<groupId>com.zaxxer</groupId>
+			<artifactId>HikariCP</artifactId>
+			<version>6.2.1</version>
 		</dependency>
 
 		<!-- drivers de base de datos -->
