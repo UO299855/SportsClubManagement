@@ -5,5 +5,9 @@ public enum FacilityType {
     GYM,
     TENNIS_COURT,
     LOCKER_ROOM,
-    OTHER
+    OTHER;
+
+    public static FacilityType fromString(String value) {
+        return FacilityType.valueOf(value);
+    }
 }

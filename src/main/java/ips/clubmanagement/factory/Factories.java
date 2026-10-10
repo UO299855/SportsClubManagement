@@ -1,14 +1,14 @@
 package ips.clubmanagement.factory;
 
 import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.ServiceFactoryImpl;
-import ips.clubmanagement.persistence.PersistenceFactory;
-import ips.clubmanagement.persistence.PersistenceFactoryImpl;
+import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
+import ips.clubmanagement.db.tdg.GatewayFactory;
+import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
 
 public class Factories {
-    public static final ServiceFactory service = new ServiceFactoryImpl();
+    public static final ServiceFactory service = ServiceFactoryImpl.getInstance();
 
-    public static final PersistenceFactory persistence = new PersistenceFactoryImpl();
+    public static final GatewayFactory persistence = GatewayFactoryImpl.getInstance();
 
     private Factories(){
 
