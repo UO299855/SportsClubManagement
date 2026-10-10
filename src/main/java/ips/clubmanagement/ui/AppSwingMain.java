@@ -41,7 +41,7 @@ public class AppSwingMain {
     }
 
     private JButton getResetDbButton() {
-        JButton button = new JButton("Reset the DB");
+        JButton button = new JButton("Resetear la BBDD");
         button.addActionListener((event) -> {
             AppDatabase db=new AppDatabase();
             db.createDatabase(false);
@@ -50,7 +50,7 @@ public class AppSwingMain {
     }
 
     private JButton getPopulateDb() {
-        JButton button = new JButton("Populate the DB");
+        JButton button = new JButton("Rellenar la BBDD");
         button.addActionListener((event) -> {
             AppDatabase db=new AppDatabase();
             db.createDatabase(false);
@@ -60,7 +60,11 @@ public class AppSwingMain {
     }
 
     private JButton getLaunchApp() {
-        JButton button = new JButton("Launch the app");
+        JButton button = new JButton("Lanzar la aplicación");
+        button.addActionListener((event) -> {
+            ClubManagementWindow window = new ClubManagementWindow();
+            window.setVisible(true);
+        });
         return button;
     }
 }
