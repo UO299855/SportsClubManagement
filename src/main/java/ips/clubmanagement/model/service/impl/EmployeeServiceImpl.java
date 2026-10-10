@@ -1,7 +1,6 @@
 package ips.clubmanagement.model.service.impl;
 
 import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
@@ -31,7 +30,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         } catch(PersistenceException e) {
             throw new BusinessException(e);
         } catch(SQLException e) {
-            throw new AppDbSetupException(e);
+            throw new BusinessException(e);
         }
     }
 
@@ -69,7 +68,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         } catch (PersistenceException e) {
             throw new BusinessException(e);
         } catch (SQLException e) {
-            throw new AppDbSetupException(e);
+            throw new BusinessException(e);
         }
     }
 }

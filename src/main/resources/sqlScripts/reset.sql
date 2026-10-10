@@ -11,14 +11,14 @@ DROP TABLE IF EXISTS team;
 
 CREATE TABLE team (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL
 );
 
 
 CREATE TABLE employee (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    role enum('ADMIN', 'EMPLOYEE') NOT NULL,
+    role VARCHAR(20) NOT NULL, -- 'ADMIN' or 'EMPLOYEE'  //Para mi no es necesario
     is_active BOOLEAN DEFAULT TRUE,
     vacation_days INT DEFAULT 22,
     personal_leave_days INT DEFAULT 11,
@@ -28,7 +28,7 @@ CREATE TABLE employee (
 
 CREATE TABLE facility (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
     type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
     team_id INT NOT NULL,
     FOREIGN KEY (team_id) REFERENCES team(id)
@@ -40,7 +40,7 @@ CREATE TABLE schedule (
     employee_id INT NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
-    shift_type enum('FULL_TIME', 'HALF_TIME') NOT NULL,
+    shift_type VARCHAR(20) NOT NULL,
     monday_start TIME,
     tuesday_start TIME,
     wednesday_start TIME,
@@ -57,8 +57,8 @@ CREATE TABLE leave_request (
     employee_id INT NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
-    type enum('VACATION','PERSONAL_LEAVE') NOT NULL,
-    status enum('PENDING', 'APPROVED', 'REJECTED') NOT NULL,
+    type VARCHAR(20) NOT NULL,   -- 'VACATION' or 'PERSONAL_LEAVE'
+    status VARCHAR(20) NOT NULL, -- 'PENDING', 'APPROVED', 'REJECTED'
     FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 

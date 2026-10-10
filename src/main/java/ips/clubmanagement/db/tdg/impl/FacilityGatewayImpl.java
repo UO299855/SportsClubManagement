@@ -16,6 +16,11 @@ public class FacilityGatewayImpl implements FacilityGateway {
             "src/main/resources/queries/facility.properties");
 
     @Override
+    public boolean exists(int facilityId, Connection conn) throws PersistenceException {
+        return findById(facilityId, conn).isPresent();
+    }
+
+    @Override
     public Optional<FacilityDto> findById(int id, Connection conn) throws PersistenceException {
         String query = QUERIES.getProperty("facility.findById");
         List<FacilityDto> dtos = AppDatabase.executeQueryPojo(FacilityDto.class, query, conn, id);
