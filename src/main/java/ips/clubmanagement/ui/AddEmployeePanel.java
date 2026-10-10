@@ -1,11 +1,17 @@
 package ips.clubmanagement.ui;
 
+import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
+import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
+import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.EmployeeServiceImpl;
+import ips.clubmanagement.model.entity.creation.EmployeeCreator;
+import ips.clubmanagement.model.entity.creation.ScheduleCreator;
+import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
 import javax.swing.*;
@@ -19,14 +25,16 @@ import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class AddEmployeePanel extends AbstractReturnScreen {
 
     private static final String SCREEN_TITLE = "Añadir empleado";
+    private static final Logger LOGGER = Logger.getLogger(AddEmployeePanel.class.getName());
 
-    private static final LocalTime OPENING_TIME = LocalTime.of(9, 0);
-    private static final LocalTime CLOSING_TIME = LocalTime.of(20, 0);
-    private static final int WORKING_DAYS_PER_WEEK = 5;
+    private static final LocalTime OPENING_TIME = Schedule.OPENING_TIME;
+    private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
     private final AdminPanel adminPanel;
     private JPanel centerPanel;
@@ -323,32 +331,11 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     }
 
     private void addEmployee() {
-        String name = nameField.getText().trim();
-
-        if (name.isEmpty()) {
-            showError("Debes introducir el nombre del empleado.");
-            nameField.requestFocusInWindow();
-            return;
-        }
-
-        Schedule schedule = buildAndValidateSchedule();
-        if (schedule == null) {
-            return;
-        }
-
-        Employee employee = new Employee();
-        employee.setName(name);
-        employee.setRole((Role) roleComboBox.getSelectedItem());
-        employee.setActive(activeCheckBox.isSelected());
-        employee.setVacationDays((Integer) vacationDaysSpinner.getValue());
-        employee.setPersonalLeaveDays(
-                (Integer) personalLeaveDaysSpinner.getValue());
-        employee.setTeam((Team) teamComboBox.getSelectedItem());
-
-        schedule.setEmployee(employee);
-
+        Schedule schedule = buildSchedule();
+        Employee employee = buildEmployee();
         try {
-            new EmployeeServiceImpl().addEmployee(employee, schedule);
+            // El servicio valida los datos y guarda el empleado junto con su jornada.
+            ServiceFactoryImpl.getInstance().createEmployeeService().addEmployee(employee, schedule);
 
             JOptionPane.showMessageDialog(
                     this,
@@ -356,16 +343,14 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                     "Empleado añadido",
                     JOptionPane.INFORMATION_MESSAGE
             );
-
             clearForm();
             adminPanel.backToParent();
+
         } catch (RuntimeException exception) {
-            showError(
-                    "No se pudo añadir el empleado: "
-                            + exception.getMessage()
-            );
+            showError(exception.getMessage());
         }
     }
+
 
     private void clearForm() {
         nameField.setText("");
@@ -382,29 +367,12 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         updateAvailableStartTimes();
     }
 
-    private Schedule buildAndValidateSchedule() {
+    private Schedule buildSchedule() {
         LocalDate startDate = toLocalDate((Date) startDateSpinner.getValue());
         LocalDate endDate = toLocalDate((Date) endDateSpinner.getValue());
 
-        if (endDate.isBefore(startDate)) {
-            showError("La fecha de fin no puede ser anterior a la fecha de inicio.");
-            return null;
-        }
-
-        long selectedDays = workingDayChecks.values().stream()
-                .filter(JCheckBox::isSelected)
-                .count();
-
-        if (selectedDays != WORKING_DAYS_PER_WEEK) {
-            showError("Debes seleccionar exactamente 5 días de trabajo para cumplir "
-                    + (hoursPerDay() * WORKING_DAYS_PER_WEEK) + " horas semanales.");
-            return null;
-        }
-
-        Schedule schedule = new Schedule();
-        schedule.setStartDate(startDate);
-        schedule.setEndDate(endDate);
-        schedule.setShiftType((ShiftType) shiftTypeComboBox.getSelectedItem());
+        ShiftType shiftType = (ShiftType) shiftTypeComboBox.getSelectedItem();
+        Map<DayOfWeek, LocalTime> startTimes = new EnumMap<>(DayOfWeek.class);
 
         for (Map.Entry<DayOfWeek, JCheckBox> entry : workingDayChecks.entrySet()) {
             if (!entry.getValue().isSelected()) {
@@ -413,18 +381,30 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
             LocalTime startTime = (LocalTime) startTimeComboBoxes
                     .get(entry.getKey()).getSelectedItem();
-            LocalTime endTime = startTime.plusHours(hoursPerDay());
-
-            if (startTime.isBefore(OPENING_TIME) || endTime.isAfter(CLOSING_TIME)) {
-                showError("El horario del " + dayName(entry.getKey())
-                        + " debe estar entre las 09:00 y las 20:00.");
-                return null;
-            }
-
-            schedule.setStartTime(entry.getKey(), startTime);
+            startTimes.put(entry.getKey(), startTime);
         }
 
-        return schedule;
+        ScheduleDto dto = new ScheduleDto(null, null, startDate, endDate, shiftType.name(),
+                startTimes.get(DayOfWeek.MONDAY), startTimes.get(DayOfWeek.TUESDAY),
+                startTimes.get(DayOfWeek.WEDNESDAY), startTimes.get(DayOfWeek.THURSDAY),
+                startTimes.get(DayOfWeek.FRIDAY), startTimes.get(DayOfWeek.SATURDAY),
+                null); // El domingo el club está cerrado.
+        return ScheduleCreator.createSchedule(dto);
+    }
+
+    private Employee buildEmployee() {
+        Role role = (Role) roleComboBox.getSelectedItem();
+        Team team = (Team) teamComboBox.getSelectedItem();
+        EmployeeDto dto = new EmployeeDtoBuilder()
+                .withName(nameField.getText().trim())
+                .withRole(role.name())
+                .withIsActive(activeCheckBox.isSelected())
+                .withVacationDays((Integer) vacationDaysSpinner.getValue())
+                .withPersonalLeaveDays((Integer) personalLeaveDaysSpinner.getValue())
+                .withTeamId(team == null ? null : team.getId())
+                .withTeamName(team == null ? null : team.getName())
+                .build();
+        return EmployeeCreator.createEmployee(dto, team);
     }
 
     private LocalDate toLocalDate(Date date) {
