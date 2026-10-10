@@ -2,7 +2,8 @@ package ips.clubmanagement.ui;
 
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
-import ips.clubmanagement.model.service.IncidentService;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.incident.IncidentService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,7 +25,7 @@ public class CreateIncidentPanel extends JPanel {
     private final int employeeId = 2;
 
     public CreateIncidentPanel(){
-        service = new IncidentService();
+        service = Factories.service.forIncident();
 
         setLayout(new BorderLayout(10, 10));
 
@@ -106,7 +107,7 @@ public class CreateIncidentPanel extends JPanel {
             );
             txtDescription.setText("");
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             JOptionPane.showMessageDialog(
                     this,
                     e.getMessage(),

@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui;
 
-import ips.clubmanagement.model.service.IncidentService;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.incident.IncidentService;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -26,7 +27,7 @@ public class MyIncidentsPanel extends JPanel {
 
     public MyIncidentsPanel() {
 
-        service = new IncidentService();
+        service = Factories.service.forIncident();
 
         setLayout(new BorderLayout(10, 10));
 
