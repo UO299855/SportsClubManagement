@@ -146,7 +146,10 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
         if(this.timeCombo != null) return this.timeCombo;
         this.timeCombo = ComboUtil.comboFromValues(Schedule.getOpeningTimes());
         // TODO change once the detailed view has been changed
-        //ComboUtil.onSelect(this.timeCombo, hour -> checkForFillInfo());
+        ComboUtil.onSelect(this.timeCombo, time -> {
+            getTeamsPanel().onTimeChanged(time);
+            getFacilitiesPanel().onTimeChanged(time);
+        });
         return this.timeCombo;
     }
 
@@ -191,6 +194,12 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
         private void onDateChanged(LocalDate date) {
             for(EmployeeGroupingPanel grouping : groupings) {
                 grouping.onDateChange(date);
+            }
+        }
+
+        private void onTimeChanged(LocalTime time) {
+            for(EmployeeGroupingPanel grouping : groupings) {
+                grouping.onTimeChange(time);
             }
         }
 

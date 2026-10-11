@@ -11,6 +11,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,12 @@ public class EmployeeGroupingPanel extends JPanel {
     public void onDateChange(LocalDate date) {
         for(EmployeeScheduleLabel label : labels) {
             label.onDateChange(date);
+        }
+    }
+
+    public void onTimeChange(LocalTime time) {
+        for(EmployeeScheduleLabel label : labels) {
+            label.onTimeChange(time);
         }
     }
 

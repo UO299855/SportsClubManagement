@@ -3,19 +3,39 @@ package ips.clubmanagement.ui.admin.schedule;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.ScheduleService;
+import ips.clubmanagement.model.service.ScheduleService.TimeInterval;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 
 public class EmployeeScheduleLabel extends JLabel {
+
+    private static final Color COLOR_RED = new Color(154, 10, 10);
+    private static final Color COLOR_GREEN = new Color(36, 131, 23);
+    private static final Color COLOR_UNDETERMINED = new Color(90, 95, 105);
+
+    private static final Border LABEL_BORDER = new EmptyBorder(3, 6, 3, 0);
 
     private final Employee employee;
     private final ScheduleService scheduleService;
     private final List<Schedule> scheduleList;
+
+    // Pre-computed label texts to avoid String allocations on state updates
+    private final String textUndetermined;
+    private final String textUnavailable;
+    private final String textAvailable;
+
+    private LocalDate selectedDate;
+    private LocalTime selectedTime;
+
+    // Cached interval for selectedDate to avoid repeating lookup queries on time changes
+    private TimeInterval cachedInterval;
 
     public EmployeeScheduleLabel(Employee employee, List<Schedule> scheduleList,
                                  ScheduleService scheduleService) {
@@ -23,49 +43,92 @@ public class EmployeeScheduleLabel extends JLabel {
         this.scheduleList = scheduleList;
         this.scheduleService = scheduleService;
 
+        // Pre-build display strings once during initialization
+        String name = employee.getName();
+        this.textUndetermined = "• " + name;
+        this.textUnavailable = "X " + name;
+        this.textAvailable = "✓ " + name;
 
         setFont(getFont().deriveFont(12.5f));
-        setBorder(new EmptyBorder(3, 6, 3, 0));
-        undeterminedStatus();
-    }
-
-    private void undeterminedStatus() {
-        setText("• " + employee.getName());
-        setToolTipText("");
-        setForeground(new Color(90, 95, 105));
-    }
-
-    private void unavailableStatus(LocalDate date) {
-        setToolTipText(String.format(
-                "Employee %s is not available for day %s",
-                this.employee.getName(), date
-        ));
-        setText("X " + employee.getName());
-        setForeground(new Color(154, 10, 10));
-    }
-
-    private void availableStatus(LocalDate date, ScheduleService.TimeInterval interval) {
-        setToolTipText(String.format(
-                "Available %s-%s on %s",
-                interval.startTime(),
-                interval.endTime(),
-                date
-        ));
-        setText("✓ " + employee.getName());
-        setForeground(new Color(36, 131, 23));
+        setBorder(LABEL_BORDER);
+        updateVisualState();
     }
 
     public void onDateChange(LocalDate date) {
-        if (date == null) {
-            undeterminedStatus();
+        // Skip processing if date hasn't changed
+        if (Objects.equals(this.selectedDate, date)) {
             return;
         }
-        Optional<ScheduleService.TimeInterval> optInterval = scheduleService.shiftForDate(scheduleList, date);
-        if(optInterval.isEmpty()) {
-            unavailableStatus(date);
+
+        this.selectedDate = date;
+
+        // Fetch and cache the interval only when selectedDate actually changes
+        if (date == null) {
+            this.cachedInterval = null;
+            setToolTipText(null);
         } else {
-            ScheduleService.TimeInterval interval = optInterval.get();
-            availableStatus(date,interval);
+            this.cachedInterval = scheduleService.shiftForDate(scheduleList, date).orElse(null);
+            updateToolTipText(date, this.cachedInterval);
+        }
+
+        updateVisualState();
+    }
+
+    public void onTimeChange(LocalTime time) {
+        // Skip processing if time hasn't changed
+        if (Objects.equals(this.selectedTime, time)) {
+            return;
+        }
+
+        this.selectedTime = time;
+        updateVisualState();
+    }
+
+    /**
+     * Updates label text and color based on cached interval and current selections.
+     */
+    private void updateVisualState() {
+        if (selectedDate == null) {
+            applyStyle(textUndetermined, COLOR_UNDETERMINED);
+            return;
+        }
+
+        // Employee does not work on this date
+        if (cachedInterval == null) {
+            applyStyle(textUnavailable, COLOR_RED);
+            return;
+        }
+
+        // Employee works on this date; status depends on selectedTime
+        if (selectedTime == null) {
+            applyStyle(textUndetermined, COLOR_UNDETERMINED);
+        } else if (cachedInterval.contains(selectedTime)) {
+            applyStyle(textAvailable, COLOR_GREEN);
+        } else {
+            applyStyle(textUnavailable, COLOR_RED);
+        }
+    }
+
+    /**
+     * Updates tooltip text only when selectedDate or shift interval changes.
+     */
+    private void updateToolTipText(LocalDate date, TimeInterval interval) {
+        if (interval == null) {
+            setToolTipText("Employee " + employee.getName() + " is not available for day " + date);
+        } else {
+            setToolTipText("Available " + interval.startTime() + "-" + interval.endTime() + " on " + date);
+        }
+    }
+
+    /**
+     * Prevents triggering Swing repaints/revalidations if text or color haven't changed.
+     */
+    private void applyStyle(String text, Color color) {
+        if (!text.equals(getText())) {
+            setText(text);
+        }
+        if (!color.equals(getForeground())) {
+            setForeground(color);
         }
     }
 }
