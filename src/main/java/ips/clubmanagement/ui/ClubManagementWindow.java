@@ -8,6 +8,7 @@ import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
+import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -30,9 +31,9 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     private JButton loginButton;
 
     public ClubManagementWindow() {
-        this.setMinimumSize(new Dimension(500,200));
+        this.setMinimumSize(new Dimension(1000,400));
         this.setLocationRelativeTo(null);
-        this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         this.setTitle("Gestión de instalaciones deportivas");
 
         this.cardLayout = new CardLayout();
@@ -55,12 +56,41 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
 
     private JPanel getLoginPanel() {
-        JPanel loginPanel = new JPanel();
-        loginPanel.setLayout(new BorderLayout());
-        loginPanel.add(getLoginCombo(), BorderLayout.NORTH);
+        // Main container
+        JPanel loginWrapper = new JPanel(new GridBagLayout());
+        JPanel mainPanel = PanelUtil.panelBoxY();
 
-        loginPanel.add(getLoginButton(), BorderLayout.SOUTH);
-        return loginPanel;
+        // Title and instructions
+        JLabel titleLabel = new JLabel("Iniciar Sesión");
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel subtitleLabel = new JLabel("Seleccione un perfil de empleado para acceder");
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        subtitleLabel.setForeground(new Color(110, 118, 129));
+        subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        // Combo and button setup
+        JComboBox<Employee> combo = getLoginCombo();
+        combo.setMaximumSize(new Dimension(320, 38));
+        combo.setPreferredSize(new Dimension(320, 38));
+        combo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton button = getLoginButton();
+        button.setMaximumSize(new Dimension(320, 40));
+        button.setPreferredSize(new Dimension(320, 40));
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        // Final layout composition
+        mainPanel.add(titleLabel);
+        mainPanel.add(Box.createRigidArea(new Dimension(0, 6)));
+        mainPanel.add(subtitleLabel);
+        mainPanel.add(Box.createRigidArea(new Dimension(0, 24)));
+        mainPanel.add(combo);
+        mainPanel.add(Box.createRigidArea(new Dimension(0, 16)));
+        mainPanel.add(button);
+        loginWrapper.add(mainPanel, new GridBagConstraints());
+
+        return loginWrapper;
     }
 
     private JComboBox<Employee> getLoginCombo() {

@@ -12,6 +12,5 @@ import java.util.Optional;
 public interface EmployeeService {
 
     List<Employee> findAllEmployees();
-    Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
     Map<Team, List<Employee>> getEmployeesByTeam();
 }
