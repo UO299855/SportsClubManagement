@@ -11,4 +11,6 @@ public interface ServiceFactory {
     FacilityService createFacilityService();
 
     TeamService createTeamService();
+
+    ScheduleService createScheduleService();
 }

@@ -30,7 +30,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     private JButton loginButton;
 
     public ClubManagementWindow() {
-        this.setMinimumSize(new Dimension(500,200));
+        this.setMinimumSize(new Dimension(1000,400));
         this.setLocationRelativeTo(null);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setTitle("Gestión de instalaciones deportivas");
