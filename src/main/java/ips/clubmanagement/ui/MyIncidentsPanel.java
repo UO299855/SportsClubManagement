@@ -56,7 +56,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                 "Tipo",
                 "Estado",
                 "Descripción",
-                "Fecha"
+                "Fecha",
+                "Asignado a"
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
@@ -134,6 +135,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                 service.findIncidentsCreatedBy(this.selectedEmployee.getId());
 
         for (Object[] row : incidents) {
+            String assigenedEmployee = row[6] != null ? row[6].toString() : "Sin asignar;";
 
             tableModel.addRow(new Object[]{
                     row[0],
@@ -141,7 +143,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                     row[2],
                     row[3],
                     row[4],
-                    row[5]
+                    row[5],
+                    assigenedEmployee
             });
         }
     }
