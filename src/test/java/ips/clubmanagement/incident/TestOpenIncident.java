@@ -6,7 +6,9 @@ import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.FacilityType;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.CreateIncidentPanel;
+import ips.clubmanagement.ui.EmployeePanel;
 import ips.clubmanagement.ui.MyIncidentsPanel;
 
 import org.apache.commons.dbutils.QueryRunner;
@@ -814,7 +816,7 @@ public class TestOpenIncident {
                         () -> {
 
                             CreateIncidentPanel panel =
-                                    new CreateIncidentPanel();
+                                    new CreateIncidentPanel(new EmployeePanel(new ClubManagementWindow()));
 
                             JPanel form =
                                     (JPanel) panel

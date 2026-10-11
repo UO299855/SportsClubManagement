@@ -1,16 +1,20 @@
 package ips.clubmanagement.ui;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.Serial;
 import java.util.List;
 
-public class CreateIncidentPanel extends JPanel {
+public class CreateIncidentPanel extends AbstractReturnScreen {
     @Serial
     private static final long serialVersionUID = 1L;
     private JComboBox<Facility> cbFacility;
@@ -21,30 +25,47 @@ public class CreateIncidentPanel extends JPanel {
 
     private final IncidentService service;
 
-    // De momento simulamos el empleado logueado
-    private final int employeeId = 2;
+    private Employee selectedEmployee;
 
-    public CreateIncidentPanel(){
+    public CreateIncidentPanel(EmployeePanel employeePanel){
+        super(employeePanel);
         service = Factories.service.forIncident();
+    }
 
-        setLayout(new BorderLayout(10, 10));
+    @Override
+    public String getScreenTitle() {
+        return "Registrar incidencia";
+    }
 
-        initComponents();
+    @Override
+    protected JPanel getCenterPanel() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BorderLayout(10, 10));
+        initComponents(panel);
+        return panel;
+    }
+
+    @Override
+    public void onShow(Employee selectedEmployee) {
+        this.selectedEmployee = selectedEmployee;
         loadFacilities();
     }
 
-    private void initComponents(){
+    private void initComponents(JPanel panel){
         JPanel formPanel = new JPanel(
                 new GridLayout(3, 2, 10, 10)
         );
+        formPanel.setBorder(new EmptyBorder(0,10,0,10));
 
         JLabel lblFacility = new JLabel("Instalación:");
 
         cbFacility = new JComboBox<Facility>();
+        ComboUtil.setComboBoxDisplay(cbFacility, Facility::getName);
 
         JLabel lblType = new JLabel("Tipo:");
 
         cbType = new JComboBox<>(IncidentType.values());
+        ComboUtil.setComboBoxDisplay(cbType, type -> type.displayName);
 
         JLabel lblDescription = new JLabel("Descripción:");
 
@@ -70,8 +91,8 @@ public class CreateIncidentPanel extends JPanel {
                 e -> createIncident()
         );
 
-        add(formPanel, BorderLayout.CENTER);
-        add(btnCreate, BorderLayout.SOUTH);
+        panel.add(formPanel, BorderLayout.CENTER);
+        panel.add(btnCreate, BorderLayout.SOUTH);
     }
 
     private void createIncident() {
@@ -93,7 +114,7 @@ public class CreateIncidentPanel extends JPanel {
 
         try {
             int incidentId = service.createIncident(
-                    employeeId,
+                    selectedEmployee.getId(),
                     facility.getId(),
                     type,
                     description
