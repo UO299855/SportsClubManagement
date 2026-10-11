@@ -35,11 +35,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork) {
-        return Optional.empty();
-    }
-
-    @Override
     public Map<Team, List<Employee>> getEmployeesByTeam() {
         try (Connection conn = new AppDatabase().getConnection()) {
             List<EmployeeDto> employeeDtos = GatewayFactoryImpl

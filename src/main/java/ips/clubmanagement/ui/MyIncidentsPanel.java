@@ -1,7 +1,9 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -9,7 +11,7 @@ import java.awt.*;
 import java.io.Serial;
 import java.util.List;
 
-public class MyIncidentsPanel extends JPanel {
+public class MyIncidentsPanel extends AbstractReturnScreen {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -21,21 +23,32 @@ public class MyIncidentsPanel extends JPanel {
     private JButton btnAddComment;
 
     private final IncidentService service;
+    private Employee selectedEmployee;
 
-    // De momento simulamos el empleado logueado
-    private final int employeeId = 2;
-
-    public MyIncidentsPanel() {
-
+    public MyIncidentsPanel(EmployeePanel parentPanel) {
+        super(parentPanel);
         service = Factories.service.forIncident();
+    }
 
-        setLayout(new BorderLayout(10, 10));
+    @Override
+    protected JPanel getCenterPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        initComponents(panel);
+        return panel;
+    }
 
-        initComponents();
+    @Override
+    public String getScreenTitle() {
+        return "Ver mis incidencias";
+    }
+
+    @Override
+    public void onShow(Employee selectedEmployee) {
+        this.selectedEmployee = selectedEmployee;
         loadIncidents();
     }
 
-    private void initComponents() {
+    private void initComponents(JPanel panel) {
 
         String[] columns = {
                 "ID",
@@ -102,12 +115,12 @@ public class MyIncidentsPanel extends JPanel {
         );
 
 
-        add(
+        panel.add(
                 scrollTable,
                 BorderLayout.CENTER
         );
 
-        add(
+        panel.add(
                 commentPanel,
                 BorderLayout.SOUTH
         );
@@ -118,7 +131,7 @@ public class MyIncidentsPanel extends JPanel {
         tableModel.setRowCount(0);
 
         List<Object[]> incidents =
-                service.findIncidentsCreatedBy(employeeId);
+                service.findIncidentsCreatedBy(this.selectedEmployee.getId());
 
         for (Object[] row : incidents) {
 
@@ -162,7 +175,7 @@ public class MyIncidentsPanel extends JPanel {
         try {
             service.addComment(
                     incidentId,
-                    employeeId,
+                    this.selectedEmployee.getId(),
                     comment
             );
 
