@@ -2,6 +2,7 @@ package ips.clubmanagement.db;
 
 import org.apache.commons.dbutils.DbUtils;
 import org.apache.commons.dbutils.QueryRunner;
+import org.apache.commons.dbutils.ResultSetHandler;
 import org.apache.commons.dbutils.handlers.ArrayListHandler;
 import org.apache.commons.dbutils.handlers.BeanListHandler;
 import org.apache.commons.dbutils.handlers.MapListHandler;
@@ -15,6 +16,8 @@ import java.sql.Statement;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+
+import org.apache.commons.dbutils.handlers.ScalarHandler;
 import org.apache.ibatis.jdbc.ScriptRunner;
 
 /**
@@ -34,9 +37,7 @@ public abstract class AppDbUtil {
 
 
 	/** Obtiene un objeto conexion para esta base de datos */
-	public Connection getConnection() throws SQLException {
-		return DriverManager.getConnection(getUrl());
-	}
+	public abstract Connection getConnection() throws SQLException;
 
 	//Documentacion de apache dbutils:
 	//https://commons.apache.org/proper/commons-dbutils/apidocs/index.html
@@ -47,17 +48,15 @@ public abstract class AppDbUtil {
 	 * de la clase indicada en pojoClass;
 	 * Utiliza apache commons-dbutils para realizar el mapeo y el manejo del resto de aspectos de jdbc
 	 */
-	public <T> List<T> executeQueryPojo(Class<T> pojoClass, String sql, Object... params) {
-		Connection conn = null;
+	public static <T> List<T> executeQueryPojo(Class<T> pojoClass, String sql, Connection conn, Object... params) throws PersistenceException {
 		try {
-			conn = this.getConnection();
-			BeanListHandler<T> beanListHandler = new BeanListHandler<>(pojoClass);
+			ResultSetHandler<List<T>> handler = pojoClass.isRecord()
+					? new RecordListHandler<>(pojoClass)
+					: new BeanListHandler<>(pojoClass);
 			QueryRunner runner = new QueryRunner();
-			return runner.query(conn, sql, beanListHandler, params);
+			return runner.query(conn, sql, handler, params);
 		} catch (SQLException e) {
-			throw new AppDbException(e);
-		} finally {
-			DbUtils.closeQuietly(conn);
+			throw new PersistenceException(e);
 		}
 	}
 
@@ -65,7 +64,7 @@ public abstract class AppDbUtil {
 	 * Ejecuta una query sql con los parametros especificados mapeando el resultet en una lista de arrays de objetos;
 	 * Utiliza apache commons-dbutils para relizar el mapeo y el manejo del resto de aspectos de jdbc
 	 */
-	public List<Object[]> executeQueryArray(String sql, Object... params) {
+	public List<Object[]> executeQueryArray(String sql, Object... params) throws PersistenceException {
 		Connection conn = null;
 		try {
 			conn = this.getConnection();
@@ -74,13 +73,13 @@ public abstract class AppDbUtil {
 			QueryRunner runner = new QueryRunner();
 			return runner.query(conn, sql, beanListHandler, params);
 		} catch (SQLException e) {
-			throw new AppDbException(e);
+			throw new PersistenceException(e);
 		} finally {
 			DbUtils.closeQuietly(conn);
 		}
 	}
 
-	public List<Map<String, Object>> executeQueryMap(String sql, Object... params) {
+	public List<Map<String, Object>> executeQueryMap(String sql, Object... params) throws PersistenceException {
 		Connection conn = null;
 		try {
 			conn = this.getConnection();
@@ -88,9 +87,23 @@ public abstract class AppDbUtil {
 			QueryRunner runner = new QueryRunner();
 			return runner.query(conn, sql, beanListHandler, params);
 		} catch (SQLException e) {
-			throw new AppDbException(e);
+			throw new PersistenceException(e);
 		} finally {
 			DbUtils.closeQuietly(conn);
+		}
+	}
+
+	public static int executeInsert(String sql, Connection conn, Object... params) throws PersistenceException {
+		try {
+			QueryRunner runner = new QueryRunner();
+			// ScalarHandler<Number> extrae el id generado devuelto por el driver JDBC
+			Number generatedId = runner.insert(conn, sql, new ScalarHandler<Number>(), params);
+			if (generatedId == null) {
+				throw new PersistenceException("No se pudo obtener el ID autogenerado para el registro.");
+			}
+			return generatedId.intValue();
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
 		}
 	}
 
@@ -98,16 +111,12 @@ public abstract class AppDbUtil {
 	 * Ejecuta una sentencia sql de actualizacion con los parametros especificados;
 	 * Utiliza apache commons-dbutils para manejar todos los aspectos de jdbc
 	 */
-	public void executeUpdate(String sql, Object... params) {
-		Connection conn = null;
+	public static int executeUpdate(String sql,Connection conn, Object... params) throws PersistenceException {
 		try {
-			conn = this.getConnection();
 			QueryRunner runner = new QueryRunner();
-			runner.update(conn, sql, params);
+			return runner.update(conn, sql, params);
 		} catch (SQLException e) {
-			throw new AppDbException(e);
-		} finally {
-			DbUtils.closeQuietly(conn);
+			throw new PersistenceException(e);
 		}
 	}
 	
@@ -130,21 +139,21 @@ public abstract class AppDbUtil {
 			runner.runScript(reader);
 
 		} catch (Exception e) {
-			throw new AppDbException(e);
+			throw new AppDbSetupException(e);
 		}
 	}
 
 	/**
 	 * Ejecuta un conjunto de sentencias sql de actualizacion en un unico batch
 	 */
-	public void executeBatch(String[] sqls) {
+	public void executeBatch(String[] sqls) throws PersistenceException {
 		executeBatch(Arrays.asList(sqls));
 	}
 	
 	/**
 	 * Ejecuta un conjunto de sentencias sql de actualizacion en un unico batch
 	 */
-	public void executeBatch(List<String> sqls) {
+	public void executeBatch(List<String> sqls) throws PersistenceException {
 		try (Connection cn = DriverManager.getConnection(getUrl()); Statement stmt = cn.createStatement()) {
 			for (String sql : sqls)
 				stmt.addBatch(sql);
@@ -152,7 +161,7 @@ public abstract class AppDbUtil {
 		} catch (SQLException e) {
 			// Importante:  no dejar pasar las excepciones 
 			// (no limitarse a dejar el codigo autogenerado por Eclipse con printStackTrace)
-			throw new AppDbException(e);
+			throw new PersistenceException(e);
 		}
 	}
 
@@ -166,7 +175,7 @@ public abstract class AppDbUtil {
 			for (String sql : sqls)
 				executeWithoutException(stmt, sql);
 		} catch (SQLException e) {
-			throw new AppDbException(e);
+			throw new AppDbSetupException(e);
 		}
 	}
 

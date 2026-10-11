@@ -1,9 +1,12 @@
 package ips.clubmanagement.db;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.apache.commons.dbutils.DbUtils;
+import org.apache.ibatis.session.SqlSessionException;
 
-import java.io.FileInputStream;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Properties;
 
 /**
@@ -17,32 +20,45 @@ public class AppDatabase extends AppDbUtil {
 	private static final String SQL_POPULATE = "src/main/resources/sqlScripts/populate.sql";
 
 	// DB params read from config file
-	private String driver;
-	private String url;
+	private final static String DRIVER;
+	private final static String URL;
 	private static boolean databaseCreated=false;
 
+	private static final HikariDataSource dataSource;
+
+	static {
+		Properties prop = PropertiesUtil.loadFromFile(DB_PROPERTIES);
+		DRIVER = prop.getProperty("datasource.driver");
+		URL = prop.getProperty("datasource.url");
+		if (DRIVER == null || URL == null)
+			throw new AppDbSetupException("Configuracion de driver y/o url no encontrada en db.properties");
+		DbUtils.loadDriver(DRIVER);
 
 
-	/**
-	 * Crea una instancia leyendo los parámetros de conexión
-	 * definidos en config/db.properties.
-	 */
-	public AppDatabase() {
-		Properties prop = new Properties();
-		try (FileInputStream fs = new FileInputStream(DB_PROPERTIES)) {
-			prop.load(fs);
-		} catch (IOException e) {
-			throw new AppDbException(e);
-		}
-		driver = prop.getProperty("datasource.driver");
-		url = prop.getProperty("datasource.url");
-		if (driver == null || url == null)
-			throw new AppDbException("Configuracion de driver y/o url no encontrada en db.properties");
-		DbUtils.loadDriver(driver);
+		HikariConfig config = new HikariConfig();
+		config.setJdbcUrl(getURL());
+		// Not needed in our case
+		// config.setUsername("user");
+		// config.setPassword("tu_password");
+		config.setMaximumPoolSize(10);
+		config.setMinimumIdle(2);
+		config.setIdleTimeout(30000);
+		config.setConnectionTimeout(3000);
+		dataSource = new HikariDataSource(config);
 	}
 
+	public static String getURL() {
+		return URL;
+	}
+
+	@Override
 	public String getUrl() {
-		return url;
+		return URL;
+	}
+
+	@Override
+	public Connection getConnection() throws SQLException {
+		return dataSource.getConnection();
 	}
 
 	/** 
