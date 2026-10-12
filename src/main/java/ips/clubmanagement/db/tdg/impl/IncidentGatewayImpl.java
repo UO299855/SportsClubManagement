@@ -145,4 +145,46 @@ public class IncidentGatewayImpl implements IncidentGateway {
             throw new PersistenceException(e);
         }
     }
+
+    @Override
+    public List<Object[]> findByAssignee(int employeeId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findByAssignee");
+
+        try {
+            QueryRunner runner = new QueryRunner();
+
+            return runner.query(conn, sql, new ArrayListHandler(), employeeId);
+        } catch (SQLException e){
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public String findStatusIfAssignee(int incidentId, int employeeId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findStatusIfAssignee");
+        try {
+            QueryRunner runner = new QueryRunner();
+            List<Object[]> result = runner.query(conn, sql, new ArrayListHandler(), incidentId, employeeId);
+
+            if(result.isEmpty()){
+                return null;
+            }
+
+            return (String) result.get(0)[0];
+        } catch (SQLException e){
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public int updateStatusIfAssigned(int incidenId, int employeeId, String newStatus, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.updateStatusIfAssigned");
+        try {
+            QueryRunner runner = new QueryRunner();
+            return runner.update(conn, sql, newStatus, incidenId, employeeId);
+
+        } catch (SQLException e){
+            throw new PersistenceException(e);
+        }
+    }
 }

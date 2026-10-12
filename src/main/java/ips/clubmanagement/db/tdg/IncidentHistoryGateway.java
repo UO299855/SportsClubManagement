@@ -3,6 +3,7 @@ package ips.clubmanagement.db.tdg;
 import ips.clubmanagement.db.PersistenceException;
 
 import java.sql.Connection;
+import java.util.List;
 
 public interface IncidentHistoryGateway {
 
@@ -14,4 +15,7 @@ public interface IncidentHistoryGateway {
             String newValue,
             Connection conn
     ) throws PersistenceException;
+
+    // Recuperamos todos los cambios asignados a una incidencia
+    List<Object[]> findByIncidentId(int incidentId, Connection conn) throws PersistenceException;
 }
