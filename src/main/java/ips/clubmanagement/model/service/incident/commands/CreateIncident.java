@@ -112,9 +112,7 @@ public class CreateIncident {
                 }
 
                 int assignedId =
-                        employees.findLeastBusyEmployee(
-                                conn
-                        );
+                        employees.findLeastBusyEmployee(facilityId, conn);
 
                 int incidentId =
                         incidents.add(

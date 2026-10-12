@@ -24,7 +24,7 @@ public interface EmployeeGateway {
 
     Optional<EmployeeDto> findById(int id, Connection conn) throws PersistenceException;
     boolean existsActive(int employeeId, Connection conn) throws PersistenceException;
-    int findLeastBusyEmployee(Connection conn) throws PersistenceException;
+    int findLeastBusyEmployee(int facilityId, Connection conn) throws PersistenceException;
     List<EmployeeDto> findAll(Connection conn) throws PersistenceException;
     List<EmployeeDto> findByTeamId(int teamId, Connection conn) throws PersistenceException;
     int insert(EmployeeDto employee, Connection conn) throws PersistenceException;
