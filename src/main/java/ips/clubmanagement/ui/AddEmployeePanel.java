@@ -3,12 +3,10 @@ package ips.clubmanagement.ui;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
 import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
-import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
-import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
@@ -23,17 +21,11 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class AddEmployeePanel extends AbstractReturnScreen {
 
     private static final String SCREEN_TITLE = "Añadir empleado";
-    private static final Logger LOGGER = Logger.getLogger(AddEmployeePanel.class.getName());
-
-    private static final LocalTime OPENING_TIME = Schedule.OPENING_TIME;
     private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
     private final AdminPanel adminPanel;
@@ -48,7 +40,6 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             new JSpinner(new SpinnerNumberModel(22, 0, 365, 1));
     private final JSpinner personalLeaveDaysSpinner =
             new JSpinner(new SpinnerNumberModel(11, 0, 365, 1));
-    private final JComboBox<Team> teamComboBox;
     private final JComboBox<ShiftType> shiftTypeComboBox =
             new JComboBox<>(ShiftType.values());
     private final JSpinner startDateSpinner = new JSpinner(
@@ -76,9 +67,6 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         super(adminPanel);
 
         this.adminPanel = adminPanel;
-        this.teamComboBox = new JComboBox<>();
-
-        configureTeamComboBox(List.of());
         configureShiftTypeComboBox();
         configureScheduleFields();
         initializePanel();
@@ -133,19 +121,18 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                 "Días de asuntos propios:",
                 personalLeaveDaysSpinner
         );
-        addFormRow(formPanel, constraints, 4, "Equipo:", teamComboBox);
-        addFormRow(formPanel, constraints, 5, "Tipo de jornada:", shiftTypeComboBox);
-        addFormRow(formPanel, constraints, 6, "Inicio de vigencia:", startDateSpinner);
-        addFormRow(formPanel, constraints, 7, "Fin de vigencia:", endDateSpinner);
+        addFormRow(formPanel, constraints, 4, "Tipo de jornada:", shiftTypeComboBox);
+        addFormRow(formPanel, constraints, 5, "Inicio de vigencia:", startDateSpinner);
+        addFormRow(formPanel, constraints, 6, "Fin de vigencia:", endDateSpinner);
 
         constraints.gridx = 1;
-        constraints.gridy = 8;
+        constraints.gridy = 7;
         constraints.weightx = 1;
         formPanel.add(activeCheckBox, constraints);
 
         JPanel schedulePanel = createSchedulePanel();
         constraints.gridx = 0;
-        constraints.gridy = 9;
+        constraints.gridy = 8;
         constraints.gridwidth = 2;
         constraints.weightx = 1;
         formPanel.add(schedulePanel, constraints);
@@ -228,7 +215,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                 "Horario semanal (un único tramo por día)"));
 
         panel.add(new JLabel("Día"));
-        panel.add(new JLabel("Hora de entrada"));
+        panel.add(new JLabel("Hora de entrada (en punto)"));
         panel.add(new JLabel("Hora de salida"));
 
         for (DayOfWeek day : DayOfWeek.values()) {
@@ -269,13 +256,15 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             LocalTime previousSelection = (LocalTime) comboBox.getSelectedItem();
 
             comboBox.removeAllItems();
-            for (LocalTime time = OPENING_TIME;
-                 !time.isAfter(latestStart);
-                 time = time.plusHours(1)) {
-                comboBox.addItem(time);
+            for (LocalTime time : Schedule.getOpeningTimes()) {
+                if (!time.isAfter(latestStart)) {
+                    comboBox.addItem(time);
+                }
             }
 
-            if (previousSelection != null && !previousSelection.isAfter(latestStart)) {
+            if (previousSelection != null
+                    && ((DefaultComboBoxModel<LocalTime>) comboBox.getModel())
+                            .getIndexOf(previousSelection) >= 0) {
                 comboBox.setSelectedItem(previousSelection);
             }
             comboBox.setEnabled(workingDayChecks.get(entry.getKey()).isSelected());
@@ -283,7 +272,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     }
 
     private int hoursPerDay() {
-        return shiftTypeComboBox.getSelectedItem() == ShiftType.FULL_TIME ? 8 : 4;
+        return ((ShiftType) shiftTypeComboBox.getSelectedItem()).durationHours;
     }
 
     private void selectDefaultWorkingDays() {
@@ -293,46 +282,10 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         }
     }
 
-    private void configureTeamComboBox(List<Team> teams) {
-        teamComboBox.addItem(null);
-
-        if (teams != null) {
-            for (Team team : teams) {
-                teamComboBox.addItem(team);
-            }
-        }
-
-        teamComboBox.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(
-                    JList<?> list,
-                    Object value,
-                    int index,
-                    boolean isSelected,
-                    boolean cellHasFocus) {
-
-                super.getListCellRendererComponent(
-                        list,
-                        value,
-                        index,
-                        isSelected,
-                        cellHasFocus
-                );
-
-                if (value == null) {
-                    setText("Sin equipo");
-                } else {
-                    setText(((Team) value).getName());
-                }
-
-                return this;
-            }
-        });
-    }
-
     private void addEmployee() {
-        Schedule schedule = buildSchedule();
         Employee employee = buildEmployee();
+        Schedule schedule = buildSchedule(employee);
+
         try {
             // El servicio valida los datos y guarda el empleado junto con su jornada.
             ServiceFactoryImpl.getInstance().createEmployeeService().addEmployee(employee, schedule);
@@ -358,7 +311,6 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         activeCheckBox.setSelected(true);
         vacationDaysSpinner.setValue(22);
         personalLeaveDaysSpinner.setValue(11);
-        teamComboBox.setSelectedIndex(0);
         shiftTypeComboBox.setSelectedItem(ShiftType.FULL_TIME);
         startDateSpinner.setValue(new Date());
         endDateSpinner.setValue(Date.from(LocalDate.now().plusDays(90)
@@ -367,7 +319,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         updateAvailableStartTimes();
     }
 
-    private Schedule buildSchedule() {
+    private Schedule buildSchedule(Employee employee) {
         LocalDate startDate = toLocalDate((Date) startDateSpinner.getValue());
         LocalDate endDate = toLocalDate((Date) endDateSpinner.getValue());
 
@@ -389,22 +341,19 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                 startTimes.get(DayOfWeek.WEDNESDAY), startTimes.get(DayOfWeek.THURSDAY),
                 startTimes.get(DayOfWeek.FRIDAY), startTimes.get(DayOfWeek.SATURDAY),
                 null); // El domingo el club está cerrado.
-        return ScheduleCreator.createSchedule(dto);
+        return ScheduleCreator.createSchedule(dto,employee);
     }
 
     private Employee buildEmployee() {
         Role role = (Role) roleComboBox.getSelectedItem();
-        Team team = (Team) teamComboBox.getSelectedItem();
         EmployeeDto dto = new EmployeeDtoBuilder()
                 .withName(nameField.getText().trim())
                 .withRole(role.name())
                 .withIsActive(activeCheckBox.isSelected())
                 .withVacationDays((Integer) vacationDaysSpinner.getValue())
                 .withPersonalLeaveDays((Integer) personalLeaveDaysSpinner.getValue())
-                .withTeamId(team == null ? null : team.getId())
-                .withTeamName(team == null ? null : team.getName())
                 .build();
-        return EmployeeCreator.createEmployee(dto, team);
+        return EmployeeCreator.createWitoutTeam(dto);
     }
 
     private LocalDate toLocalDate(Date date) {

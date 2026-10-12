@@ -4,7 +4,9 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
+import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
+import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
@@ -15,6 +17,8 @@ import ips.clubmanagement.model.service.EmployeeService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -23,8 +27,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public List<Employee> findAllEmployees() {
         try(Connection conn = new AppDatabase().getConnection()) {
-            List<EmployeeDto> employeeDtos = GatewayFactoryImpl
-                    .getInstance()
+            List<EmployeeDto> employeeDtos = Factories.persistence
                     .createEmployeeGateway()
                     .findAll(conn);
             return employeeDtos.stream().map(EmployeeCreator::createEmployee).toList();
@@ -50,9 +53,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                         .withIsActive(employee.isActive())
                         .withVacationDays(employee.getVacationDays())
                         .withPersonalLeaveDays(employee.getPersonalLeaveDays())
-                        .withTeamId(employee.getTeam() == null ? null : employee.getTeam().getId())
                         .build();
-                employeeId = GatewayFactoryImpl.getInstance()
+                employeeId = Factories.persistence
                         .createEmployeeGateway().insert(dto, conn);
 
                 ScheduleDto scheduleDto = new ScheduleDto(null, employeeId,
@@ -61,7 +63,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                         schedule.getStartTime(DayOfWeek.WEDNESDAY), schedule.getStartTime(DayOfWeek.THURSDAY),
                         schedule.getStartTime(DayOfWeek.FRIDAY), schedule.getStartTime(DayOfWeek.SATURDAY),
                         schedule.getStartTime(DayOfWeek.SUNDAY));
-                scheduleId = GatewayFactoryImpl.getInstance()
+                scheduleId = Factories.persistence
                         .createScheduleGateway().insert(scheduleDto, conn);
 
                 conn.commit();
@@ -75,6 +77,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                 throw e;
             }
             employee.setId(employeeId);
+            employee.setName(employee.getName().trim());
+            employee.setTeam(null);
             schedule.setId(scheduleId);
             schedule.setEmployee(employee);
         } catch (PersistenceException e) {
@@ -97,9 +101,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (employee.getVacationDays() < 0 || employee.getPersonalLeaveDays() < 0) {
             throw new BusinessException("Los días de vacaciones y asuntos propios no pueden ser negativos.");
         }
-        if (employee.getTeam() != null && employee.getTeam().getId() == null) {
-            throw new BusinessException("El equipo seleccionado debe existir.");
-        }
         if (schedule == null || schedule.getShiftType() == null) {
             throw new BusinessException("Debes proporcionar una jornada y su tipo.");
         }
@@ -112,7 +113,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (schedule.getEndDate().isBefore(schedule.getStartDate())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
         }
-        int hours = schedule.getShiftType() == ShiftType.FULL_TIME ? 8 : 4;
+        int hours = schedule.getShiftType().durationHours;
         if (schedule.getStartTimes() == null || schedule.getStartTimes().size() != 5) {
             throw new BusinessException("Debes seleccionar exactamente 5 días de trabajo para cumplir "
                     + (hours * 5) + " horas semanales.");
@@ -128,6 +129,10 @@ public class EmployeeServiceImpl implements EmployeeService {
                         + " debe estar entre las " + Schedule.OPENING_TIME + " y las " + Schedule.CLOSING_TIME
                         + " y durar exactamente " + hours + " horas seguidas.");
             }
+            if (start.getMinute() != 0 || start.getSecond() != 0 || start.getNano() != 0) {
+                throw new BusinessException("El horario del " + entry.getKey()
+                        + " debe empezar a una hora en punto.");
+            }
         }
     }
 
@@ -139,8 +144,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public Map<Team, List<Employee>> getEmployeesByTeam() {
         try (Connection conn = new AppDatabase().getConnection()) {
-            List<EmployeeDto> employeeDtos = GatewayFactoryImpl
-                    .getInstance()
+            List<EmployeeDto> employeeDtos = Factories.persistence
                     .createEmployeeGateway()
                     .findAll(conn);
 
