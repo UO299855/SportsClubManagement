@@ -1,8 +1,14 @@
 package ips.clubmanagement.model.entity;
 
 public enum IncidentType {
-    FACILITIES,
-    PLATFORM,
-    ECONOMIC,
-    OTHER
+    FACILITIES("Instalaciones"),
+    PLATFORM("Plataforma"),
+    ECONOMIC("Económica"),
+    OTHER("Otro");
+
+    public final String displayName;
+
+    IncidentType(String displayName) {
+        this.displayName = displayName;
+    }
 }

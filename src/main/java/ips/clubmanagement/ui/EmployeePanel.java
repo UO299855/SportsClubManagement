@@ -19,7 +19,8 @@ public class EmployeePanel extends AbstractIntermediateScreen  {
     protected List<ChildScreen> getMenuScreens() {
         if (this.menuScreens != null) return this.menuScreens;
         menuScreens = new ArrayList<>();
-        // menuScreens.add(myScreen)
+        menuScreens.add(new CreateIncidentPanel(this));
+        menuScreens.add(new MyIncidentsPanel(this));
         return menuScreens;
     }
 
