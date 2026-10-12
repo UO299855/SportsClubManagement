@@ -14,4 +14,9 @@ public interface IncidentService {
     List<Object[]> findIncidentsCreatedBy(int employeeId);
 
     List<Facility> findAllFacilities();
+
+    List<Object[]> findIncidentsAssignedTo(int employeeId);
+    void closeIncident(int incidentId, int employeeId, String resolution);
+    void requestIncidentDetails(int incidentId, int employeeId, String message);
+    List<Object[]> findIncidentHistory(int incidentId, int employeeId);
 }
