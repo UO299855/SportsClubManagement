@@ -1,26 +1,13 @@
 package ips.clubmanagement.model.entity;
 
 public enum FacilityType {
-    POOL("Pool"),
-    GYM("Gym"),
-    TENNIS_COURT("Tennis court"),
-    LOCKER_ROOM("Locker room"),
-    OTHER ("Other");
+    POOL,
+    GYM,
+    TENNIS_COURT,
+    LOCKER_ROOM,
+    OTHER;
 
-    private final String name;
-    @Override
-    public String toString() {
-        return this.name;
-    }
-
-    FacilityType(String name) {
-        this.name = name;
-    }
-
-    public static FacilityType fromString(String str) {
-        for(FacilityType value : FacilityType.values()) {
-            if(value.name.equalsIgnoreCase(str)) return value;
-        }
-        return FacilityType.OTHER;
+    public static FacilityType fromString(String value) {
+        return FacilityType.valueOf(value);
     }
 }

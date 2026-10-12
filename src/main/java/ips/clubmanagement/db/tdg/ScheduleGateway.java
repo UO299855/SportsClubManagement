@@ -1,6 +1,7 @@
 package ips.clubmanagement.db.tdg;
 
 import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.model.entity.Schedule;
 
 import java.sql.Connection;
 import java.time.LocalDate;
@@ -30,4 +31,5 @@ public interface ScheduleGateway {
     int insert(ScheduleDto schedule, Connection conn) throws PersistenceException;
     boolean update(ScheduleDto schedule, Connection conn) throws PersistenceException;
     boolean delete(int id, Connection conn) throws PersistenceException;
+    List<ScheduleDto> findAll(Connection conn) throws PersistenceException;
 }

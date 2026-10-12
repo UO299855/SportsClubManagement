@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface EmployeeService {
 
     public List<Employee> findAllEmployees();
-    void addEmployee(Employee employee, Schedule schedule);
-    Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
     Map<Team, List<Employee>> getEmployeesByTeam();
+    Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
+    void addEmployee(Employee employee, Schedule schedule);
 }

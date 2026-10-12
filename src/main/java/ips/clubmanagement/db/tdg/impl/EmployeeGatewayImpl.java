@@ -4,8 +4,11 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.PropertiesUtil;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
+import org.apache.commons.dbutils.QueryRunner;
+import org.apache.commons.dbutils.handlers.ArrayListHandler;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -15,6 +18,43 @@ public class EmployeeGatewayImpl implements EmployeeGateway {
     // This queries file has everything we need (so far)
     private final static Properties QUERIES = PropertiesUtil.loadFromFile(
             "src/main/resources/queries/employee.properties");
+
+    @Override
+    public boolean existsActive(int employeeId, Connection conn) throws PersistenceException {
+        return findById(employeeId, conn).map(EmployeeDto::isActive).orElse(false);
+    }
+
+
+    @Override
+    public int findLeastBusyEmployee(int facilityId, Connection conn) throws PersistenceException {
+        String query = QUERIES.getProperty(
+                "employee.findLeastBusyEmployee"
+        );
+
+        try {
+            QueryRunner runner = new QueryRunner();
+
+            List<Object[]> result = runner.query(
+                    conn,
+                    query,
+                    new ArrayListHandler(),
+                    facilityId
+            );
+
+            if (result.isEmpty()) {
+                throw new IllegalStateException(
+                        "No hay empleados disponibles para esta instalación "
+                                + "durante las próximas 24 horas"
+                );
+            }
+
+            return ((Number) result.get(0)[0]).intValue();
+
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
+        }
+    }
+
 
     @Override
     public Optional<EmployeeDto> findById(int id, Connection conn) throws PersistenceException {

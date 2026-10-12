@@ -4,22 +4,17 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
-import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
 import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.TeamBuilder;
 import ips.clubmanagement.model.service.EmployeeService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.time.DayOfWeek;
-import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 

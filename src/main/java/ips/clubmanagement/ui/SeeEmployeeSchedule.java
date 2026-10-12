@@ -1,14 +1,25 @@
 package ips.clubmanagement.ui;
 
+import com.github.lgooddatepicker.components.DatePicker;
+import com.github.lgooddatepicker.components.DatePickerSettings;
+import com.github.lgooddatepicker.optionalusertools.DateChangeListener;
+import com.github.lgooddatepicker.zinternaltools.DateChangeEvent;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.EmployeeService;
+import ips.clubmanagement.model.service.FacilityService;
+import ips.clubmanagement.model.service.ScheduleService;
+import ips.clubmanagement.ui.admin.schedule.EmployeeGroupingPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
+import ips.clubmanagement.ui.util.PanelUtil;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -18,18 +29,19 @@ import java.util.Map;
 
 public class SeeEmployeeSchedule extends AbstractReturnScreen {
 
-    private JScrollPane teamsPane;
-    private JScrollPane facilitiesPane;
+    private ViewModePanel teamsPane;
+    private ViewModePanel facilitiesPanel;
     private JPanel cardPanel;
     private CardLayout cardLayout;
     private JComboBox<ScheduleViewMode> viewModeCombo;
     private JComboBox<LocalTime> timeCombo;
+    private Map<Employee, List<Schedule>> shcedulesByEmployee;
 
     enum ScheduleViewMode {
         BY_TEAM("Agrupar por equipos"),
         BY_FACILITY("Agrupar por instalaciones");
         final String name;
-        private ScheduleViewMode(String name) {this.name = name;}
+        ScheduleViewMode(String name) {this.name = name;}
         @Override
         public String toString() {
             return this.name;
@@ -40,8 +52,10 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     private Map<Team, List<Facility>> facilitiesByTeam;
     private Map<Team, List<Employee>> employeesByTeam;
 
-    // TODO refactor once implemented
-    private TeamService teamService;
+    // TODO refactor into controller
+    private final FacilityService facilityService = Factories.service.createFacilityService();
+    private final EmployeeService employeeService = Factories.service.createEmployeeService();
+    private final ScheduleService scheduleService = Factories.service.createScheduleService();
 
     public SeeEmployeeSchedule(AdminPanel adminPanel) {
         super(adminPanel);
@@ -63,28 +77,57 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     private JPanel getCardPanel() {
         if(this.cardPanel != null) return this.cardPanel;
         this.cardPanel = new JPanel(this.cardLayout = new CardLayout());
-        this.cardPanel.add(getTeamsPane(), ScheduleViewMode.BY_TEAM.name);
-        this.cardPanel.add(getFacilitiesPane(), ScheduleViewMode.BY_FACILITY.name);
+
+        this.cardPanel.add(
+                PanelUtil.scrollFromSpeed(getTeamsPanel(), 16),
+                ScheduleViewMode.BY_TEAM.name);
+        this.cardPanel.add(
+                PanelUtil.scrollFromSpeed(getFacilitiesPanel(), 16),
+                ScheduleViewMode.BY_FACILITY.name);
         return this.cardPanel;
     }
 
     @Override
     public void onShow(Employee e) {
-        // TODO remake once implemented
-        //this.facilitiesByTeam = teamService.getFacilitiesByTeam();
-        //this.employeesByTeam = teamService.getEmployeesByTeam();
+        this.facilitiesByTeam = facilityService.getFacilitiesByTeam();
+        this.employeesByTeam = employeeService.getEmployeesByTeam();
+        this.shcedulesByEmployee = scheduleService.schedulesByEmployee();
+        ComboUtil.deselectCombo(this.getTimeCombo());
+
+        JPanel[] panels = {getTeamsPanel(), getFacilitiesPanel()};
+        for(JPanel panel : panels) panel.removeAll();
+        fillFacilities();
+        fillTeamsPane();
+        for(JPanel panel : panels) {
+            panel.revalidate();
+            panel.repaint();
+        }
     }
 
     private JPanel getConfigPanel() {
         JPanel configPanel = new JPanel(new FlowLayout());
         configPanel.add(getViewModeCombo());
         configPanel.add(getTimeCombo());
+        configPanel.add(getDatePicker());
         return configPanel;
     }
 
-    private void checkForFillInfo() {
-        fillFacilities();
-        fillTeamsPane();
+    private DatePicker getDatePicker() {
+        DatePickerSettings settings = new DatePickerSettings();
+        settings.setFormatForDatesCommonEra("dd/MM/yyyy");
+        DatePicker datePicker = new DatePicker(settings);
+
+        // Only allow dates for today or later
+        settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
+
+        // Listener to pick the date
+        datePicker.addDateChangeListener(event -> {
+            LocalDate date = event.getNewDate();
+            getFacilitiesPanel().onDateChanged(date);
+            getTeamsPanel().onDateChanged(date);
+        });
+
+        return datePicker;
     }
 
     private JComboBox<ScheduleViewMode> getViewModeCombo() {
@@ -102,54 +145,73 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     private JComboBox<LocalTime> getTimeCombo() {
         if(this.timeCombo != null) return this.timeCombo;
         this.timeCombo = ComboUtil.comboFromValues(Schedule.getOpeningTimes());
-        ComboUtil.onSelect(this.timeCombo, hour -> checkForFillInfo());
+        // TODO change once the detailed view has been changed
+        ComboUtil.onSelect(this.timeCombo, time -> {
+            getTeamsPanel().onTimeChanged(time);
+            getFacilitiesPanel().onTimeChanged(time);
+        });
         return this.timeCombo;
     }
 
-    private JScrollPane getTeamsPane() {
+    private ViewModePanel getTeamsPanel() {
         if(this.teamsPane != null) return this.teamsPane;
-        this.teamsPane = new JScrollPane();
+        this.teamsPane = new ViewModePanel();
         return this.teamsPane;
     }
 
     private void fillTeamsPane() {
-        JScrollPane pane = this.getTeamsPane();
+        ViewModePanel panel = this.getTeamsPanel();
         for (Map.Entry<Team, List<Employee>> entry : this.employeesByTeam.entrySet()) {
-            pane.add(new EmployeeGroupingPanel(entry.getKey().getName(), entry.getValue()));
+            panel.addGrouping(new EmployeeGroupingPanel(entry.getKey().getName(),
+                    entry.getValue(), this.shcedulesByEmployee, this.scheduleService));
         }
     }
 
     private void fillFacilities() {
-        JScrollPane pane = this.getFacilitiesPane();
+        ViewModePanel pane = this.getFacilitiesPanel();
         for (Map.Entry<Team, List<Employee>> entry : this.employeesByTeam.entrySet()) {
             List<Facility> facilities = this.facilitiesByTeam.get(entry.getKey());
             for(Facility facility : facilities) {
-                pane.add(new EmployeeGroupingPanel(facility.getName(), entry.getValue()));
+                pane.addGrouping(new EmployeeGroupingPanel(facility.getName(),
+                        entry.getValue(), this.scheduleService.schedulesByEmployee(), this.scheduleService));
             }
         }
     }
 
-    private JScrollPane getFacilitiesPane() {
-        if(this.facilitiesPane != null) return this.facilitiesPane;
-        this.facilitiesPane = new JScrollPane();
-        return this.facilitiesPane;
+    private ViewModePanel getFacilitiesPanel() {
+        if(this.facilitiesPanel != null) return this.facilitiesPanel;
+        this.facilitiesPanel = new ViewModePanel();
+        return this.facilitiesPanel;
     }
 
-    private static class EmployeeGroupingPanel extends JPanel {
-        private EmployeeGroupingPanel(String groupingName, List<Employee> employees) {
-            setLayout(new BorderLayout());
-            add(new JLabel(groupingName), BorderLayout.NORTH);
-            add(employeesSchedulesPanel(employees));
+    private static class ViewModePanel extends JPanel {
+        private final List<EmployeeGroupingPanel> groupings = new ArrayList<>();
+
+        private ViewModePanel() {
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         }
 
-        private JPanel employeesSchedulesPanel(List<Employee> employees) {
-            JPanel panel = new JPanel();
-            panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-            for(Employee employee : employees) {
-                panel.add(new JLabel(employee.getName()));
+        private void onDateChanged(LocalDate date) {
+            for(EmployeeGroupingPanel grouping : groupings) {
+                grouping.onDateChange(date);
             }
-            return panel;
+        }
+
+        private void onTimeChanged(LocalTime time) {
+            for(EmployeeGroupingPanel grouping : groupings) {
+                grouping.onTimeChange(time);
+            }
+        }
+
+        @Override
+        public void removeAll() {
+            this.groupings.clear();
+            super.removeAll();
+        }
+
+        private void addGrouping(EmployeeGroupingPanel grouping) {
+            super.add(grouping);
+            groupings.add(grouping);
         }
     }
-
 }

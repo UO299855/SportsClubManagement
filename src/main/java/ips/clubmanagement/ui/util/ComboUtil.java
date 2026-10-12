@@ -75,4 +75,8 @@ public class ComboUtil {
             action.accept(getSelected(combo));
         });
     }
+
+    public static void deselectCombo(JComboBox<?> combo) {
+        combo.setSelectedIndex(-1);
+    }
 }

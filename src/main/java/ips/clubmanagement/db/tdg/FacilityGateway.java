@@ -17,6 +17,7 @@ public interface FacilityGateway {
     ) {}
 
     Optional<FacilityDto> findById(int id, Connection conn)throws PersistenceException;
+    boolean exists(int facilityId, Connection conn) throws PersistenceException;
     List<FacilityDto> findAll(Connection conn)throws PersistenceException;
     List<FacilityDto> findByTeamId(int teamId, Connection conn)throws PersistenceException;
     int insert(FacilityDto facility, Connection conn) throws PersistenceException;
