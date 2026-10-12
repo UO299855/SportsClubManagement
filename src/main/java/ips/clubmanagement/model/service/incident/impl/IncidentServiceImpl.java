@@ -46,6 +46,6 @@ public class IncidentServiceImpl implements IncidentService {
 
     @Override
     public List<Object[]> findIncidentHistory(int incidentId, int employeeId) {
-        return List.of();
+        return new FindIncidentHistory(incidentId, employeeId).execute();
     }
 }

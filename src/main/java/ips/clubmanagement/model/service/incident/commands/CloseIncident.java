@@ -14,7 +14,7 @@ public class CloseIncident {
     private final int employeeId;
     private final String resolution;
 
-    // Obtenemos los gateways
+    // Gateways
     private final IncidentGateway incidents = Factories.persistence.createIncidentGateway();
     private final IncidentCommentGateway comments = Factories.persistence.createIncidentCommentGateway();
     private final IncidentHistoryGateway history = Factories.persistence.createIncidentHistoryGateway();
