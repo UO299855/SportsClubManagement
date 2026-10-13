@@ -1,8 +1,18 @@
 package ips.clubmanagement.model.service;
 
+import ips.clubmanagement.model.service.incident.IncidentService;
+
 public interface ServiceFactory {
 
-    public EmployeeService createEmployeeService();
+    IncidentService forIncident();
 
-    public PoolMonitorService createPoolMonitor();
+    FacilityService createFacilityService();
+
+    TeamService createTeamService();
+
+    EmployeeService createEmployeeService();
+
+    PoolMonitorService createPoolMonitor();
+
+    ScheduleService createScheduleService();
 }

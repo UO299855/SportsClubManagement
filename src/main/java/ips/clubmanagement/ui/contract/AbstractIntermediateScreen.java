@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui.contract;
 
 import ips.clubmanagement.ui.ClubManagementWindow;
+import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -21,21 +22,24 @@ public abstract class AbstractIntermediateScreen extends AbstractReturnScreen im
     protected abstract  List<ChildScreen> getMenuScreens();
     private void fillCenterPanel() {
         List<ChildScreen> menuScreens = getMenuScreens();
-        for(ChildScreen screen : menuScreens) {
-            centerPanel.add(screenAccessButton(screen));
+        JPanel buttonsPanel = new JPanel(new GridLayout(0, 1, 0, 10));
+        for (ChildScreen screen : menuScreens) {
+            buttonsPanel.add(screenAccessButton(screen));
         }
+        this.centerPanel.add(buttonsPanel, new GridBagConstraints());
     }
 
     @Override
     protected JPanel getCenterPanel() {
         if(this.centerPanel == null) {
-            this.centerPanel = new JPanel(new FlowLayout());
+            this.centerPanel = new JPanel(new GridBagLayout());
         }
         return this.centerPanel;
     }
 
     private JButton screenAccessButton(ChildScreen menuScreen) {
         JButton button = new JButton(menuScreen.getScreenTitle());
+        button.setMargin(new Insets(10, 20, 10, 20));
         button.addActionListener((event) -> {
             this.managementWindow.switchScreen(menuScreen.getScreenTitle());
         });
