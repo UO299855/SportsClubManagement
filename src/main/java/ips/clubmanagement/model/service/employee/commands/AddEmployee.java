@@ -36,8 +36,6 @@ public class AddEmployee {
         ScheduleGateway scheduleGateway = Factories.persistence.createScheduleGateway();
         try (Connection conn = new AppDatabase().getConnection()) {
             conn.setAutoCommit(false);
-            int employeeId;
-            int scheduleId;
             try {
                 EmployeeDto dto = new EmployeeDtoBuilder()
                         .withName(employee.getName().trim())
@@ -46,7 +44,7 @@ public class AddEmployee {
                         .withVacationDays(employee.getVacationDays())
                         .withPersonalLeaveDays(employee.getPersonalLeaveDays())
                         .build();
-                employeeId = employeeGateway.insert(dto, conn);
+                int employeeId = employeeGateway.insert(dto, conn);
 
                 ScheduleDto scheduleDto = new ScheduleDto(null, employeeId,
                         schedule.getStartDate(), schedule.getEndDate(), schedule.getShiftType().name(),
@@ -54,7 +52,7 @@ public class AddEmployee {
                         schedule.getStartTime(DayOfWeek.WEDNESDAY), schedule.getStartTime(DayOfWeek.THURSDAY),
                         schedule.getStartTime(DayOfWeek.FRIDAY), schedule.getStartTime(DayOfWeek.SATURDAY),
                         schedule.getStartTime(DayOfWeek.SUNDAY));
-                scheduleId = scheduleGateway.insert(scheduleDto, conn);
+                scheduleGateway.insert(scheduleDto, conn);
 
                 conn.commit();
 
@@ -66,11 +64,6 @@ public class AddEmployee {
                 }
                 throw e;
             }
-            employee.setId(employeeId);
-            employee.setName(employee.getName().trim());
-            employee.setTeam(null);
-            schedule.setId(scheduleId);
-            schedule.setEmployee(employee);
         } catch (PersistenceException e) {
             throw new BusinessException(e);
         } catch (SQLException e) {

@@ -35,8 +35,6 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private final JTextField nameField = new JTextField(20);
     private final JComboBox<Role> roleComboBox =
             new JComboBox<>(Role.values());
-    private final JCheckBox activeCheckBox =
-            new JCheckBox("Empleado activo", true);
     private final JSpinner vacationDaysSpinner =
             new JSpinner(new SpinnerNumberModel(22, 0, 365, 1));
     private final JSpinner personalLeaveDaysSpinner =
@@ -136,14 +134,9 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         addFormRow(formPanel, constraints, 5, "Inicio de vigencia:", startDateSpinner);
         addFormRow(formPanel, constraints, 6, "Fin de vigencia:", endDateSpinner);
 
-        constraints.gridx = 1;
-        constraints.gridy = 7;
-        constraints.weightx = 1;
-        formPanel.add(activeCheckBox, constraints);
-
         JPanel schedulePanel = createSchedulePanel();
         constraints.gridx = 0;
-        constraints.gridy = 8;
+        constraints.gridy = 7;
         constraints.gridwidth = 2;
         constraints.weightx = 1;
         formPanel.add(schedulePanel, constraints);
@@ -341,7 +334,6 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private void clearForm() {
         nameField.setText("");
         roleComboBox.setSelectedIndex(0);
-        activeCheckBox.setSelected(true);
         vacationDaysSpinner.setValue(22);
         personalLeaveDaysSpinner.setValue(11);
         shiftTypeComboBox.setSelectedItem(ShiftType.FULL_TIME);
@@ -382,7 +374,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         EmployeeDto dto = new EmployeeDtoBuilder()
                 .withName(nameField.getText().trim())
                 .withRole(role.name())
-                .withIsActive(activeCheckBox.isSelected())
+                .withIsActive(true)
                 .withVacationDays((Integer) vacationDaysSpinner.getValue())
                 .withPersonalLeaveDays((Integer) personalLeaveDaysSpinner.getValue())
                 .build();
