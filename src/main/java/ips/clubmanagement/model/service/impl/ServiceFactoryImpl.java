@@ -1,12 +1,7 @@
 package ips.clubmanagement.model.service.impl;
 
-import ips.clubmanagement.db.tdg.impl.ScheduleGatewayImpl;
-import ips.clubmanagement.model.service.EmployeeService;
-import ips.clubmanagement.model.service.FacilityService;
-import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.*;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
@@ -19,6 +14,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final TeamService teamService;
     private final IncidentService incidentService;
     private final ScheduleService scheduleService;
+    private final PoolMonitorService poolMonitorService;
 
     private ServiceFactoryImpl() {
         this.employeeService =
@@ -35,6 +31,10 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
         this.scheduleService =
                 new ScheduleServiceImpl();
+
+        this.poolMonitorService =
+                new PoolMonitorServiceImpl();
+
     }
 
     public static ServiceFactory getInstance() {
@@ -45,6 +45,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     public EmployeeService createEmployeeService() {
         return this.employeeService;
     }
+
+    @Override
+    public PoolMonitorService createPoolMonitor() { return this.poolMonitorService; }
 
     @Override
     public FacilityService createFacilityService() {

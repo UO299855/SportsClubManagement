@@ -1,13 +1,15 @@
-package ips.clubmanagement.model.service;
+package ips.clubmanagement.model.service.impl;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.FacilityType;
 import ips.clubmanagement.model.entity.WaterMeasurement;
+import ips.clubmanagement.model.service.PoolMonitorService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.UUID;
 
 public class PoolMonitorServiceImpl implements PoolMonitorService {
 
@@ -67,9 +69,10 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
 
     @Override
     public List<Facility> findAllSwimmingPools() {
-        return List.of(new Facility(),
-                new Facility(),
-                new Facility());
+        List<Facility> facilities = Factories.service.createFacilityService().getAllFacilities();
+        return facilities.stream()
+                .filter(facility -> facility.getType() == FacilityType.POOL)
+                .toList();
     }
 
     public String getIncidentMessage() {
