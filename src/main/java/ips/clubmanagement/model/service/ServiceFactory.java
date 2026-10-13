@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service;
 
+import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.incident.IncidentService;
 
 public interface ServiceFactory {
@@ -15,4 +16,6 @@ public interface ServiceFactory {
     PoolMonitorService createPoolMonitor();
 
     ScheduleService createScheduleService();
+
+    WaterMeasurementService createWaterMeasurementService();
 }

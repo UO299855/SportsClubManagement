@@ -65,6 +65,7 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
         measurement.setMeasuredAt(
                 LocalDateTime.now(ZoneId.of(ZONE_ID))
         );
+        Factories.service.createWaterMeasurementService().addWaterMeasurement(measurement);
     }
 
     @Override
