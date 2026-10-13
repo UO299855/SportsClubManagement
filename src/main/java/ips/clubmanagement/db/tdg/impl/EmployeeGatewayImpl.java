@@ -24,19 +24,37 @@ public class EmployeeGatewayImpl implements EmployeeGateway {
         return findById(employeeId, conn).map(EmployeeDto::isActive).orElse(false);
     }
 
+
     @Override
-    public int findLeastBusyEmployee(Connection conn) throws PersistenceException {
-        String query = QUERIES.getProperty("employee.findLeastBusyEmployee");
+    public int findLeastBusyEmployee(int facilityId, Connection conn) throws PersistenceException {
+        String query = QUERIES.getProperty(
+                "employee.findLeastBusyEmployee"
+        );
+
         try {
-            List<Object[]> result = new QueryRunner().query(conn, query, new ArrayListHandler());
+            QueryRunner runner = new QueryRunner();
+
+            List<Object[]> result = runner.query(
+                    conn,
+                    query,
+                    new ArrayListHandler(),
+                    facilityId
+            );
+
             if (result.isEmpty()) {
-                throw new IllegalStateException("There are no active employees available");
+                throw new IllegalStateException(
+                        "No hay empleados disponibles para esta instalación "
+                                + "durante las próximas 24 horas"
+                );
             }
+
             return ((Number) result.get(0)[0]).intValue();
-        } catch (SQLException failure) {
-            throw new PersistenceException(failure);
+
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
         }
     }
+
 
     @Override
     public Optional<EmployeeDto> findById(int id, Connection conn) throws PersistenceException {
