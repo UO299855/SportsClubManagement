@@ -1,47 +1,39 @@
-package ips.clubmanagement.model.service.impl;
+package ips.clubmanagement.model.service.employee.commands;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.ScheduleGateway;
 import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
 import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
-import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.entity.creation.EmployeeCreator;
-import ips.clubmanagement.model.entity.creation.TeamBuilder;
-import ips.clubmanagement.model.service.EmployeeService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.Map;
 
-public class EmployeeServiceImpl implements EmployeeService {
+public class AddEmployee {
 
-    @Override
-    public List<Employee> findAllEmployees() {
-        try(Connection conn = new AppDatabase().getConnection()) {
-            List<EmployeeDto> employeeDtos = Factories.persistence
-                    .createEmployeeGateway()
-                    .findAll(conn);
-            return employeeDtos.stream().map(EmployeeCreator::createEmployee).toList();
-        } catch(PersistenceException e) {
-            throw new BusinessException(e);
-        } catch(SQLException e) {
-            throw new AppDbSetupException(e);
-        }
+    private final Employee employee;
+    private final Schedule schedule;
+
+    public AddEmployee(Employee employee, Schedule schedule) {
+        this.employee = employee;
+        this.schedule = schedule;
     }
 
-    @Override
-    public void addEmployee(Employee employee, Schedule schedule) {
+    public void execute() {
         validateEmployee(employee, schedule);
 
+        EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
+        ScheduleGateway scheduleGateway = Factories.persistence.createScheduleGateway();
         try (Connection conn = new AppDatabase().getConnection()) {
             conn.setAutoCommit(false);
             int employeeId;
@@ -54,8 +46,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                         .withVacationDays(employee.getVacationDays())
                         .withPersonalLeaveDays(employee.getPersonalLeaveDays())
                         .build();
-                employeeId = Factories.persistence
-                        .createEmployeeGateway().insert(dto, conn);
+                employeeId = employeeGateway.insert(dto, conn);
 
                 ScheduleDto scheduleDto = new ScheduleDto(null, employeeId,
                         schedule.getStartDate(), schedule.getEndDate(), schedule.getShiftType().name(),
@@ -63,8 +54,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                         schedule.getStartTime(DayOfWeek.WEDNESDAY), schedule.getStartTime(DayOfWeek.THURSDAY),
                         schedule.getStartTime(DayOfWeek.FRIDAY), schedule.getStartTime(DayOfWeek.SATURDAY),
                         schedule.getStartTime(DayOfWeek.SUNDAY));
-                scheduleId = Factories.persistence
-                        .createScheduleGateway().insert(scheduleDto, conn);
+                scheduleId = scheduleGateway.insert(scheduleDto, conn);
 
                 conn.commit();
 
@@ -113,6 +103,10 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (schedule.getEndDate().isBefore(schedule.getStartDate())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
         }
+        // Las fechas de inicio y fin están incluidas en la vigencia.
+        if (schedule.getEndDate().isBefore(schedule.getStartDate().plusDays(Schedule.MIN_DURATION_DAYS - 1))) {
+            throw new BusinessException("La jornada debe tener una vigencia mínima de una semana (7 días).");
+        }
         int hours = schedule.getShiftType().durationHours;
         if (schedule.getStartTimes() == null || schedule.getStartTimes().size() != 5) {
             throw new BusinessException("Debes seleccionar exactamente 5 días de trabajo para cumplir "
@@ -136,40 +130,5 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
     }
 
-    @Override
-    public Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork) {
-        return Optional.empty();
-    }
-
-    @Override
-    public Map<Team, List<Employee>> getEmployeesByTeam() {
-        try (Connection conn = new AppDatabase().getConnection()) {
-            List<EmployeeDto> employeeDtos = Factories.persistence
-                    .createEmployeeGateway()
-                    .findAll(conn);
-
-            // Create a single Team per id
-            Map<Integer, Team> teamInstances = employeeDtos.stream()
-                    .filter(dto -> dto.teamId() != null)
-                    .collect(Collectors.toMap(
-                            EmployeeDto::teamId,
-                            dto -> new TeamBuilder()
-                                    .withId(dto.teamId())
-                                    .withName(dto.teamName())
-                                    .build(),
-                            (existing, replacement) -> existing // Avoids key duplicates
-                    ));
-
-            // Map all dtos to the same team
-            return employeeDtos.stream()
-                    .filter(dto -> dto.teamId() != null) // Exclude employees that are not on any teams
-                    .map(dto -> EmployeeCreator.createEmployee(dto, teamInstances.get(dto.teamId())))
-                    .collect(Collectors.groupingBy(Employee::getTeam));
-
-        } catch (PersistenceException e) {
-            throw new BusinessException(e);
-        } catch (SQLException e) {
-            throw new AppDbSetupException(e);
-        }
-    }
 }
+

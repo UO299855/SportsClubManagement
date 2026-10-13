@@ -1,15 +1,16 @@
-package ips.clubmanagement.ui;
+package ips.clubmanagement.ui.admin.employee;
 
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
 import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
-import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
+import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
 import javax.swing.*;
@@ -67,9 +68,19 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         super(adminPanel);
 
         this.adminPanel = adminPanel;
+        ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
+                .getTextField().setHorizontalAlignment(JTextField.LEFT);
+        ((JSpinner.NumberEditor) personalLeaveDaysSpinner.getEditor())
+                .getTextField().setHorizontalAlignment(JTextField.LEFT);
         configureShiftTypeComboBox();
         configureScheduleFields();
         initializePanel();
+    }
+
+    @Override
+    public void onShow(Employee employee) {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        window.setMinimumSize(new Dimension(850, 650));
     }
 
     @Override
@@ -165,6 +176,9 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private void configureScheduleFields() {
         startDateSpinner.setEditor(new JSpinner.DateEditor(startDateSpinner, "dd/MM/yyyy"));
         endDateSpinner.setEditor(new JSpinner.DateEditor(endDateSpinner, "dd/MM/yyyy"));
+        endDateSpinner.setToolTipText("Vigencia mínima de una semana (7 días), sin duración máxima.");
+        startDateSpinner.addChangeListener(event -> updateMinimumEndDate());
+        updateMinimumEndDate();
 
         for (DayOfWeek day : DayOfWeek.values()) {
             if (day == DayOfWeek.SUNDAY) {
@@ -283,12 +297,18 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     }
 
     private void addEmployee() {
-        Employee employee = buildEmployee();
-        Schedule schedule = buildSchedule(employee);
-
         try {
+            startDateSpinner.commitEdit();
+            endDateSpinner.commitEdit();
+            Employee employee = buildEmployee();
+            Schedule schedule = buildSchedule(employee);
+            if (schedule.getEndDate().isBefore(
+                    schedule.getStartDate().plusDays(Schedule.MIN_DURATION_DAYS - 1))) {
+                showError("La jornada debe tener una vigencia mínima de una semana (7 días).");
+                return;
+            }
             // El servicio valida los datos y guarda el empleado junto con su jornada.
-            ServiceFactoryImpl.getInstance().createEmployeeService().addEmployee(employee, schedule);
+            Factories.service.createEmployeeService().addEmployee(employee, schedule);
 
             JOptionPane.showMessageDialog(
                     this,
@@ -299,8 +319,21 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             clearForm();
             adminPanel.backToParent();
 
+        } catch (java.text.ParseException exception) {
+            showError("Debes introducir fechas válidas con formato dd/MM/yyyy.");
         } catch (RuntimeException exception) {
             showError(exception.getMessage());
+        }
+    }
+
+    private void updateMinimumEndDate() {
+        LocalDate minimumEndDate = toLocalDate((Date) startDateSpinner.getValue())
+                .plusDays(Schedule.MIN_DURATION_DAYS - 1);
+        Date minimum = Date.from(minimumEndDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        SpinnerDateModel model = (SpinnerDateModel) endDateSpinner.getModel();
+        model.setStart(minimum);
+        if (toLocalDate(model.getDate()).isBefore(minimumEndDate)) {
+            model.setValue(minimum);
         }
     }
 

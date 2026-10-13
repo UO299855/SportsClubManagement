@@ -12,7 +12,9 @@ import java.util.stream.Stream;
 
 public class Schedule {
 
-    public final static LocalTime OPENING_TIME = LocalTime.of(8,0);
+    public static final int MIN_DURATION_DAYS = 7;
+
+    public final static LocalTime OPENING_TIME = LocalTime.of(9,0);
     public final static LocalTime CLOSING_TIME = LocalTime.of(20,0);
 
     private Integer id;

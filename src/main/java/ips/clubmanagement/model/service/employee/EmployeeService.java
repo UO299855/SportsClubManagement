@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service;
+package ips.clubmanagement.model.service.employee;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;

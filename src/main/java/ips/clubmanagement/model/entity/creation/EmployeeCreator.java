@@ -21,7 +21,7 @@ public class EmployeeCreator {
         return employee;
     }
 
-    //Es el usado en la creacion de un empleado desde el dto, de primeras nunca tiene un equipo asignado
+    //Es el usado en la creacion de un empleado desde el dto, de primeras nunca tiene un equipo asignado (team==null)
     public static Employee createWitoutTeam(EmployeeDto dto) {
         Employee employee = new Employee();
         employee.setName(dto.name());

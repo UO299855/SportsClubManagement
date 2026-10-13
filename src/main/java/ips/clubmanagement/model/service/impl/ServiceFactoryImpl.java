@@ -1,10 +1,10 @@
 package ips.clubmanagement.model.service.impl;
 
-import ips.clubmanagement.db.tdg.impl.ScheduleGatewayImpl;
-import ips.clubmanagement.model.service.EmployeeService;
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
 import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;

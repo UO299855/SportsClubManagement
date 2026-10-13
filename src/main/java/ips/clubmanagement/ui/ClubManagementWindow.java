@@ -2,7 +2,8 @@ package ips.clubmanagement.ui;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
-import ips.clubmanagement.model.service.EmployeeService;
+import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
@@ -154,6 +155,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     public void switchScreen(String screenName) {
         ChildScreen nextScreen = this.screenAliasMap.get(screenName);
         if (nextScreen != null) {
+            this.setMinimumSize(new Dimension(1000, 400));
             nextScreen.onShow(this.selectedEmployee);
             this.cardLayout.show(this.mainPanel, screenName);
         }
@@ -161,6 +163,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     @Override
     public void backToParent() {
+        this.setMinimumSize(new Dimension(1000, 400));
         this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
     }
 
