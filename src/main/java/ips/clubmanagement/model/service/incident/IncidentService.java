@@ -19,4 +19,5 @@ public interface IncidentService {
     void closeIncident(int incidentId, int employeeId, String resolution);
     void requestIncidentDetails(int incidentId, int employeeId, String message);
     List<Object[]> findIncidentHistory(int incidentId, int employeeId);
+    List<Object[]> findIncidentComments(int incidentId, int employeeId);
 }
