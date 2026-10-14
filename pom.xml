@@ -43,6 +43,12 @@
 			<artifactId>LGoodDatePicker</artifactId>
 			<version>11.2.1</version>
 		</dependency>
+		<!-- Task panel (amongst other things) -->
+		<dependency>
+			<groupId>org.swinglabs.swingx</groupId>
+			<artifactId>swingx-all</artifactId>
+			<version>1.6.5-1</version>
+		</dependency>
 		<!-- MyBatis (Includes SQL ScriptRunner) -->
 		<dependency>
 			<groupId>org.mybatis</groupId>

@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui;
+package ips.clubmanagement.ui.admin.schedule;
 
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
@@ -11,7 +11,6 @@ import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.ui.admin.AdminPanel;
-import ips.clubmanagement.ui.admin.schedule.EmployeeGroupingPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -89,7 +88,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     @Override
     public void onShow(Employee e) {
         this.facilitiesByTeam = facilityService.getFacilitiesByTeam();
-        this.employeesByTeam = employeeService.getEmployeesByTeam();
+        this.employeesByTeam = employeeService.getEmployeesByTeam(false, true);
         this.shcedulesByEmployee = scheduleService.schedulesByEmployee();
         ComboUtil.deselectCombo(this.getTimeCombo());
 
@@ -160,18 +159,40 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
 
     private void fillTeamsPane() {
         ViewModePanel panel = this.getTeamsPanel();
+        List<Employee> noTeamEmployees = employeesByTeam.getOrDefault(null, List.of());
+        if(!noTeamEmployees.isEmpty()) {
+            panel.addGrouping(new EmployeeGroupingPanel(
+                    "Sin equipo",
+                    noTeamEmployees,
+                    this.scheduleService.schedulesByEmployee(),
+                    this.scheduleService
+            ));
+        }
+
         for (Map.Entry<Team, List<Employee>> entry : this.employeesByTeam.entrySet()) {
+            if(entry.getKey() == null) continue;
             panel.addGrouping(new EmployeeGroupingPanel(entry.getKey().getName(),
                     entry.getValue(), this.shcedulesByEmployee, this.scheduleService));
         }
     }
 
     private void fillFacilities() {
-        ViewModePanel pane = this.getFacilitiesPanel();
+        ViewModePanel panel = this.getFacilitiesPanel();
+        List<Employee> noTeamEmployees = employeesByTeam.getOrDefault(null, List.of());
+        if(!noTeamEmployees.isEmpty()) {
+            panel.addGrouping(new EmployeeGroupingPanel(
+                    "Sin instalaciones asociadas",
+                    noTeamEmployees,
+                    this.scheduleService.schedulesByEmployee(),
+                    this.scheduleService
+            ));
+        }
+
         for (Map.Entry<Team, List<Employee>> entry : this.employeesByTeam.entrySet()) {
             List<Facility> facilities = this.facilitiesByTeam.get(entry.getKey());
+            if(entry.getKey() == null) continue;
             for(Facility facility : facilities) {
-                pane.addGrouping(new EmployeeGroupingPanel(facility.getName(),
+                panel.addGrouping(new EmployeeGroupingPanel(facility.getName(),
                         entry.getValue(), this.scheduleService.schedulesByEmployee(), this.scheduleService));
             }
         }

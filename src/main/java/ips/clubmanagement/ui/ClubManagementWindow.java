@@ -2,6 +2,7 @@ package ips.clubmanagement.ui;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
@@ -20,6 +21,7 @@ import java.util.Map;
 public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private final static String LOGIN_SCREEN_NAME = "LOGIN";
+    public static final Dimension DEFAULT_MIN_SIZE = new Dimension(1000,400);
 
     private final JPanel mainPanel;
     private final CardLayout cardLayout;
@@ -30,7 +32,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     private JButton loginButton;
 
     public ClubManagementWindow() {
-        this.setMinimumSize(new Dimension(1000,400));
+        this.setMinimumSize(DEFAULT_MIN_SIZE);
         this.setLocationRelativeTo(null);
         this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         this.setTitle("Gestión de instalaciones deportivas");
@@ -94,23 +96,14 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private JComboBox<Employee> getLoginCombo() {
         if(this.employeeCombo != null) return this.employeeCombo;
-        List<Employee> allEmployees = getAllEmployees();
-        DefaultComboBoxModel<Employee> model = new DefaultComboBoxModel<>();
-        model.addAll(allEmployees);
-        this.employeeCombo = new JComboBox<>(model);
-
+        this.employeeCombo = new JComboBox<>();
         ComboUtil.setComboBoxDisplay(employeeCombo, (employee -> {
             return String.format("%s (%s)", employee.getName(), employee.getRole());
         }));
         employeeCombo.addActionListener((event) -> {
             getLoginButton().setEnabled(true);
         });
-
         return employeeCombo;
-    }
-
-    private List<Employee> getAllEmployees() {
-        return this.employeeService.findAllEmployees();
     }
 
     private JButton getLoginButton() {
@@ -141,7 +134,6 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     public void switchScreen(String screenName) {
         ChildScreen nextScreen = this.screenAliasMap.get(screenName);
         if (nextScreen != null) {
-            this.setMinimumSize(new Dimension(1000, 400));
             nextScreen.onShow(this.selectedEmployee);
             this.cardLayout.show(this.mainPanel, screenName);
         }
@@ -149,7 +141,11 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     @Override
     public void backToParent() {
-        this.setMinimumSize(new Dimension(1000, 400));
+        getLoginCombo().setEnabled(false);
+        getLoginButton().setEnabled(false);
+        this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
+        ComboUtil.resetComboValues(getLoginCombo(),this.employeeService.findAllEmployees());
+        getLoginCombo().setEnabled(true);
         this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
     }
 
