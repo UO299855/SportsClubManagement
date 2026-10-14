@@ -1,7 +1,6 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
@@ -9,10 +8,10 @@ import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
+import ips.clubmanagement.factory.Factories;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +23,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private final JPanel mainPanel;
     private final CardLayout cardLayout;
-    private EmployeeService employeeService;
+    private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private JComboBox<Employee> employeeCombo;
     private final  Map<String, ChildScreen> screenAliasMap = new HashMap<>();
     private Employee selectedEmployee;
@@ -111,20 +110,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     }
 
     private List<Employee> getAllEmployees() {
-        // return this.employeeService.findAllEmployees();
-
-        // TODO delete this and uncomment the one before.
-        //  This is for launching the app and seeing how it looks
-        ArrayList<Employee> employees = new ArrayList<>();
-        Employee employee1 = new Employee();
-        employee1.setName("Marcos");
-        employee1.setRole(Role.ADMIN);
-        employees.add(employee1);
-        Employee employee2 = new Employee();
-        employee2.setName("Juan");
-        employee2.setRole(Role.EMPLOYEE);
-        employees.add(employee2);
-        return employees;
+        return this.employeeService.findAllEmployees();
     }
 
     private JButton getLoginButton() {
