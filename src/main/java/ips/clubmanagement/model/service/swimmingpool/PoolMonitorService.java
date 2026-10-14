@@ -1,0 +1,14 @@
+package ips.clubmanagement.model.service.swimmingpool;
+
+import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.WaterMeasurement;
+
+import java.util.List;
+
+public interface PoolMonitorService {
+    boolean checkPoolValues(WaterMeasurement measurement);
+    void openPoolIncidence(WaterMeasurement measurement);
+    void addWaterMeasurement(WaterMeasurement measurement);
+    List<Facility> findAllSwimmingPools();
+    String getIncidentMessage(WaterMeasurement measurement);
+}

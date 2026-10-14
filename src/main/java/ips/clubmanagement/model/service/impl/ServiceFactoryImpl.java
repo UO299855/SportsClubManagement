@@ -8,6 +8,9 @@ import ips.clubmanagement.model.service.TeamService;
 import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
+import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
+import ips.clubmanagement.model.service.swimmingpool.impl.PoolMonitorServiceImpl;
+import ips.clubmanagement.model.service.swimmingpool.impl.WaterMeasurementServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
 
@@ -20,7 +23,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final IncidentService incidentService;
     private final ScheduleService scheduleService;
     private final PoolMonitorService poolMonitorService;
-    private final WaterMeasurementService waterMeasurementService;
 
     private ServiceFactoryImpl() {
 
@@ -41,9 +43,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
         this.poolMonitorService =
                 new PoolMonitorServiceImpl();
-
-        this.waterMeasurementService =
-                new WaterMeasurementServiceImpl();
 
     }
 
@@ -73,9 +72,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
     public ScheduleService createScheduleService() {
         return this.scheduleService;
     }
-
-    @Override
-    public WaterMeasurementService createWaterMeasurementService() { return this.waterMeasurementService; }
 
     @Override
     public IncidentService forIncident() {

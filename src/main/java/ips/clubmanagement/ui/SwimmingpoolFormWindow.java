@@ -4,8 +4,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.WaterMeasurement;
-import ips.clubmanagement.model.service.PoolMonitorService;
-import ips.clubmanagement.model.service.impl.PoolMonitorServiceImpl;
+import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.DecimalDocumentFilter;
@@ -118,6 +117,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     }
 
     private void loadPools() {
+        cmbFacility.removeAllItems();
         List<Facility> facilities =
                 service.findAllSwimmingPools();
 
@@ -223,7 +223,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
         boolean valuesValid = service.checkPoolValues(measurement);
 
-        service.saveWaterMeasurement(measurement);
+        service.addWaterMeasurement(measurement);
 
         if (!valuesValid) {
             service.openPoolIncidence(measurement);
@@ -303,6 +303,16 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
+        resetComponents();
+        loadPools();
         this.employee = selectedEmployee;
+    }
+
+    private void resetComponents() {
+        txtPh.setText("");
+        txtFreeChlorine.setText("");
+        txtAlkalinity.setText("");
+        txtCyanuricAcid.setText("");
+        txtCalciumHardness.setText("");
     }
 }

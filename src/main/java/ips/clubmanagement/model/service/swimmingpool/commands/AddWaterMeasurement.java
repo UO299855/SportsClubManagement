@@ -1,23 +1,29 @@
-package ips.clubmanagement.model.service.impl;
+package ips.clubmanagement.model.service.swimmingpool.commands;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.WaterMeasurementGateway;
 import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.WaterMeasurement;
-import ips.clubmanagement.model.entity.creation.EmployeeCreator;
-import ips.clubmanagement.model.service.WaterMeasurementService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.List;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
-public class WaterMeasurementServiceImpl implements WaterMeasurementService {
-    @Override
-    public void addWaterMeasurement(WaterMeasurement measurement) {
+public class AddWaterMeasurement {
+    private static final String ZONE_ID = "Europe/Madrid";
+    private final WaterMeasurement measurement;
 
+    public AddWaterMeasurement(WaterMeasurement measurement) {
+        this.measurement = measurement;
+    }
+
+    public void execute() {
+        measurement.setMeasuredAt(
+                LocalDateTime.now(ZoneId.of(ZONE_ID))
+        );
         try(Connection conn = new AppDatabase().getConnection()) {
             WaterMeasurementGateway.WaterMeasurementDto dto = new WaterMeasurementGateway.WaterMeasurementDto(
                     null,
@@ -41,6 +47,4 @@ public class WaterMeasurementServiceImpl implements WaterMeasurementService {
             throw new BusinessException(e);
         }
     }
-
-
 }
