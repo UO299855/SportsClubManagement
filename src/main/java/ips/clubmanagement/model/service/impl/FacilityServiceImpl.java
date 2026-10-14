@@ -4,6 +4,7 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.FacilityGateway.FacilityDto;
 import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
@@ -21,10 +22,7 @@ public class FacilityServiceImpl implements FacilityService {
     @Override
     public Map<Team, List<Facility>> getFacilitiesByTeam() {
         try (Connection conn = new AppDatabase().getConnection()) {
-            List<FacilityDto> facilityDtos = GatewayFactoryImpl
-                    .getInstance()
-                    .createFacilityGateway()
-                    .findAll(conn);
+            List<FacilityDto> facilityDtos = Factories.persistence.createFacilityGateway().findAll(conn);
 
             // Create an instance of a team for each Team present
             Map<Integer, Team> teamInstances = facilityDtos.stream()
@@ -44,6 +42,21 @@ public class FacilityServiceImpl implements FacilityService {
                     .map(dto -> FacilityCreator.createFacility(dto, teamInstances.get(dto.teamId())))
                     .collect(Collectors.groupingBy(Facility::getTeam));
 
+        } catch (PersistenceException e) {
+            throw new BusinessException(e);
+        } catch (SQLException e) {
+            throw new BusinessException(e);
+        }
+    }
+
+    @Override
+    public List<Facility> facilitesWithoutTeam() {
+        try (Connection conn = new AppDatabase().getConnection()) {
+            return Factories.persistence.createFacilityGateway()
+                    .findWithoutTeam(conn)
+                    .stream()
+                    .map(FacilityCreator::createFacility)
+                    .toList();
         } catch (PersistenceException e) {
             throw new BusinessException(e);
         } catch (SQLException e) {

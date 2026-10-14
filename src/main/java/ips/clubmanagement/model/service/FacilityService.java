@@ -8,4 +8,5 @@ import java.util.Map;
 
 public interface FacilityService {
     Map<Team, List<Facility>> getFacilitiesByTeam();
+    List<Facility> facilitesWithoutTeam();
 }

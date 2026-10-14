@@ -67,4 +67,10 @@ public class FacilityGatewayImpl implements FacilityGateway {
         int rowsAffected = AppDatabase.executeUpdate(query, conn, id);
         return rowsAffected > 0;
     }
+
+    @Override
+    public List<FacilityDto> findWithoutTeam(Connection conn) throws PersistenceException {
+        String query = QUERIES.getProperty("facility.findWithoutTeam");
+        return AppDatabase.executeQueryPojo(FacilityDto.class, query, conn);
+    }
 }
