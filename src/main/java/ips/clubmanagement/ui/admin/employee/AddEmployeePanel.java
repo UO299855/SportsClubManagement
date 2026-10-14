@@ -10,7 +10,6 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
-import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
 import javax.swing.*;
@@ -29,7 +28,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private static final String SCREEN_TITLE = "Añadir empleado";
     private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
-    private final AdminPanel adminPanel;
+    private final ManageEmployeesPanel manageEmployeesPanel;
     private JPanel centerPanel;
 
     private final JTextField nameField = new JTextField(20);
@@ -62,10 +61,10 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
 
 
-    public AddEmployeePanel(AdminPanel adminPanel) {
-        super(adminPanel);
+    public AddEmployeePanel(ManageEmployeesPanel manageEmployeesPanel) {
+        super(manageEmployeesPanel);
 
-        this.adminPanel = adminPanel;
+        this.manageEmployeesPanel = manageEmployeesPanel;
         ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
         ((JSpinner.NumberEditor) personalLeaveDaysSpinner.getEditor())
@@ -310,7 +309,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                     JOptionPane.INFORMATION_MESSAGE
             );
             clearForm();
-            adminPanel.backToParent();
+            manageEmployeesPanel.backToParent();
 
         } catch (java.text.ParseException exception) {
             showError("Debes introducir fechas válidas con formato dd/MM/yyyy.");
