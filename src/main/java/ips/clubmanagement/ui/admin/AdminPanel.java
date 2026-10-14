@@ -1,18 +1,17 @@
-package ips.clubmanagement.ui;
+package ips.clubmanagement.ui.admin;
 
+import ips.clubmanagement.ui.ClubManagementWindow;
+import ips.clubmanagement.ui.SeeEmployeeSchedule;
+import ips.clubmanagement.ui.admin.employee.AddEmployeePanel;
 import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
 
-import javax.swing.*;
-import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class AdminPanel extends AbstractIntermediateScreen {
 
-    final static String SCREEN_NAME = "Panel de administrador";
+    public static final String SCREEN_NAME = "Panel de administrador";
     private List<ChildScreen> menuScreens;
 
     public AdminPanel(ClubManagementWindow window) {
@@ -24,6 +23,7 @@ public class AdminPanel extends AbstractIntermediateScreen {
         if (this.menuScreens != null) return this.menuScreens;
         menuScreens = new ArrayList<>();
         menuScreens.add(new SeeEmployeeSchedule(this));
+        menuScreens.add(new AddEmployeePanel((this)));
         return menuScreens;
     }
 

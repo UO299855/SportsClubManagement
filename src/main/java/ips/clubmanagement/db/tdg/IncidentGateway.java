@@ -43,4 +43,10 @@ public interface IncidentGateway {
             int employeeId,
             Connection conn
     ) throws PersistenceException;
+
+    List<Object[]> findByAssignee(int employeeId, Connection conn) throws PersistenceException;
+    String findStatusIfAssignee(int incidentId, int employeeId, Connection conn)
+            throws PersistenceException;
+    int updateStatusIfAssigned(int incidenId, int employeeId, String newStatus, Connection conn)
+            throws PersistenceException;
 }

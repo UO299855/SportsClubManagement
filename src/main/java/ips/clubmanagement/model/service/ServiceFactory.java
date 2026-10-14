@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.service;
 
-import ips.clubmanagement.model.entity.WaterMeasurement;
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.incident.IncidentService;
 
 public interface ServiceFactory {
