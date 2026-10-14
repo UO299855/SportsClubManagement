@@ -50,4 +50,36 @@ public class FacilityServiceImpl implements FacilityService {
             throw new BusinessException(e);
         }
     }
+
+    @Override
+    public List<Facility> getAllFacilities() {
+        try (Connection conn = new AppDatabase().getConnection()) {
+            List<FacilityDto> facilityDtos = GatewayFactoryImpl
+                    .getInstance()
+                    .createFacilityGateway()
+                    .findAll(conn);
+
+            Map<Integer, Team> teamInstances = facilityDtos.stream()
+                    .filter(dto -> dto.teamId() != null)
+                    .collect(Collectors.toMap(
+                            FacilityDto::teamId,
+                            dto -> new TeamBuilder()
+                                    .withId(dto.teamId())
+                                    .withName(dto.teamName())
+                                    .build(),
+                            (existing, replacement) -> existing
+                    ));
+
+            return facilityDtos.stream()
+                    .filter(dto -> dto.teamId() != null)
+                    .map(dto -> FacilityCreator.createFacility(
+                            dto,
+                            teamInstances.get(dto.teamId())
+                    ))
+                    .toList();
+
+        } catch (PersistenceException | SQLException e) {
+            throw new BusinessException(e);
+        }
+    }
 }

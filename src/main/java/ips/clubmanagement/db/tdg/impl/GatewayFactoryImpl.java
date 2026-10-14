@@ -12,6 +12,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final IncidentGateway incidentGateway;
     private final IncidentCommentGateway incidentCommentGateway;
     private final IncidentHistoryGateway incidentHistoryGateway;
+    private final WaterMeasurementGateway waterMeasurementGateway;
 
     private GatewayFactoryImpl(){
         this.teamGateway = new TeamGatewayImpl();
@@ -21,6 +22,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.incidentGateway = new IncidentGatewayImpl();
         this.incidentCommentGateway = new IncidentCommentGatewayImpl();
         this.incidentHistoryGateway = new IncidentHistoryGatewayImpl();
+        this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -60,5 +62,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public IncidentHistoryGateway createIncidentHistoryGateway() {
         return this.incidentHistoryGateway;
+    }
+
+    @Override
+    public WaterMeasurementGateway createWaterMeasurementGateway() {
+        return this.waterMeasurementGateway;
     }
 }
