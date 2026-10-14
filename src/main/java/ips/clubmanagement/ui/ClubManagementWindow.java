@@ -1,18 +1,17 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Role;
-import ips.clubmanagement.model.service.EmployeeService;
-import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
+import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
+import ips.clubmanagement.factory.Factories;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +23,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private final JPanel mainPanel;
     private final CardLayout cardLayout;
-    private EmployeeService employeeService;
+    private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private JComboBox<Employee> employeeCombo;
     private final  Map<String, ChildScreen> screenAliasMap = new HashMap<>();
     private Employee selectedEmployee;
@@ -95,8 +94,11 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private JComboBox<Employee> getLoginCombo() {
         if(this.employeeCombo != null) return this.employeeCombo;
+        List<Employee> allEmployees = getAllEmployees();
+        DefaultComboBoxModel<Employee> model = new DefaultComboBoxModel<>();
+        model.addAll(allEmployees);
+        this.employeeCombo = new JComboBox<>(model);
 
-        this.employeeCombo = ComboUtil.comboFromValues(getAllEmployees());
         ComboUtil.setComboBoxDisplay(employeeCombo, (employee -> {
             return String.format("%s (%s)", employee.getName(), employee.getRole());
         }));
@@ -108,20 +110,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     }
 
     private List<Employee> getAllEmployees() {
-        // return this.employeeService.findAllEmployees();
-
-        // TODO delete this and uncomment the one before.
-        //  This is for launching the app and seeing how it looks
-        ArrayList<Employee> employees = new ArrayList<>();
-        Employee employee1 = new Employee();
-        employee1.setName("Marcos");
-        employee1.setRole(Role.ADMIN);
-        employees.add(employee1);
-        Employee employee2 = new Employee();
-        employee2.setName("Juan");
-        employee2.setRole(Role.EMPLOYEE);
-        employees.add(employee2);
-        return employees;
+        return this.employeeService.findAllEmployees();
     }
 
     private JButton getLoginButton() {
@@ -152,6 +141,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
     public void switchScreen(String screenName) {
         ChildScreen nextScreen = this.screenAliasMap.get(screenName);
         if (nextScreen != null) {
+            this.setMinimumSize(new Dimension(1000, 400));
             nextScreen.onShow(this.selectedEmployee);
             this.cardLayout.show(this.mainPanel, screenName);
         }
@@ -159,44 +149,8 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     @Override
     public void backToParent() {
-        getLoginCombo().setEnabled(false);
-        getLoginButton().setEnabled(false);
+        this.setMinimumSize(new Dimension(1000, 400));
         this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
-        ComboUtil.resetComboValues(getLoginCombo(),
-                ServiceFactoryImpl
-                    .getInstance()
-                    .createEmployeeService()
-                    .findAllEmployees()
-        );
-        // Ejecutar la consulta pesada a la BBDD en segundo plano
-        new SwingWorker<List<Employee>, Void>() {
-            @Override
-            protected List<Employee> doInBackground() throws Exception {
-                // HILO SECUNDARIO: La BBDD consulta aquí sin congelar Swing
-                return ServiceFactoryImpl
-                        .getInstance()
-                        .createEmployeeService()
-                        .findAllEmployees();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    // HILO EDT: Se ejecuta de forma segura de vuelta en la UI
-                    List<Employee> employees = get();
-                    ComboUtil.resetComboValues(getLoginCombo(), employees);
-                } catch (Exception e) {
-                    JOptionPane.showMessageDialog(
-                            ClubManagementWindow.this,
-                            "Error al cargar los empleados: " + e.getMessage(),
-                            "Error de Conexión",
-                            JOptionPane.ERROR_MESSAGE
-                    );
-                } finally {
-                    getLoginCombo().setEnabled(true);
-                }
-            }
-        }.execute();
     }
 
     @Override
