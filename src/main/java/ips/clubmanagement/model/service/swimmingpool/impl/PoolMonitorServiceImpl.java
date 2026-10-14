@@ -1,0 +1,36 @@
+package ips.clubmanagement.model.service.swimmingpool.impl;
+
+import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.WaterMeasurement;
+import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
+import ips.clubmanagement.model.service.swimmingpool.commands.*;
+
+import java.util.List;
+
+public class PoolMonitorServiceImpl implements PoolMonitorService {
+
+    @Override
+    public boolean checkPoolValues(WaterMeasurement measurement) {
+        return new CheckPoolValues(measurement).execute();
+    }
+
+    @Override
+    public void openPoolIncidence(WaterMeasurement measurement) {
+        new OpenPoolIncidence(measurement).execute();
+    }
+
+    @Override
+    public List<Facility> findAllSwimmingPools() {
+        return new FindAllSwimmingpools().execute();
+    }
+
+    @Override
+    public void addWaterMeasurement(WaterMeasurement measurement) {
+        new AddWaterMeasurement(measurement).execute();
+    }
+
+    @Override
+    public String getIncidentMessage(WaterMeasurement measurement) {
+        return new GetIncidentMessage(measurement).execute();
+    }
+}
