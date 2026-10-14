@@ -2,16 +2,15 @@ package ips.clubmanagement.ui;
 
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
-import com.github.lgooddatepicker.optionalusertools.DateChangeListener;
-import com.github.lgooddatepicker.zinternaltools.DateChangeEvent;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.EmployeeService;
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ScheduleService;
+import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.admin.schedule.EmployeeGroupingPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.util.ComboUtil;

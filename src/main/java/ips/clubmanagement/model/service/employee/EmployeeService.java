@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service;
+package ips.clubmanagement.model.service.employee;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface EmployeeService {
 
-    List<Employee> findAllEmployees();
+    public List<Employee> findAllEmployees();
     Map<Team, List<Employee>> getEmployeesByTeam();
+    Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
+    void addEmployee(Employee employee, Schedule schedule);
 }
