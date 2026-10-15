@@ -4,6 +4,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.ScheduleService.TimeInterval;
+import ips.clubmanagement.ui.util.DateUtil;
 import ips.clubmanagement.ui.util.LabelUtil;
 
 import javax.swing.*;
@@ -119,9 +120,10 @@ public class EmployeeScheduleLabel extends JLabel {
      */
     private void updateToolTipText(LocalDate date, TimeInterval interval) {
         if (interval == null) {
-            setToolTipText("Employee " + employee.getName() + " is not available for day " + date);
+            setToolTipText("Employee " + employee.getName() + " no está disponible el día " + date);
         } else {
-            setToolTipText("Available " + interval.startTime() + "-" + interval.endTime() + " on " + date);
+            setToolTipText("Disponible " + interval.startTime() + "-" + interval.endTime()
+                    + " el día " + date.format(DateUtil.SPAIN_DATE));
         }
     }
 
