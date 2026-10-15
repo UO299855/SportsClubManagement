@@ -4,9 +4,12 @@ import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.model.entity.IncidentType;
 
 import java.sql.Connection;
+import java.sql.Timestamp;
 import java.util.List;
 
 public interface IncidentGateway {
+
+    record IncidentDto(Integer id, String facilityName, String type, String status, String description, Timestamp createdAt, String employeeName) {}
 
     Integer findExisting(
             int facilityId,
@@ -33,7 +36,7 @@ public interface IncidentGateway {
             Connection conn
     ) throws PersistenceException;
 
-    List<Object[]> findByCreator(
+    List<IncidentDto> findByCreator(
             int employeeId,
             Connection conn
     ) throws PersistenceException;
@@ -44,7 +47,7 @@ public interface IncidentGateway {
             Connection conn
     ) throws PersistenceException;
 
-    List<Object[]> findByAssignee(int employeeId, Connection conn) throws PersistenceException;
+    List<IncidentDto> findByAssignee(int employeeId, Connection conn) throws PersistenceException;
     String findStatusIfAssignee(int incidentId, int employeeId, Connection conn)
             throws PersistenceException;
     int updateStatusIfAssigned(int incidenId, int employeeId, String newStatus, Connection conn)

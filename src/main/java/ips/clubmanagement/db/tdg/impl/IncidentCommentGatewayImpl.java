@@ -6,20 +6,18 @@ import ips.clubmanagement.db.PropertiesUtil;
 import ips.clubmanagement.db.tdg.IncidentCommentGateway;
 
 import java.sql.Connection;
+import java.util.List;
 import java.util.Properties;
 
-public class IncidentCommentGatewayImpl
-        implements IncidentCommentGateway {
+public class IncidentCommentGatewayImpl implements IncidentCommentGateway {
 
     private static final Properties QUERIES = PropertiesUtil.loadFromFile(
             "src/main/resources/queries/incidentComment.properties");
 
     @Override
-    public void add(
-            int incidentId,
-            int authorId,
-            String content,
-            Connection conn) throws PersistenceException {
+    public void add(int incidentId, int authorId,
+                    String content,
+                    Connection conn) throws PersistenceException {
 
         AppDatabase.executeUpdate(
                 QUERIES.getProperty("incidentComment.insert"),
@@ -28,5 +26,11 @@ public class IncidentCommentGatewayImpl
                 authorId,
                 content
         );
+    }
+
+    @Override
+    public List<IncidentCommentDto> findIncidentId(int incidentId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incidentComment.findByIncidentId");
+        return AppDatabase.executeQueryPojo(IncidentCommentDto.class, sql, conn, incidentId);
     }
 }
