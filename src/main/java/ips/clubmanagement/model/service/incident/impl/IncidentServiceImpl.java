@@ -2,6 +2,9 @@ package ips.clubmanagement.model.service.incident.impl;
 
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
 
@@ -20,7 +23,7 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     @Override
-    public List<Object[]> findIncidentsCreatedBy(int employeeId) {
+    public List<IncidentDto> findIncidentsCreatedBy(int employeeId) {
         return new FindIncidentsCreatedBy(employeeId).execute();
     }
 
@@ -30,7 +33,7 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     @Override
-    public List<Object[]> findIncidentsAssignedTo(int employeeId) {
+    public List<IncidentDto> findIncidentsAssignedTo(int employeeId) {
         return new FindIncidentsAssignedTo(employeeId).execute();
     }
 
@@ -45,7 +48,12 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     @Override
-    public List<Object[]> findIncidentHistory(int incidentId, int employeeId) {
+    public List<IncidentHistoryDto> findIncidentHistory(int incidentId, int employeeId) {
         return new FindIncidentHistory(incidentId, employeeId).execute();
+    }
+
+    @Override
+    public List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId) {
+        return new FindIncidentComments(incidentId, employeeId).execute();
     }
 }

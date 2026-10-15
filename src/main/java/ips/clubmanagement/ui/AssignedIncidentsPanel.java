@@ -2,6 +2,9 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
@@ -10,6 +13,10 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.Serial;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 
 public class AssignedIncidentsPanel extends AbstractReturnScreen {
@@ -19,6 +26,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
     private JTable tableIncidents;
     private DefaultTableModel tableModel;
+    private JTextArea txtActivity;
 
     private JButton btnClose;
     private JButton btnRequestDetails;
@@ -27,6 +35,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
     private final IncidentService service;
     private Employee selectedEmployee;
+
+    private boolean loadingIncidents;
 
     public AssignedIncidentsPanel(EmployeePanel parentPanel) {
         super(parentPanel);
@@ -73,43 +83,68 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         };
 
         tableIncidents = new JTable(tableModel);
-
-        tableIncidents.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION
-        );
-
+        tableIncidents.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tableIncidents.setAutoCreateRowSorter(true);
 
-        tableIncidents.getSelectionModel().addListSelectionListener(
-                e -> {
-                    if (!e.getValueIsAdjusting()) {
-                        updateButtons();
-                    }
-                }
+        tableIncidents.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && !loadingIncidents) {
+                updateButtons();
+                loadActivity();
+            }
+        });
+
+        JScrollPane incidentsScroll = new JScrollPane(tableIncidents);
+
+        incidentsScroll.setBorder(BorderFactory.createTitledBorder("Incidencias asignadas"));
+
+        // Comments and history
+        txtActivity = new JTextArea();
+        txtActivity.setEditable(false);
+        txtActivity.setLineWrap(true);
+        txtActivity.setWrapStyleWord(true);
+
+        txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
+
+        JScrollPane activityScroll = new JScrollPane(txtActivity);
+
+        activityScroll.setBorder(
+                BorderFactory.createTitledBorder(
+                        "Actividad de la incidencia: "
+                                + "comentarios e historial"
+                )
         );
 
-        JScrollPane scrollTable = new JScrollPane(tableIncidents);
+        JSplitPane splitPane = new JSplitPane(
+                JSplitPane.VERTICAL_SPLIT,
+                incidentsScroll,
+                activityScroll
+        );
 
+        splitPane.setResizeWeight(0.5);
+        splitPane.setPreferredSize(new Dimension(850, 420));
+
+        // Buttons
         btnClose = new JButton("Cerrar incidencia");
         btnRequestDetails = new JButton("Solicitar detalles");
-        btnHistory = new JButton("Ver historial");
+        btnHistory = new JButton("Ver actividad completa");
         btnRefresh = new JButton("Actualizar");
 
         btnClose.addActionListener(e -> closeIncident());
+
         btnRequestDetails.addActionListener(e -> requestDetails());
-        btnHistory.addActionListener(e -> showHistory());
+
+        btnHistory.addActionListener(e -> showActivityDialog());
+
         btnRefresh.addActionListener(e -> loadIncidents());
 
-        JPanel buttonsPanel = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 10, 10)
-        );
+        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
 
         buttonsPanel.add(btnClose);
         buttonsPanel.add(btnRequestDetails);
         buttonsPanel.add(btnHistory);
         buttonsPanel.add(btnRefresh);
 
-        panel.add(scrollTable, BorderLayout.CENTER);
+        panel.add(splitPane, BorderLayout.CENTER);
         panel.add(buttonsPanel, BorderLayout.SOUTH);
 
         updateButtons();
@@ -117,28 +152,58 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
     private void loadIncidents() {
 
-        tableModel.setRowCount(0);
+        Integer previouslySelected = getSelectedIncidentId();
 
         if (selectedEmployee == null) {
+            tableModel.setRowCount(0);
             updateButtons();
+            loadActivity();
             return;
         }
 
         try {
-            List<Object[]> incidents = service.findIncidentsAssignedTo(selectedEmployee.getId());
+            List<IncidentDto> incidents = service.findIncidentsAssignedTo(selectedEmployee.getId());
+            loadingIncidents = true;
 
-            for (Object[] row : incidents) {
-                tableModel.addRow(new Object[]{
-                        row[0],
-                        row[1],
-                        row[2],
-                        row[3],
-                        row[4],
-                        row[5],
-                        row[6]
-                });
+            try {
+                tableModel.setRowCount(0);
+
+                for (IncidentDto row : incidents) {
+                    tableModel.addRow(new Object[]{
+                            row.id(),
+                            row.facilityName(),
+                            row.type(),
+                            row.status(),
+                            row.description(),
+                            row.createdAt(),
+                            row.employeeName()
+                    });
+                }
+
+                // Restore the previous selection
+
+                if (previouslySelected != null) {
+
+                    for (int modelRow = 0; modelRow < tableModel.getRowCount(); modelRow++) {
+
+                        int id = ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
+
+                        if (id == previouslySelected) {
+                            int viewRow = tableIncidents.convertRowIndexToView(modelRow);
+
+                            tableIncidents.setRowSelectionInterval(viewRow, viewRow);
+
+                            break;
+                        }
+                    }
+                }
+
+            } finally {
+                loadingIncidents = false;
             }
+
             updateButtons();
+            loadActivity();
 
         } catch (RuntimeException e) {
             showError(e.getMessage());
@@ -147,26 +212,26 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
     private Integer getSelectedIncidentId() {
 
-        int selectedRow = tableIncidents.getSelectedRow();
+        int viewRow = tableIncidents.getSelectedRow();
 
-        if (selectedRow == -1) {
+        if (viewRow < 0) {
             return null;
         }
 
-        int modelRow = tableIncidents.convertRowIndexToModel(selectedRow);
+        int modelRow = tableIncidents.convertRowIndexToModel(viewRow);
 
         return ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
     }
 
     private String getSelectedIncidentStatus() {
 
-        int selectedRow = tableIncidents.getSelectedRow();
+        int viewRow = tableIncidents.getSelectedRow();
 
-        if (selectedRow == -1) {
+        if (viewRow < 0) {
             return null;
         }
 
-        int modelRow = tableIncidents.convertRowIndexToModel(selectedRow);
+        int modelRow = tableIncidents.convertRowIndexToModel(viewRow);
 
         Object status = tableModel.getValueAt(modelRow, 3);
 
@@ -179,15 +244,166 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
             return;
         }
 
-        Integer incidentId = getSelectedIncidentId();
-
-        boolean selected = incidentId != null;
+        boolean selected = getSelectedIncidentId() != null;
 
         boolean assigned = selected && "ASSIGNED".equals(getSelectedIncidentStatus());
 
         btnClose.setEnabled(assigned);
         btnRequestDetails.setEnabled(assigned);
         btnHistory.setEnabled(selected);
+    }
+
+    private void loadActivity() {
+
+        Integer incidentId = getSelectedIncidentId();
+
+        if (incidentId == null || selectedEmployee == null) {
+            txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
+            return;
+        }
+
+        try {
+            List<IncidentCommentDto> comments =
+                    service.findIncidentComments(
+                            incidentId,
+                            selectedEmployee.getId()
+                    );
+
+            List<IncidentHistoryDto> history =
+                    service.findIncidentHistory(
+                            incidentId,
+                            selectedEmployee.getId()
+                    );
+
+            List<ActivityEntry> activity = new ArrayList<>();
+
+            // Add comments
+
+            for (IncidentCommentDto row : comments) {
+
+                activity.add(new ActivityEntry(
+                        row.createdAt(),
+                        "COMENTARIO",
+                        String.valueOf(row.authorName()),
+                        String.valueOf(row.content())
+                ));
+            }
+
+            // Add history changes
+
+            for (IncidentHistoryDto row : history) {
+
+                String type = String.valueOf(row.changeType());
+
+                String before = row.previousValue() == null
+                        ? "(ninguno)"
+                        : row.previousValue().toString();
+
+                String after = row.newValue() == null
+                        ? "(ninguno)"
+                        : row.newValue().toString();
+
+                String author = row.authorName() == null
+                        ? "Sistema"
+                        : row.authorName().toString();
+
+                String detail = switch (type) {
+
+                    case "STATUS" ->
+                            "Estado: " + before
+                                    + " → " + after;
+
+                    case "ASSIGNMENT" ->
+                            "Asignación: " + before
+                                    + " → " + after;
+
+                    default ->
+                            type + ": " + before
+                                    + " → " + after;
+                };
+
+                activity.add(new ActivityEntry(
+                        row.createdAt(),
+                        "CAMBIO",
+                        author,
+                        detail
+                ));
+            }
+
+            // Sort comments and changes by date
+
+            activity.sort(
+                    Comparator.comparing(entry -> entry.date)
+            );
+
+            if (activity.isEmpty()) {
+
+                txtActivity.setText(
+                        "Esta incidencia todavía no tiene "
+                                + "actividad registrada."
+                );
+
+                return;
+            }
+
+            SimpleDateFormat format =
+                    new SimpleDateFormat(
+                            "dd/MM/yyyy HH:mm:ss"
+                    );
+
+            StringBuilder text = new StringBuilder();
+
+            for (ActivityEntry entry : activity) {
+
+                text.append(format.format(entry.date))
+                        .append(" | ")
+                        .append(entry.type)
+                        .append(" | ")
+                        .append(entry.author)
+                        .append("\n")
+                        .append(entry.details)
+                        .append("\n\n");
+            }
+
+            txtActivity.setText(text.toString());
+            txtActivity.setCaretPosition(0);
+
+        } catch (RuntimeException e) {
+
+            txtActivity.setText(
+                    "No se ha podido cargar la actividad."
+            );
+
+            showError(e.getMessage());
+        }
+    }
+
+    private void showActivityDialog() {
+
+        if (getSelectedIncidentId() == null) {
+            return;
+        }
+
+        JTextArea text =
+                new JTextArea(txtActivity.getText());
+
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+
+        JScrollPane scrollPane = new JScrollPane(text);
+
+        scrollPane.setPreferredSize(
+                new Dimension(780, 360)
+        );
+
+        JOptionPane.showMessageDialog(
+                this,
+                scrollPane,
+                "Actividad de la incidencia "
+                        + getSelectedIncidentId(),
+                JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
     private void closeIncident() {
@@ -200,11 +416,14 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         }
 
         if (!"ASSIGNED".equals(getSelectedIncidentStatus())) {
-            showError("Solo se pueden cerrar incidencias asignadas");
+            showError(
+                    "Solo se pueden cerrar incidencias asignadas"
+            );
             return;
         }
 
-        String resolution = JOptionPane.showInputDialog(this,
+        String resolution = JOptionPane.showInputDialog(
+                this,
                 "Introduce la resolución de la incidencia:",
                 "Cerrar incidencia",
                 JOptionPane.QUESTION_MESSAGE
@@ -220,13 +439,20 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         }
 
         try {
-            service.closeIncident(incidentId, selectedEmployee.getId(), resolution
+
+            service.closeIncident(
+                    incidentId,
+                    selectedEmployee.getId(),
+                    resolution
             );
 
-            JOptionPane.showMessageDialog(this, "Incidencia cerrada correctamente",
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Incidencia cerrada correctamente",
                     "Incidencia",
                     JOptionPane.INFORMATION_MESSAGE
             );
+
             loadIncidents();
 
         } catch (RuntimeException e) {
@@ -244,21 +470,21 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         }
 
         if (!"ASSIGNED".equals(getSelectedIncidentStatus())) {
-            showError("Solo se pueden solicitar detalles "
-                            + "de incidencias asignadas");
+            showError(
+                    "Solo se pueden solicitar detalles "
+                            + "de incidencias asignadas"
+            );
             return;
         }
 
-        JTextArea txtMessage = new JTextArea(5, 30);
+        JTextArea messageArea = new JTextArea(5, 30);
 
-        txtMessage.setLineWrap(true);
-        txtMessage.setWrapStyleWord(true);
-
-        JScrollPane scrollPane = new JScrollPane(txtMessage);
+        messageArea.setLineWrap(true);
+        messageArea.setWrapStyleWord(true);
 
         int option = JOptionPane.showConfirmDialog(
                 this,
-                scrollPane,
+                new JScrollPane(messageArea),
                 "Solicitar más información",
                 JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.QUESTION_MESSAGE
@@ -267,7 +493,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         if (option != JOptionPane.OK_OPTION) {
             return;
         }
-        String message = txtMessage.getText();
+
+        String message = messageArea.getText();
 
         if (message.isBlank()) {
             showError("Debe introducir un mensaje");
@@ -275,7 +502,12 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         }
 
         try {
-            service.requestIncidentDetails(incidentId, selectedEmployee.getId(), message);
+
+            service.requestIncidentDetails(
+                    incidentId,
+                    selectedEmployee.getId(),
+                    message
+            );
 
             JOptionPane.showMessageDialog(
                     this,
@@ -283,69 +515,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
                     "Incidencia",
                     JOptionPane.INFORMATION_MESSAGE
             );
+
             loadIncidents();
-
-        } catch (RuntimeException e) {
-            showError(e.getMessage());
-        }
-    }
-
-    private void showHistory() {
-        Integer incidentId = getSelectedIncidentId();
-        if (incidentId == null) {
-            showError("Debe seleccionar una incidencia");
-            return;
-        }
-
-        try {
-            List<Object[]> history =
-                    service.findIncidentHistory(incidentId, selectedEmployee.getId());
-
-            String[] columns = {
-                    "ID",
-                    "Cambio",
-                    "Valor anterior",
-                    "Valor nuevo",
-                    "Autor ID",
-                    "Autor",
-                    "Fecha"
-            };
-
-            DefaultTableModel historyModel =
-                    new DefaultTableModel(columns, 0) {
-                        @Override
-                        public boolean isCellEditable(
-                                int row, int column) {
-                            return false;
-                        }
-                    };
-
-            for (Object[] row : history) {
-                historyModel.addRow(new Object[]{
-                        row[0],
-                        row[1],
-                        row[2],
-                        row[3],
-                        row[4],
-                        row[5],
-                        row[6]
-                });
-            }
-
-            JTable historyTable = new JTable(historyModel);
-
-            JScrollPane scrollPane =
-                    new JScrollPane(historyTable);
-
-            scrollPane.setPreferredSize(
-                    new Dimension(850, 300)
-            );
-
-            JOptionPane.showMessageDialog(
-                    this, scrollPane,
-                    "Historial de incidencia " + incidentId,
-                    JOptionPane.INFORMATION_MESSAGE
-            );
 
         } catch (RuntimeException e) {
             showError(e.getMessage());
@@ -354,10 +525,28 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
     private void showError(String message) {
 
-        JOptionPane.showMessageDialog(this,
-                message == null ? "Se ha producido un error" : message,
+        JOptionPane.showMessageDialog(
+                this,
+                message == null
+                        ? "Se ha producido un error"
+                        : message,
                 "Error",
                 JOptionPane.ERROR_MESSAGE
         );
+    }
+
+    private static class ActivityEntry {
+
+        final Date date;
+        final String type;
+        final String author;
+        final String details;
+
+        ActivityEntry(Date date, String type, String author, String details) {
+            this.date = date;
+            this.type = type;
+            this.author = author;
+            this.details = details;
+        }
     }
 }
