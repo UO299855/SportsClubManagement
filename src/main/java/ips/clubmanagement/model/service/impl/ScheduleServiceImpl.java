@@ -14,7 +14,6 @@ import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.ScheduleService;
 
-import javax.swing.text.html.Option;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
@@ -44,6 +43,7 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Override
     public Optional<TimeInterval> shiftForDate(List<Schedule> schedules, LocalDate date) {
+        if(date == null) return Optional.empty();
         DayOfWeek dateDayOfWeek = date.getDayOfWeek();
         for(Schedule schedule : schedules) {
             if(scheduleContainsDate(schedule, date)) {
@@ -104,7 +104,6 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
 
     private boolean isDayCovered(LocalDate date, List<Schedule> schedules) {
-        DayOfWeek dayOfWeek = date.getDayOfWeek();
         List<TimeInterval> intervals = allShiftsForDate(schedules, date);
         if (intervals.isEmpty()) return false;
 
