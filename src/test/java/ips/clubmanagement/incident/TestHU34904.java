@@ -2,6 +2,7 @@
 package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.FacilityType;
@@ -574,17 +575,17 @@ public class TestHU34904 {
                         "Bruno"
                 );
 
-                List<Object[]> mine =
+                List<IncidentDto> mine =
                         service.findIncidentsCreatedBy(2);
 
                 assertEquals(1, mine.size());
-                assertEquals(ana, number(mine.get(0)[0]));
+                assertEquals(ana, mine.get(0).id());
 
-                List<Object[]> his =
+                List<IncidentDto> his =
                         service.findIncidentsCreatedBy(3);
 
                 assertEquals(1, his.size());
-                assertEquals(bruno, number(his.get(0)[0]));
+                assertEquals(bruno, his.get(0).id());
 
                 assertThrows(
                         IllegalArgumentException.class,

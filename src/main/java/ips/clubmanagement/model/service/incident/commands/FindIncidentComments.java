@@ -3,6 +3,7 @@ package ips.clubmanagement.model.service.incident.commands;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.IncidentCommentGateway;
+import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.IncidentGateway;
 import ips.clubmanagement.factory.Factories;
 
@@ -23,7 +24,7 @@ public class FindIncidentComments {
         this.employeeId = employeeId;
     }
 
-    public List<Object[]> execute() {
+    public List<IncidentCommentDto> execute() {
         checkParams();
         try (Connection conn = new AppDatabase().getConnection()) {
 
@@ -49,6 +50,7 @@ public class FindIncidentComments {
             if(e instanceof RuntimeException runtime) {
                 throw runtime;
             }
+
             throw new RuntimeException(e);
         }
     }

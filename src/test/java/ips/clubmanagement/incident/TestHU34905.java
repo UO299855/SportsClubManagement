@@ -1,6 +1,7 @@
 package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.model.service.incident.IncidentService;
@@ -337,10 +338,10 @@ public class TestHU34905 {
                 assertEquals(5, comments(db, id).size());
                 assertEquals(7, history(db, id).size());
                 assertEquals(List.of("Pregunta 1", "Respuesta 1", "Pregunta 2",
-                        "Respuesta 2", "Resuelto finalmente"),
+                                "Respuesta 2", "Resuelto finalmente"),
                         comments(db, id).stream().map(row -> (String) row[3]).toList());
                 assertEquals(List.of("ASSIGNED", "PENDING_REPLY", "ASSIGNED",
-                        "PENDING_REPLY", "ASSIGNED", "CLOSED"),
+                                "PENDING_REPLY", "ASSIGNED", "CLOSED"),
                         history(db, id).stream().filter(r -> "STATUS".equals(r[1]))
                                 .map(r -> (String) r[3]).toList());
             }
@@ -429,17 +430,17 @@ public class TestHU34905 {
                         IncidentType.PLATFORM, "Incidencia de Bruno");
                 assertEquals(ASSIGNEE, assignee(db, first));
                 assertEquals(CREATOR, assignee(db, second));
-                List<Object[]> ana = service.findIncidentsAssignedTo(ASSIGNEE);
-                List<Object[]> bruno = service.findIncidentsAssignedTo(CREATOR);
+                List<IncidentDto> ana = service.findIncidentsAssignedTo(ASSIGNEE);
+                List<IncidentDto> bruno = service.findIncidentsAssignedTo(CREATOR);
                 assertEquals(1, ana.size());
-                assertEquals(first, number(ana.get(0)[0]));
-                assertEquals("ASSIGNED", ana.get(0)[3]);
+                assertEquals(first, ana.get(0).id());
+                assertEquals("ASSIGNED", ana.get(0).status());
                 assertEquals(1, bruno.size());
-                assertEquals(second, number(bruno.get(0)[0]));
-                assertEquals("Bruno", ana.get(0)[6]);
+                assertEquals(second, bruno.get(0).id());
+                assertEquals("Bruno", ana.get(0).employeeName());
                 service.closeIncident(first, ASSIGNEE, "Arreglada");
                 assertEquals("CLOSED",
-                        service.findIncidentsAssignedTo(ASSIGNEE).get(0)[3]);
+                        service.findIncidentsAssignedTo(ASSIGNEE).get(0).status());
             }
             case "listAssignedInvalidEmployee" -> {
                 for (int employee : new int[]{0, -1, 4, 99999}) {
@@ -516,7 +517,7 @@ public class TestHU34905 {
     }
 
     private static void assertChange(Object[] row, Integer authorId,
-            String type, String before, String after) {
+                                     String type, String before, String after) {
         assertEquals(type, row[1]);
         assertEquals(before, row[2]);
         assertEquals(after, row[3]);
@@ -540,7 +541,7 @@ public class TestHU34905 {
     private interface Action { void run(); }
 
     private static void assertRejectedUnchanged(AppDatabase db, int id,
-            Class<? extends Throwable> exception, Action action)
+                                                Class<? extends Throwable> exception, Action action)
             throws SQLException {
         String oldStatus = status(db, id);
         String oldDescription = description(db, id);
@@ -588,7 +589,7 @@ public class TestHU34905 {
     }
 
     private static List<Object[]> query(AppDatabase db, String sql,
-            Object... values) throws SQLException {
+                                        Object... values) throws SQLException {
         try (Connection conn = db.getConnection()) {
             return new QueryRunner().query(conn, sql,
                     new ArrayListHandler(), values);
@@ -596,7 +597,7 @@ public class TestHU34905 {
     }
 
     private static Object[] single(AppDatabase db, String sql,
-            Object... values) throws SQLException {
+                                   Object... values) throws SQLException {
         List<Object[]> rows = query(db, sql, values);
         assertEquals(1, rows.size(), "Se esperaba exactamente una fila: " + sql);
         return rows.get(0);

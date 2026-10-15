@@ -2,6 +2,9 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
@@ -80,42 +83,29 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         };
 
         tableIncidents = new JTable(tableModel);
-        tableIncidents.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION
-        );
+        tableIncidents.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tableIncidents.setAutoCreateRowSorter(true);
 
-        tableIncidents.getSelectionModel()
-                .addListSelectionListener(e -> {
-                    if (!e.getValueIsAdjusting() && !loadingIncidents) {
-                        updateButtons();
-                        loadActivity();
-                    }
-                });
+        tableIncidents.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && !loadingIncidents) {
+                updateButtons();
+                loadActivity();
+            }
+        });
 
-        JScrollPane incidentsScroll =
-                new JScrollPane(tableIncidents);
+        JScrollPane incidentsScroll = new JScrollPane(tableIncidents);
 
-        incidentsScroll.setBorder(
-                BorderFactory.createTitledBorder(
-                        "Incidencias asignadas"
-                )
-        );
+        incidentsScroll.setBorder(BorderFactory.createTitledBorder("Incidencias asignadas"));
 
         // Comments and history
-
         txtActivity = new JTextArea();
         txtActivity.setEditable(false);
         txtActivity.setLineWrap(true);
         txtActivity.setWrapStyleWord(true);
 
-        txtActivity.setText(
-                "Selecciona una incidencia para ver sus "
-                        + "comentarios e historial."
-        );
+        txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
 
-        JScrollPane activityScroll =
-                new JScrollPane(txtActivity);
+        JScrollPane activityScroll = new JScrollPane(txtActivity);
 
         activityScroll.setBorder(
                 BorderFactory.createTitledBorder(
@@ -131,12 +121,9 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         );
 
         splitPane.setResizeWeight(0.5);
-        splitPane.setPreferredSize(
-                new Dimension(850, 420)
-        );
+        splitPane.setPreferredSize(new Dimension(850, 420));
 
         // Buttons
-
         btnClose = new JButton("Cerrar incidencia");
         btnRequestDetails = new JButton("Solicitar detalles");
         btnHistory = new JButton("Ver actividad completa");
@@ -144,21 +131,13 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
         btnClose.addActionListener(e -> closeIncident());
 
-        btnRequestDetails.addActionListener(
-                e -> requestDetails()
-        );
+        btnRequestDetails.addActionListener(e -> requestDetails());
 
-        btnHistory.addActionListener(
-                e -> showActivityDialog()
-        );
+        btnHistory.addActionListener(e -> showActivityDialog());
 
-        btnRefresh.addActionListener(
-                e -> loadIncidents()
-        );
+        btnRefresh.addActionListener(e -> loadIncidents());
 
-        JPanel buttonsPanel = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 10, 10)
-        );
+        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
 
         buttonsPanel.add(btnClose);
         buttonsPanel.add(btnRequestDetails);
@@ -183,25 +162,21 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         }
 
         try {
-            List<Object[]> incidents =
-                    service.findIncidentsAssignedTo(
-                            selectedEmployee.getId()
-                    );
-
+            List<IncidentDto> incidents = service.findIncidentsAssignedTo(selectedEmployee.getId());
             loadingIncidents = true;
 
             try {
                 tableModel.setRowCount(0);
 
-                for (Object[] row : incidents) {
+                for (IncidentDto row : incidents) {
                     tableModel.addRow(new Object[]{
-                            row[0],
-                            row[1],
-                            row[2],
-                            row[3],
-                            row[4],
-                            row[5],
-                            row[6]
+                            row.id(),
+                            row.facilityName(),
+                            row.type(),
+                            row.status(),
+                            row.description(),
+                            row.createdAt(),
+                            row.employeeName()
                     });
                 }
 
@@ -209,24 +184,14 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
                 if (previouslySelected != null) {
 
-                    for (int modelRow = 0;
-                         modelRow < tableModel.getRowCount();
-                         modelRow++) {
+                    for (int modelRow = 0; modelRow < tableModel.getRowCount(); modelRow++) {
 
-                        int id = ((Number) tableModel.getValueAt(
-                                modelRow, 0
-                        )).intValue();
+                        int id = ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
 
                         if (id == previouslySelected) {
+                            int viewRow = tableIncidents.convertRowIndexToView(modelRow);
 
-                            int viewRow =
-                                    tableIncidents.convertRowIndexToView(
-                                            modelRow
-                                    );
-
-                            tableIncidents.setRowSelectionInterval(
-                                    viewRow, viewRow
-                            );
+                            tableIncidents.setRowSelectionInterval(viewRow, viewRow);
 
                             break;
                         }
@@ -253,12 +218,9 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
             return null;
         }
 
-        int modelRow =
-                tableIncidents.convertRowIndexToModel(viewRow);
+        int modelRow = tableIncidents.convertRowIndexToModel(viewRow);
 
-        return ((Number) tableModel.getValueAt(
-                modelRow, 0
-        )).intValue();
+        return ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
     }
 
     private String getSelectedIncidentStatus() {
@@ -269,12 +231,9 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
             return null;
         }
 
-        int modelRow =
-                tableIncidents.convertRowIndexToModel(viewRow);
+        int modelRow = tableIncidents.convertRowIndexToModel(viewRow);
 
-        Object status = tableModel.getValueAt(
-                modelRow, 3
-        );
+        Object status = tableModel.getValueAt(modelRow, 3);
 
         return status == null ? null : status.toString();
     }
@@ -285,13 +244,9 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
             return;
         }
 
-        boolean selected =
-                getSelectedIncidentId() != null;
+        boolean selected = getSelectedIncidentId() != null;
 
-        boolean assigned = selected
-                && "ASSIGNED".equals(
-                getSelectedIncidentStatus()
-        );
+        boolean assigned = selected && "ASSIGNED".equals(getSelectedIncidentStatus());
 
         btnClose.setEnabled(assigned);
         btnRequestDetails.setEnabled(assigned);
@@ -303,24 +258,18 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         Integer incidentId = getSelectedIncidentId();
 
         if (incidentId == null || selectedEmployee == null) {
-
-            txtActivity.setText(
-                    "Selecciona una incidencia para ver sus "
-                            + "comentarios e historial."
-            );
-
+            txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
             return;
         }
 
         try {
-
-            List<Object[]> comments =
+            List<IncidentCommentDto> comments =
                     service.findIncidentComments(
                             incidentId,
                             selectedEmployee.getId()
                     );
 
-            List<Object[]> history =
+            List<IncidentHistoryDto> history =
                     service.findIncidentHistory(
                             incidentId,
                             selectedEmployee.getId()
@@ -330,33 +279,33 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
             // Add comments
 
-            for (Object[] row : comments) {
+            for (IncidentCommentDto row : comments) {
 
                 activity.add(new ActivityEntry(
-                        (Date) row[4],
+                        row.createdAt(),
                         "COMENTARIO",
-                        String.valueOf(row[2]),
-                        String.valueOf(row[3])
+                        String.valueOf(row.authorName()),
+                        String.valueOf(row.content())
                 ));
             }
 
             // Add history changes
 
-            for (Object[] row : history) {
+            for (IncidentHistoryDto row : history) {
 
-                String type = String.valueOf(row[1]);
+                String type = String.valueOf(row.changeType());
 
-                String before = row[2] == null
+                String before = row.previousValue() == null
                         ? "(ninguno)"
-                        : row[2].toString();
+                        : row.previousValue().toString();
 
-                String after = row[3] == null
+                String after = row.newValue() == null
                         ? "(ninguno)"
-                        : row[3].toString();
+                        : row.newValue().toString();
 
-                String author = row[5] == null
+                String author = row.authorName() == null
                         ? "Sistema"
-                        : row[5].toString();
+                        : row.authorName().toString();
 
                 String detail = switch (type) {
 
@@ -374,7 +323,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
                 };
 
                 activity.add(new ActivityEntry(
-                        (Date) row[6],
+                        row.createdAt(),
                         "CAMBIO",
                         author,
                         detail
@@ -593,12 +542,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         final String author;
         final String details;
 
-        ActivityEntry(
-                Date date,
-                String type,
-                String author,
-                String details) {
-
+        ActivityEntry(Date date, String type, String author, String details) {
             this.date = date;
             this.type = type;
             this.author = author;

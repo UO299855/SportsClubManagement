@@ -1,6 +1,10 @@
+
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
@@ -158,26 +162,24 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         }
 
         try {
-            List<Object[]> incidents = service.findIncidentsCreatedBy(selectedEmployee.getId());
+            List<IncidentDto> incidents = service.findIncidentsCreatedBy(selectedEmployee.getId());
 
-            for (Object[] row : incidents) {
+            for (IncidentDto row : incidents) {
                 tableModel.addRow(new Object[]{
-                        row[0],
-                        row[1],
-                        row[2],
-                        row[3],
-                        row[4],
-                        row[5],
-                        row[6] != null ? row[6] : "Sin asignar"
+                        row.id(),
+                        row.facilityName(),
+                        row.type(),
+                        row.status(),
+                        row.description(),
+                        row.createdAt(),
+                        row.employeeName() != null ? row.employeeName() : "Sin asignar"
                 });
             }
 
             // Restore selected incident after refreshing
 
             if (previouslySelected != null) {
-                for (int modelRow = 0;
-                     modelRow < tableModel.getRowCount();
-                     modelRow++) {
+                for (int modelRow = 0; modelRow < tableModel.getRowCount(); modelRow++) {
 
                     int id = ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
 
@@ -202,40 +204,26 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
 
         Integer incidentId = getSelectedIncidentId();
 
-        btnAddComment.setEnabled(
-                incidentId != null && selectedEmployee != null
-        );
+        btnAddComment.setEnabled(incidentId != null && selectedEmployee != null);
 
         if (incidentId == null || selectedEmployee == null) {
-            txtActivity.setText(
-                    "Selecciona una incidencia para ver sus "
-                            + "comentarios e historial."
-            );
+            txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
             return;
         }
 
         try {
-            List<Object[]> comments =
-                    service.findIncidentComments(
-                            incidentId,
-                            selectedEmployee.getId()
-                    );
+            List<IncidentCommentDto> comments = service.findIncidentComments(incidentId, selectedEmployee.getId());
 
-            List<Object[]> history =
-                    service.findIncidentHistory(
-                            incidentId,
-                            selectedEmployee.getId()
-                    );
+            List<IncidentHistoryDto> history = service.findIncidentHistory(incidentId, selectedEmployee.getId());
 
             List<ActivityEntry> activity = new ArrayList<>();
 
             // Add comments
+            for (IncidentCommentDto row : comments) {
 
-            for (Object[] row : comments) {
-
-                Date date = (Date) row[4];
-                String author = String.valueOf(row[2]);
-                String content = String.valueOf(row[3]);
+                Date date = row.createdAt();
+                String author = String.valueOf(row.authorName());
+                String content = String.valueOf(row.content());
 
                 activity.add(new ActivityEntry(
                         date,
@@ -247,24 +235,23 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
 
             // Add status and assignment changes
 
-            for (Object[] row : history) {
+            for (IncidentHistoryDto row : history) {
 
-                Date date = (Date) row[6];
+                Date date = row.createdAt();
 
-                String changeType =
-                        String.valueOf(row[1]);
+                String changeType = String.valueOf(row.changeType());
 
-                String oldValue = row[2] == null
+                String oldValue = row.previousValue() == null
                         ? "(ninguno)"
-                        : row[2].toString();
+                        : row.previousValue().toString();
 
-                String newValue = row[3] == null
+                String newValue = row.newValue() == null
                         ? "(ninguno)"
-                        : row[3].toString();
+                        : row.newValue().toString();
 
-                String author = row[5] == null
+                String author = row.authorName() == null
                         ? "Sistema"
-                        : row[5].toString();
+                        : row.authorName().toString();
 
                 String details = switch (changeType) {
 
@@ -281,35 +268,23 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                                     + " → " + newValue;
                 };
 
-                activity.add(new ActivityEntry(
-                        date,
-                        "CAMBIO",
-                        author,
-                        details
-                ));
+                activity.add(new ActivityEntry(date, "CAMBIO", author, details));
             }
 
             // Sort all activity chronologically
 
-            activity.sort(
-                    Comparator.comparing(entry -> entry.date)
-            );
+            activity.sort(Comparator.comparing(entry -> entry.date));
 
             if (activity.isEmpty()) {
-                txtActivity.setText(
-                        "Esta incidencia todavía no tiene "
-                                + "actividad registrada."
-                );
+                txtActivity.setText("Esta incidencia todavía no tiene actividad registrada.");
                 return;
             }
 
-            SimpleDateFormat format =
-                    new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+            SimpleDateFormat format = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 
             StringBuilder text = new StringBuilder();
 
             for (ActivityEntry entry : activity) {
-
                 text.append(format.format(entry.date))
                         .append(" | ")
                         .append(entry.type)
@@ -345,11 +320,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         }
 
         try {
-            service.addComment(
-                    incidentId,
-                    selectedEmployee.getId(),
-                    comment
-            );
+            service.addComment(incidentId, selectedEmployee.getId(), comment);
 
             txtComment.setText("");
 
@@ -369,8 +340,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(
-                this,
+        JOptionPane.showMessageDialog(this,
                 message == null
                         ? "Se ha producido un error"
                         : message,
@@ -386,12 +356,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         final String author;
         final String details;
 
-        ActivityEntry(
-                Date date,
-                String type,
-                String author,
-                String details) {
-
+        //Objeto auxiliar de presentación
+        ActivityEntry(Date date, String type, String author, String details) {
             this.date = date;
             this.type = type;
             this.author = author;

@@ -4,11 +4,8 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.PropertiesUtil;
 import ips.clubmanagement.db.tdg.IncidentCommentGateway;
-import org.apache.commons.dbutils.QueryRunner;
-import org.apache.commons.dbutils.handlers.ArrayListHandler;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Properties;
 
@@ -19,8 +16,8 @@ public class IncidentCommentGatewayImpl implements IncidentCommentGateway {
 
     @Override
     public void add(int incidentId, int authorId,
-            String content,
-            Connection conn) throws PersistenceException {
+                    String content,
+                    Connection conn) throws PersistenceException {
 
         AppDatabase.executeUpdate(
                 QUERIES.getProperty("incidentComment.insert"),
@@ -32,13 +29,8 @@ public class IncidentCommentGatewayImpl implements IncidentCommentGateway {
     }
 
     @Override
-    public List<Object[]> findIncidentId(int incidentId, Connection conn) throws PersistenceException {
+    public List<IncidentCommentDto> findIncidentId(int incidentId, Connection conn) throws PersistenceException {
         String sql = QUERIES.getProperty("incidentComment.findByIncidentId");
-        try {
-            QueryRunner runner = new QueryRunner();
-            return runner.query(conn, sql, new ArrayListHandler(), incidentId);
-        } catch (SQLException e) {
-            throw new PersistenceException(e);
-        }
+        return AppDatabase.executeQueryPojo(IncidentCommentDto.class, sql, conn, incidentId);
     }
 }
