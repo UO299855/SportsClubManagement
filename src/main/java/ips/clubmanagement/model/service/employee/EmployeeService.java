@@ -15,4 +15,6 @@ public interface EmployeeService {
     Map<Team, List<Employee>> getEmployeesByTeam();
     Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
     void addEmployee(Employee employee, Schedule schedule);
+    void deleteEmployee(Employee employee);
+    void modificateEmployee(Employee employee, Schedule schedule);
 }

@@ -4,10 +4,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.model.service.employee.commands.AddEmployee;
-import ips.clubmanagement.model.service.employee.commands.FindAllEmployees;
-import ips.clubmanagement.model.service.employee.commands.GetEmployeesByTeam;
-import ips.clubmanagement.model.service.employee.commands.ScheduleForEmployee;
+import ips.clubmanagement.model.service.employee.commands.*;
 
 import java.util.Date;
 import java.util.List;
@@ -24,6 +21,16 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public void addEmployee(Employee employee, Schedule schedule) {
         new AddEmployee(employee, schedule).execute();
+    }
+
+    @Override
+    public void deleteEmployee(Employee employee) {
+        new DeleteEmployee(employee).execute();
+    }
+
+    @Override
+    public void modificateEmployee(Employee employee, Schedule schedule) {
+        new ModificateEmployee(employee, schedule).execute();
     }
 
     @Override
