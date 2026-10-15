@@ -33,6 +33,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     private CardLayout cardLayout;
     private JComboBox<ScheduleViewMode> viewModeCombo;
     private JComboBox<LocalTime> timeCombo;
+    private DatePicker datePicker;
     private Map<Employee, List<Schedule>> schedulesByEmployee;
     private EmployeeScheduleDetails employeeScheduleDetails;
     private ScheduleViewMode lastViewMode;
@@ -127,22 +128,24 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     }
 
     private DatePicker getDatePicker() {
+        if (this.datePicker != null) return this.datePicker;
+
         DatePickerSettings settings = new DatePickerSettings();
         settings.setFormatForDatesCommonEra("dd/MM/yyyy");
-        DatePicker datePicker = new DatePicker(settings);
+        this.datePicker = new DatePicker(settings);
 
         // Only allow dates for today or later
         settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
 
         // Listener to pick the date
-        datePicker.addDateChangeListener(event -> {
+        this.datePicker.addDateChangeListener(event -> {
             LocalDate date = event.getNewDate();
             getFacilitiesPanel().onDateChange(date);
             getTeamsPanel().onDateChange(date);
             getEmployeeScheduleDetails().onDateChange(date);
         });
 
-        return datePicker;
+        return this.datePicker;
     }
 
     private JComboBox<ScheduleViewMode> getViewModeCombo() {
@@ -238,8 +241,8 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
         this.lastViewMode = ComboUtil.getSelected(getViewModeCombo());
         getViewModeCombo().setEnabled(false);
         this.getEmployeeScheduleDetails().updateEmployee(employee, schedules);
-        this.getEmployeeScheduleDetails().onDateChange(getDatePicker().getDate());
         this.cardLayout.show(this.cardPanel,EmployeeScheduleDetails.VIEW_NAME);
+        this.getEmployeeScheduleDetails().onDateChange(getDatePicker().getDate());
     }
 
     void returnToGeneralView() {

@@ -5,6 +5,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.ScheduleService.TimeInterval;
+import ips.clubmanagement.ui.util.DateUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.LabelUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -44,10 +45,10 @@ public class EmployeeScheduleDetails  extends JPanel {
     }
 
     void onDateChange(LocalDate date) {
-        if(!isVisible()) return;
+        if(this.employeeSchedules == null) return;
         Optional<TimeInterval> optInterval = this.scheduleService.shiftForDate(employeeSchedules, date);
         if(optInterval.isEmpty()) {
-            getLabelInterval().setText(date == null ? "" : "No trabaja el día " + date);
+            getLabelInterval().setText(date == null ? "" : "No trabaja el día " + date.format(DateUtil.SPAIN_DATE));
             getSchedulePanel().updateSchedule(-1,-1);
         } else {
             TimeInterval interval = optInterval.get();
@@ -87,7 +88,7 @@ public class EmployeeScheduleDetails  extends JPanel {
 
     private JPanel getPanelLeft() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setPreferredSize(new Dimension(50, 0));
+        panel.setPreferredSize(new Dimension(65, 0));
         panel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 1));
 
         JPanel contentPanel = PanelUtil.panelBoxY();
