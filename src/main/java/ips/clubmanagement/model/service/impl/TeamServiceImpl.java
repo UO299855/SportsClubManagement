@@ -16,4 +16,10 @@ public class TeamServiceImpl implements TeamService {
     public List<Team> getAllTeams() {
         return List.of();
     }
+
+    @Override
+    public Team createTeam(String teamName, List<String> employeeIds, List<String> facilityIds) {
+        return null;
+    }
+    
 }

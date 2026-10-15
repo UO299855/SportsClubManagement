@@ -13,6 +13,8 @@ public interface EmployeeService {
 
     public List<Employee> findAllEmployees();
     Map<Team, List<Employee>> getEmployeesByTeam();
+    Map<Team, List<Employee>> getEmployeesByTeam(boolean keepAdmins, boolean keepNulls);
     Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
     void addEmployee(Employee employee, Schedule schedule);
+    List<Employee> employeesWithoutTeam();
 }

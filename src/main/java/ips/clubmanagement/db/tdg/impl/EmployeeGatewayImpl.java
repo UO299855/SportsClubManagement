@@ -111,4 +111,10 @@ public class EmployeeGatewayImpl implements EmployeeGateway {
         int rowsAffected = AppDatabase.executeUpdate(query, conn, id);
         return rowsAffected > 0;
     }
+
+    @Override
+    public List<EmployeeDto> findWithoutTeam(Connection conn) throws PersistenceException {
+        String query = QUERIES.getProperty("employee.findWithoutTeam");
+        return AppDatabase.executeQueryPojo(EmployeeDto.class, query, conn);
+    }
 }
