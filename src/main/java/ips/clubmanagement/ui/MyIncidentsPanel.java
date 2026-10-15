@@ -68,9 +68,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         };
 
         tableIncidents = new JTable(tableModel);
-        tableIncidents.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION
-        );
+        tableIncidents.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tableIncidents.setAutoCreateRowSorter(true);
 
         tableIncidents.getSelectionModel()
@@ -80,32 +78,21 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                     }
                 });
 
-        JScrollPane scrollIncidents =
-                new JScrollPane(tableIncidents);
+        JScrollPane scrollIncidents = new JScrollPane(tableIncidents);
 
-        scrollIncidents.setBorder(
-                BorderFactory.createTitledBorder("Mis incidencias")
-        );
+        scrollIncidents.setBorder(BorderFactory.createTitledBorder("Mis incidencias"));
 
         // Comments and history
-
         txtActivity = new JTextArea();
         txtActivity.setEditable(false);
         txtActivity.setLineWrap(true);
         txtActivity.setWrapStyleWord(true);
-        txtActivity.setText(
-                "Selecciona una incidencia para ver sus "
-                        + "comentarios e historial."
-        );
+        txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
 
-        JScrollPane scrollActivity =
-                new JScrollPane(txtActivity);
+        JScrollPane scrollActivity = new JScrollPane(txtActivity);
 
         scrollActivity.setBorder(
-                BorderFactory.createTitledBorder(
-                        "Actividad de la incidencia: comentarios e historial"
-                )
-        );
+                BorderFactory.createTitledBorder("Actividad de la incidencia: comentarios e historial"));
 
         JSplitPane splitPane = new JSplitPane(
                 JSplitPane.VERTICAL_SPLIT,
@@ -114,18 +101,13 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         );
 
         splitPane.setResizeWeight(0.50);
-        splitPane.setPreferredSize(
-                new Dimension(850, 400)
-        );
+        splitPane.setPreferredSize(new Dimension(850, 400));
 
         // New comment
 
-        JPanel commentPanel =
-                new JPanel(new BorderLayout(10, 10));
+        JPanel commentPanel = new JPanel(new BorderLayout(10, 10));
 
-        commentPanel.setBorder(
-                BorderFactory.createTitledBorder("Nuevo comentario")
-        );
+        commentPanel.setBorder(BorderFactory.createTitledBorder("Nuevo comentario"));
 
         txtComment = new JTextArea(3, 30);
         txtComment.setLineWrap(true);
@@ -138,17 +120,12 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         JButton btnRefresh = new JButton("Actualizar");
         btnRefresh.addActionListener(e -> loadIncidents());
 
-        JPanel buttons = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT)
-        );
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
         buttons.add(btnRefresh);
         buttons.add(btnAddComment);
 
-        commentPanel.add(
-                new JScrollPane(txtComment),
-                BorderLayout.CENTER
-        );
+        commentPanel.add(new JScrollPane(txtComment), BorderLayout.CENTER);
         commentPanel.add(buttons, BorderLayout.SOUTH);
 
         panel.add(splitPane, BorderLayout.CENTER);
@@ -167,9 +144,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                 selectedRow
         );
 
-        return ((Number) tableModel.getValueAt(
-                modelRow, 0
-        )).intValue();
+        return ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
     }
 
     private void loadIncidents() {
@@ -183,10 +158,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         }
 
         try {
-            List<Object[]> incidents =
-                    service.findIncidentsCreatedBy(
-                            selectedEmployee.getId()
-                    );
+            List<Object[]> incidents = service.findIncidentsCreatedBy(selectedEmployee.getId());
 
             for (Object[] row : incidents) {
                 tableModel.addRow(new Object[]{
@@ -207,19 +179,12 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                      modelRow < tableModel.getRowCount();
                      modelRow++) {
 
-                    int id = ((Number) tableModel.getValueAt(
-                            modelRow, 0
-                    )).intValue();
+                    int id = ((Number) tableModel.getValueAt(modelRow, 0)).intValue();
 
                     if (id == previouslySelected) {
-                        int viewRow =
-                                tableIncidents.convertRowIndexToView(
-                                        modelRow
-                                );
+                        int viewRow = tableIncidents.convertRowIndexToView(modelRow);
 
-                        tableIncidents.setRowSelectionInterval(
-                                viewRow, viewRow
-                        );
+                        tableIncidents.setRowSelectionInterval( viewRow, viewRow);
 
                         break;
                     }

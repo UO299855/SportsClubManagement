@@ -39,7 +39,7 @@ public class FindIncidentComments {
             String statusIfAssignee = incidents.findStatusIfAssignee(incidentId, employeeId, conn);
 
             // Only the creator or the assigned can read the comments
-            if(statusIfCreator == null || statusIfAssignee == null) {
+            if(statusIfCreator == null && statusIfAssignee == null) {
                 throw new IllegalArgumentException("Employee cannot access this incident comments");
             }
 
