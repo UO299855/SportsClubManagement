@@ -98,23 +98,16 @@ public class IncidentGatewayImpl implements IncidentGateway {
 
 
     @Override
-    public List<Object[]> findByCreator(
+    public List<IncidentDto> findByCreator(
             int employeeId,
             Connection conn) throws PersistenceException {
 
-        try {
-            QueryRunner runner = new QueryRunner();
-
-            return runner.query(
-                    conn,
-                    QUERIES.getProperty("incident.findByCreator"),
-                    new ArrayListHandler(),
-                    employeeId
-            );
-
-        } catch (SQLException e) {
-            throw new PersistenceException(e);
-        }
+        return AppDatabase.executeQueryPojo(
+                IncidentDto.class,
+                QUERIES.getProperty("incident.findByCreator"),
+                conn,
+                employeeId
+        );
     }
 
 
@@ -147,16 +140,10 @@ public class IncidentGatewayImpl implements IncidentGateway {
     }
 
     @Override
-    public List<Object[]> findByAssignee(int employeeId, Connection conn) throws PersistenceException {
+    public List<IncidentDto> findByAssignee(int employeeId, Connection conn) throws PersistenceException {
         String sql = QUERIES.getProperty("incident.findByAssignee");
 
-        try {
-            QueryRunner runner = new QueryRunner();
-
-            return runner.query(conn, sql, new ArrayListHandler(), employeeId);
-        } catch (SQLException e){
-            throw new PersistenceException(e);
-        }
+        return AppDatabase.executeQueryPojo(IncidentDto.class, sql, conn, employeeId);
     }
 
     @Override

@@ -1,10 +1,10 @@
-
 package ips.clubmanagement.model.service.incident.commands;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.IncidentGateway;
 import ips.clubmanagement.db.tdg.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.factory.Factories;
 
 import java.sql.Connection;
@@ -33,7 +33,7 @@ public class FindIncidentHistory {
         this.employeeId = employeeId;
     }
 
-    public List<Object[]> execute() {
+    public List<IncidentHistoryDto> execute() {
 
         checkParams();
 

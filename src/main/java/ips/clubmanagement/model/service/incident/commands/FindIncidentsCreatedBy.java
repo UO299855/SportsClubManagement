@@ -1,6 +1,7 @@
 package ips.clubmanagement.model.service.incident.commands;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
 
 import java.sql.Connection;
@@ -14,7 +15,7 @@ public class FindIncidentsCreatedBy {
         this.employeeId = employeeId;
     }
 
-    public List<Object[]> execute() {
+    public List<IncidentDto> execute() {
 
         try (Connection conn =
                      new AppDatabase().getConnection()) {
