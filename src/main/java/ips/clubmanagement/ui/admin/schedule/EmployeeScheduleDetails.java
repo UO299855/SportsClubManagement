@@ -45,7 +45,6 @@ public class EmployeeScheduleDetails  extends JPanel {
     }
 
     void onDateChange(LocalDate date) {
-        if(this.employeeSchedules == null) return;
         Optional<TimeInterval> optInterval = this.scheduleService.shiftForDate(employeeSchedules, date);
         if(optInterval.isEmpty()) {
             getLabelInterval().setText(date == null ? "" : "No trabaja el día " + date.format(DateUtil.SPAIN_DATE));
