@@ -10,6 +10,7 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
+import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
@@ -59,7 +60,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             new EnumMap<>(DayOfWeek.class);
 
     private final JButton acceptButton = new JButton("Aceptar");
-
+    private Dimension lastWindowSize;
 
 
     public AddEmployeePanel(AdminPanel adminPanel) {
@@ -78,7 +79,15 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     @Override
     public void onShow(Employee employee) {
         Window window = SwingUtilities.getWindowAncestor(this);
+        this.lastWindowSize = window.getSize();
         window.setMinimumSize(new Dimension(850, 650));
+    }
+
+    @Override
+    public void onLeave() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        window.setMinimumSize(ClubManagementWindow.DEFAULT_MIN_SIZE);
+        window.setSize(this.lastWindowSize);
     }
 
     @Override
@@ -310,6 +319,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                     JOptionPane.INFORMATION_MESSAGE
             );
             clearForm();
+            onLeave();
             adminPanel.backToParent();
 
         } catch (java.text.ParseException exception) {

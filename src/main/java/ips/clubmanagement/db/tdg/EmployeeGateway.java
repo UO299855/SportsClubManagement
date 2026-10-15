@@ -30,4 +30,5 @@ public interface EmployeeGateway {
     int insert(EmployeeDto employee, Connection conn) throws PersistenceException;
     boolean update(EmployeeDto employee, Connection conn)throws PersistenceException;
     boolean delete(int id, Connection conn)throws PersistenceException;
+    List<EmployeeDto> findWithoutTeam(Connection conn) throws PersistenceException;
 }
