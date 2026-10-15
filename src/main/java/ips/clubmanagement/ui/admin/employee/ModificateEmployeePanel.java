@@ -1,0 +1,220 @@
+package ips.clubmanagement.ui.admin.employee;
+
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
+import ips.clubmanagement.model.entity.Schedule;
+import ips.clubmanagement.model.entity.ShiftType;
+import ips.clubmanagement.ui.util.ComboUtil;
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.format.TextStyle;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class ModificateEmployeePanel extends AbstractReturnScreen {
+
+    private JPanel centerPanel;
+    private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
+    private final JTextField nameField = new JTextField(25);
+    private final JComboBox<Role> roleComboBox = new JComboBox<>(Role.values());
+    private final JSpinner vacationDaysSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 365, 1));
+    private final JSpinner personalLeaveDaysSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 365, 1));
+    private final JComboBox<Schedule> scheduleComboBox = new JComboBox<>();
+    private final JComboBox<ShiftType> shiftTypeComboBox = new JComboBox<>(ShiftType.values());
+    private final JSpinner startDateSpinner = new JSpinner(new SpinnerDateModel());
+    private final JSpinner endDateSpinner = new JSpinner(new SpinnerDateModel());
+    private final Map<DayOfWeek, JCheckBox> workingDays = new EnumMap<>(DayOfWeek.class);
+    private final Map<DayOfWeek, JComboBox<LocalTime>> startTimes = new EnumMap<>(DayOfWeek.class);
+    private final Map<DayOfWeek, JLabel> endTimes = new EnumMap<>(DayOfWeek.class);
+
+    public ModificateEmployeePanel(ParentScreen parent) {
+        super(parent);
+        initializePanel(parent);
+    }
+
+    private void initializePanel(ParentScreen parent) {
+        JPanel panel = getCenterPanel();
+        panel.setLayout(new BorderLayout(10, 10));
+        panel.setBorder(new EmptyBorder(20, 20, 20, 20));
+
+        JPanel selector = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        selector.add(new JLabel("Empleado:"));
+        employeeComboBox.setPreferredSize(new Dimension(320, 28));
+        ComboUtil.setComboBoxDisplay(employeeComboBox,
+                employee -> employee.getName() + " (" + employee.getId() + ")");
+        selector.add(employeeComboBox);
+        panel.add(selector, BorderLayout.NORTH);
+
+        JTabbedPane tabs = new JTabbedPane();
+        JPanel personalData = new JPanel(new GridBagLayout());
+        addRow(personalData, 0, "Nombre:", nameField);
+        addRow(personalData, 1, "Rol:", roleComboBox);
+        addRow(personalData, 2, "Días de vacaciones:", vacationDaysSpinner);
+        addRow(personalData, 3, "Días de asuntos propios:", personalLeaveDaysSpinner);
+        tabs.addTab("Datos personales", personalData);
+        tabs.addTab("Jornadas laborales", new JScrollPane(createSchedulePanel()));
+        panel.add(tabs, BorderLayout.CENTER);
+
+        JButton saveButton = new JButton("Guardar cambios");
+        saveButton.setEnabled(false);
+        saveButton.setToolTipText("El guardado está pendiente de implementar");
+        JButton cancelButton = new JButton("Cancelar");
+        cancelButton.addActionListener(event -> parent.backToParent());
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttons.add(cancelButton);
+        buttons.add(saveButton);
+        panel.add(buttons, BorderLayout.SOUTH);
+
+        employeeComboBox.addActionListener(event -> showSelectedEmployee());
+        scheduleComboBox.addActionListener(event -> showSelectedSchedule());
+        shiftTypeComboBox.addActionListener(event -> updateTimes());
+        updateTimes();
+    }
+
+    private JPanel createSchedulePanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        ComboUtil.setComboBoxDisplay(scheduleComboBox, schedule ->
+                schedule.getStartDate() + " — " + schedule.getEndDate());
+        ComboUtil.setComboBoxDisplay(shiftTypeComboBox, shift -> shift == ShiftType.FULL_TIME
+                ? "Jornada completa (8 h/día - 40 h/semana)"
+                : "Jornada parcial (4 h/día - 20 h/semana)");
+        startDateSpinner.setEditor(new JSpinner.DateEditor(startDateSpinner, "dd/MM/yyyy"));
+        endDateSpinner.setEditor(new JSpinner.DateEditor(endDateSpinner, "dd/MM/yyyy"));
+        addRow(panel, 0, "Jornada a modificar:", scheduleComboBox);
+        addRow(panel, 1, "Tipo de jornada:", shiftTypeComboBox);
+        addRow(panel, 2, "Inicio de vigencia:", startDateSpinner);
+        addRow(panel, 3, "Fin de vigencia:", endDateSpinner);
+
+        JPanel week = new JPanel(new GridLayout(0, 3, 8, 6));
+        week.setBorder(BorderFactory.createTitledBorder("Horario semanal"));
+        week.add(new JLabel("Día"));
+        week.add(new JLabel("Hora de entrada"));
+        week.add(new JLabel("Hora de salida"));
+        for (DayOfWeek day : DayOfWeek.values()) {
+            if (day == DayOfWeek.SUNDAY) continue;
+            JCheckBox check = new JCheckBox(day.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es")));
+            JComboBox<LocalTime> start = new JComboBox<>();
+            JLabel end = new JLabel("Descanso");
+            workingDays.put(day, check);
+            startTimes.put(day, start);
+            endTimes.put(day, end);
+            check.addActionListener(event -> updateEndTime(day));
+            start.addActionListener(event -> updateEndTime(day));
+            week.add(check);
+            week.add(start);
+            week.add(end);
+        }
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = 4;
+        constraints.gridwidth = 2;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.weightx = 1;
+        constraints.insets = new Insets(10, 10, 10, 10);
+        panel.add(week, constraints);
+        return panel;
+    }
+
+    private void addRow(JPanel panel, int row, String label, JComponent field) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = row;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.insets = new Insets(5, 10, 5, 10);
+        panel.add(new JLabel(label), constraints);
+        constraints.gridx = 1;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        panel.add(field, constraints);
+    }
+
+    /** Supplies display data; this panel does not call employee services. */
+    public void setEmployees(List<Employee> employees) {
+        ComboUtil.resetComboValues(employeeComboBox, employees);
+        employeeComboBox.setSelectedIndex(-1);
+        showSelectedEmployee();
+    }
+
+    /** Supplies the schedules belonging to the selected employee. */
+    public void setSchedules(List<Schedule> schedules) {
+        ComboUtil.resetComboValues(scheduleComboBox, schedules);
+        scheduleComboBox.setSelectedIndex(-1);
+        showSelectedSchedule();
+    }
+
+    private void showSelectedEmployee() {
+        Employee employee = (Employee) employeeComboBox.getSelectedItem();
+        nameField.setText(employee == null ? "" : employee.getName());
+        roleComboBox.setSelectedItem(employee == null ? null : employee.getRole());
+        vacationDaysSpinner.setValue(employee == null ? 0 : employee.getVacationDays());
+        personalLeaveDaysSpinner.setValue(employee == null ? 0 : employee.getPersonalLeaveDays());
+        setSchedules(List.of());
+    }
+
+    private void showSelectedSchedule() {
+        Schedule schedule = (Schedule) scheduleComboBox.getSelectedItem();
+        shiftTypeComboBox.setSelectedItem(schedule == null ? ShiftType.FULL_TIME : schedule.getShiftType());
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        startDateSpinner.setValue(schedule == null ? new java.util.Date()
+                : java.util.Date.from(schedule.getStartDate().atStartOfDay(zone).toInstant()));
+        endDateSpinner.setValue(schedule == null ? new java.util.Date()
+                : java.util.Date.from(schedule.getEndDate().atStartOfDay(zone).toInstant()));
+        for (DayOfWeek day : workingDays.keySet()) {
+            LocalTime start = schedule == null ? null : schedule.getStartTime(day);
+            workingDays.get(day).setSelected(start != null);
+            if (start != null) startTimes.get(day).setSelectedItem(start);
+            updateEndTime(day);
+        }
+    }
+
+    private void updateTimes() {
+        ShiftType shift = (ShiftType) shiftTypeComboBox.getSelectedItem();
+        if (shift == null) return;
+        LocalTime latestStart = Schedule.CLOSING_TIME.minusHours(shift.durationHours);
+        for (DayOfWeek day : startTimes.keySet()) {
+            JComboBox<LocalTime> combo = startTimes.get(day);
+            LocalTime previous = (LocalTime) combo.getSelectedItem();
+            combo.removeAllItems();
+            for (LocalTime time : Schedule.getOpeningTimes()) {
+                if (!time.isAfter(latestStart)) combo.addItem(time);
+            }
+            if (previous != null && !previous.isAfter(latestStart)) combo.setSelectedItem(previous);
+            updateEndTime(day);
+        }
+    }
+
+    private void updateEndTime(DayOfWeek day) {
+        JComboBox<LocalTime> combo = startTimes.get(day);
+        boolean working = workingDays.get(day).isSelected();
+        combo.setEnabled(working);
+        LocalTime start = (LocalTime) combo.getSelectedItem();
+        ShiftType shift = (ShiftType) shiftTypeComboBox.getSelectedItem();
+        endTimes.get(day).setText(working && start != null && shift != null
+                ? start.plusHours(shift.durationHours).toString() : "Descanso");
+    }
+
+    @Override
+    public void onShow(Employee employee) {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (window != null) window.setMinimumSize(new Dimension(850, 650));
+    }
+
+    @Override
+    protected JPanel getCenterPanel() {
+        if (centerPanel == null) {
+            centerPanel = new JPanel();
+        }
+        return centerPanel;
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return "Gestionar empleado";
+    }
+}
