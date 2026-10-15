@@ -1,6 +1,12 @@
 package ips.clubmanagement.model.entity;
 
 public enum Role {
-    ADMIN,
-    EMPLOYEE
+    ADMIN("Administrador"),
+    EMPLOYEE("Empleado");
+
+    public final String name;
+
+    Role(String name) {
+        this.name = name;
+    }
 }
