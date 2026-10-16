@@ -11,8 +11,8 @@ import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.ui.ClubManagementWindow;
-import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.ParentScreen;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -30,7 +30,6 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private static final String SCREEN_TITLE = "Añadir empleado";
     private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
-    private final AdminPanel adminPanel;
     private JPanel centerPanel;
 
     private final JTextField nameField = new JTextField(20);
@@ -63,17 +62,17 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private Dimension lastWindowSize;
 
 
-    public AddEmployeePanel(AdminPanel adminPanel) {
-        super(adminPanel);
 
-        this.adminPanel = adminPanel;
+    public AddEmployeePanel(ParentScreen parent) {
+        super(parent);
+
         ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
         ((JSpinner.NumberEditor) personalLeaveDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
         configureShiftTypeComboBox();
         configureScheduleFields();
-        initializePanel();
+        initializePanel(parent);
     }
 
     @Override
@@ -103,7 +102,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         return SCREEN_TITLE;
     }
 
-    private void initializePanel() {
+    private void initializePanel(ParentScreen parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -111,7 +110,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         panel.add(createFormPanel(), BorderLayout.CENTER);
         panel.add(createButtonPanel(), BorderLayout.SOUTH);
 
-        acceptButton.addActionListener(event -> addEmployee());
+        acceptButton.addActionListener(event -> addEmployee(parent));
         shiftTypeComboBox.addActionListener(event -> updateAvailableStartTimes());
     }
 
@@ -298,7 +297,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         }
     }
 
-    private void addEmployee() {
+    private void addEmployee(ParentScreen parent) {
         try {
             startDateSpinner.commitEdit();
             endDateSpinner.commitEdit();
@@ -320,7 +319,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             );
             clearForm();
             onLeave();
-            adminPanel.backToParent();
+            parent.backToParent();
 
         } catch (java.text.ParseException exception) {
             showError("Debes introducir fechas válidas con formato dd/MM/yyyy.");

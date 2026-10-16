@@ -1,6 +1,5 @@
 package ips.clubmanagement.ui.admin.employee;
 
-import ips.clubmanagement.ui.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
@@ -21,7 +20,7 @@ public class ManageEmployeesPanel extends AbstractIntermediateScreen {
     protected List<ChildScreen> getMenuScreens() {
         if (this.menuScreens != null) return this.menuScreens;
         menuScreens = new ArrayList<>();
-        menuScreens.add(new AddEmployeePanel(this));
+
         menuScreens.add(new ModificateEmployeePanel(this));
         menuScreens.add(new DeleteEmployeePanel(this));
         return menuScreens;
