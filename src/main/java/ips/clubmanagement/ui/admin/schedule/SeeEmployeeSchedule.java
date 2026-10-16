@@ -53,7 +53,6 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     private Map<Team, List<Facility>> facilitiesByTeam;
     private Map<Team, List<Employee>> employeesByTeam;
 
-    // TODO refactor into controller
     private final FacilityService facilityService = Factories.service.createFacilityService();
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();

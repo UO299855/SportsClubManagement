@@ -27,7 +27,12 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public List<Employee> employeesWithoutTeam() {
-        return new FindWithoutTeam().findWithoutTeam();
+        return employeesWithoutTeam(true);
+    }
+
+    @Override
+    public List<Employee> employeesWithoutTeam(boolean leaveAdminsOut) {
+        return new FindWithoutTeam(leaveAdminsOut).findWithoutTeam();
     }
 
     @Override
