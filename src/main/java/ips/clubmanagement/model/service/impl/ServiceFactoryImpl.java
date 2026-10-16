@@ -9,6 +9,7 @@ import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
+import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.swimmingpool.impl.PoolMonitorServiceImpl;
 

@@ -33,4 +33,9 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
     public String getIncidentMessage(WaterMeasurement measurement) {
         return new GetIncidentMessage(measurement).execute();
     }
+
+    @Override
+    public boolean makesSense(WaterMeasurement measurement) {
+        return new MakesSense(measurement).execute();
+    }
 }
