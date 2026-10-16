@@ -14,4 +14,5 @@ public interface GatewayFactory {
     IncidentCommentGateway createIncidentCommentGateway();
     IncidentHistoryGateway createIncidentHistoryGateway();
     WaterMeasurementGateway createWaterMeasurementGateway();
+    LeaveRequestGateway createLeaveRequestGateway();
 }
