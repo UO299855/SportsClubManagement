@@ -1,5 +1,7 @@
 package ips.clubmanagement.ui.admin.employee;
 
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.model.entity.Employee;
@@ -17,6 +19,8 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
     private final JTextField nameField = new JTextField(25);
     private final JTextField roleField = new JTextField(25);
     private final JTextField statusField = new JTextField(25);
+    private final JButton deleteButton = new JButton("Eliminar empleado");
+    private final EmployeeService employeeService = Factories.service.createEmployeeService();
 
     public DeleteEmployeePanel(ParentScreen parent) {
         super(parent);
@@ -45,9 +49,8 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
         content.add(details, BorderLayout.NORTH);
         panel.add(content, BorderLayout.CENTER);
 
-        JButton deleteButton = new JButton("Eliminar empleado");
         deleteButton.setEnabled(false);
-        deleteButton.setToolTipText("La operación de desactivación está pendiente de implementar");
+        deleteButton.addActionListener(event -> deleteEmployee(parent));
         JButton cancelButton = new JButton("Cancelar");
         cancelButton.addActionListener(event -> parent.backToParent());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -61,7 +64,45 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
     @Override
     public void onShow(Employee employee) {
         Window window = SwingUtilities.getWindowAncestor(this);
-        window.setMinimumSize(new Dimension(1000, 430));
+        if (window != null) window.setMinimumSize(new Dimension(1000, 430));
+        setEmployees(List.of());
+        try {
+            setEmployees(employeeService.findAllEmployees().stream().filter(Employee::isActive).toList());
+        } catch (RuntimeException exception) {
+            showError(exception.getMessage());
+        }
+    }
+
+    private void deleteEmployee(ParentScreen parent) {
+        Employee employee = (Employee) employeeComboBox.getSelectedItem();
+        if (employee == null) return;
+        int answer = confirmDeletion(employee);
+        if (answer != JOptionPane.YES_OPTION) return;
+
+        try {
+            employeeService.deleteEmployee(employee);
+        } catch (RuntimeException exception) {
+            showError(exception.getMessage());
+            return;
+        }
+        showSuccess();
+        setEmployees(List.of());
+        parent.backToParent();
+    }
+
+    protected int confirmDeletion(Employee employee) {
+        return JOptionPane.showConfirmDialog(this,
+                "¿Quieres desactivar a " + employee.getName() + "?",
+                "Eliminar empleado", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+    }
+
+    protected void showSuccess() {
+        JOptionPane.showMessageDialog(this, "El empleado se ha desactivado correctamente.",
+                "Empleado desactivado", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    protected void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     private void addDetail(JPanel panel, String label, JTextField field) {
@@ -82,6 +123,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
         nameField.setText(employee == null ? "" : employee.getName());
         roleField.setText(employee == null ? "" : String.valueOf(employee.getRole()));
         statusField.setText(employee == null ? "" : employee.isActive() ? "Activo" : "Inactivo");
+        deleteButton.setEnabled(employee != null && employee.isActive());
     }
 
     @Override

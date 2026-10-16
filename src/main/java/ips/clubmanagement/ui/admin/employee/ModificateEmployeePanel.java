@@ -1,5 +1,9 @@
 package ips.clubmanagement.ui.admin.employee;
 
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.service.ScheduleService;
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.model.entity.Employee;
@@ -13,8 +17,10 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.TextStyle;
 import java.util.EnumMap;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,6 +40,11 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
     private final Map<DayOfWeek, JCheckBox> workingDays = new EnumMap<>(DayOfWeek.class);
     private final Map<DayOfWeek, JComboBox<LocalTime>> startTimes = new EnumMap<>(DayOfWeek.class);
     private final Map<DayOfWeek, JLabel> endTimes = new EnumMap<>(DayOfWeek.class);
+    private final JTabbedPane tabs = new JTabbedPane();
+    private final JButton saveButton = new JButton("Guardar cambios");
+    private final EmployeeService employeeService = Factories.service.createEmployeeService();
+    private final ScheduleService scheduleService = Factories.service.createScheduleService();
+    private Map<Employee, List<Schedule>> schedulesByEmployee = Map.of();
 
     public ModificateEmployeePanel(ParentScreen parent) {
         super(parent);
@@ -53,7 +64,6 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         selector.add(employeeComboBox);
         panel.add(selector, BorderLayout.NORTH);
 
-        JTabbedPane tabs = new JTabbedPane();
         JPanel personalData = new JPanel(new GridBagLayout());
         addRow(personalData, 0, "Nombre:", nameField);
         addRow(personalData, 1, "Rol:", roleComboBox);
@@ -63,9 +73,9 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         tabs.addTab("Jornadas laborales", new JScrollPane(createSchedulePanel()));
         panel.add(tabs, BorderLayout.CENTER);
 
-        JButton saveButton = new JButton("Guardar cambios");
         saveButton.setEnabled(false);
-        saveButton.setToolTipText("El guardado está pendiente de implementar");
+        saveButton.addActionListener(event -> saveChanges(parent));
+        tabs.addChangeListener(event -> updateSaveButton());
         JButton cancelButton = new JButton("Cancelar");
         cancelButton.addActionListener(event -> parent.backToParent());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -134,7 +144,7 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         panel.add(field, constraints);
     }
 
-    /** Supplies display data; this panel does not call employee services. */
+    /** Actualiza el selector con los empleados recuperados del servicio. */
     public void setEmployees(List<Employee> employees) {
         ComboUtil.resetComboValues(employeeComboBox, employees);
         employeeComboBox.setSelectedIndex(-1);
@@ -154,7 +164,8 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         roleComboBox.setSelectedItem(employee == null ? null : employee.getRole());
         vacationDaysSpinner.setValue(employee == null ? 0 : employee.getVacationDays());
         personalLeaveDaysSpinner.setValue(employee == null ? 0 : employee.getPersonalLeaveDays());
-        setSchedules(List.of());
+        setSchedules(employee == null ? List.of() : schedulesByEmployee.getOrDefault(employee, List.of()));
+        updateSaveButton();
     }
 
     private void showSelectedSchedule() {
@@ -171,6 +182,81 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
             if (start != null) startTimes.get(day).setSelectedItem(start);
             updateEndTime(day);
         }
+        updateSaveButton();
+    }
+
+    private void updateSaveButton() {
+        saveButton.setText(tabs.getSelectedIndex() == 0 ? "Guardar datos personales" : "Guardar jornada");
+        saveButton.setEnabled(employeeComboBox.getSelectedItem() != null
+                && (tabs.getSelectedIndex() == 0 || scheduleComboBox.getSelectedItem() != null));
+    }
+
+    private void saveChanges(ParentScreen parent) {
+        if (employeeComboBox.getSelectedItem() == null) return;
+        try {
+            vacationDaysSpinner.commitEdit();
+            personalLeaveDaysSpinner.commitEdit();
+            Employee employee = buildEmployee();
+            Schedule schedule = null;
+            if (tabs.getSelectedIndex() == 1) {
+                if (scheduleComboBox.getSelectedItem() == null) {
+                    throw new BusinessException("Debes seleccionar una jornada para modificar.");
+                }
+                startDateSpinner.commitEdit();
+                endDateSpinner.commitEdit();
+                schedule = buildSchedule(employee);
+            }
+            employeeService.modificateEmployee(employee, schedule);
+        } catch (java.text.ParseException exception) {
+            showError("Debes introducir números y fechas válidos (dd/MM/yyyy).");
+            return;
+        } catch (RuntimeException exception) {
+            showError(exception.getMessage());
+            return;
+        }
+        showSuccess();
+        setEmployees(List.of());
+        parent.backToParent();
+    }
+
+    private Employee buildEmployee() {
+        Employee selected = (Employee) employeeComboBox.getSelectedItem();
+        Employee employee = new Employee();
+        employee.setId(selected.getId());
+        employee.setName(nameField.getText().trim());
+        employee.setRole((Role) roleComboBox.getSelectedItem());
+        employee.setVacationDays((Integer) vacationDaysSpinner.getValue());
+        employee.setPersonalLeaveDays((Integer) personalLeaveDaysSpinner.getValue());
+        employee.setActive(selected.isActive());
+        employee.setTeam(selected.getTeam());
+        return employee;
+    }
+
+    private Schedule buildSchedule(Employee employee) {
+        Schedule selected = (Schedule) scheduleComboBox.getSelectedItem();
+        Schedule schedule = new Schedule();
+        schedule.setId(selected.getId());
+        schedule.setEmployee(employee);
+        schedule.setShiftType((ShiftType) shiftTypeComboBox.getSelectedItem());
+        schedule.setStartDate(((Date) startDateSpinner.getValue()).toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate());
+        schedule.setEndDate(((Date) endDateSpinner.getValue()).toInstant()
+                .atZone(ZoneId.systemDefault()).toLocalDate());
+        for (DayOfWeek day : workingDays.keySet()) {
+            if (workingDays.get(day).isSelected()) {
+                schedule.setStartTime(day, (LocalTime) startTimes.get(day).getSelectedItem());
+            }
+        }
+        return schedule;
+    }
+
+    protected void showSuccess() {
+        JOptionPane.showMessageDialog(this, "Los cambios se han guardado correctamente.",
+                "Empleado actualizado", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    protected void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     private void updateTimes() {
@@ -203,6 +289,15 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
     public void onShow(Employee employee) {
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window != null) window.setMinimumSize(new Dimension(850, 650));
+        schedulesByEmployee = Map.of();
+        setEmployees(List.of());
+        tabs.setSelectedIndex(0);
+        try {
+            schedulesByEmployee = scheduleService.schedulesByEmployee();
+            setEmployees(employeeService.findAllEmployees());
+        } catch (RuntimeException exception) {
+            showError(exception.getMessage());
+        }
     }
 
     @Override

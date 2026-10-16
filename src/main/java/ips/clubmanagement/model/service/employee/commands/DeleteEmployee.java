@@ -31,7 +31,6 @@ public class DeleteEmployee {
 
         try (Connection conn = new AppDatabase().getConnection()) {
             Optional<EmployeeDto> result = employeeGateway.findById(employee.getId(), conn);
-
             if (result.isEmpty()) {
                 throw new BusinessException("El empleado no existe.");
             }
