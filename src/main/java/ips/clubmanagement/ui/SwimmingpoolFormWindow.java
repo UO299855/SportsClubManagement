@@ -7,6 +7,7 @@ import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.DecimalDocumentFilter;
 import ips.clubmanagement.ui.util.FieldValidation;
 
@@ -21,81 +22,48 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     private static final String SCREEN_TITLE =
             "Formulario de medición de piscina";
 
-    private static final String LABEL_FACILITY =
-            "Piscina:";
+    private static final String LABEL_FACILITY = "Piscina:";
+    private static final String LABEL_PH = "pH:";
+    private static final String LABEL_FREE_CHLORINE = "Cloro libre (ppm):";
+    private static final String LABEL_ALKALINITY = "Alcalinidad (ppm):";
+    private static final String LABEL_CYANURIC_ACID = "Ácido cianúrico (ppm):";
+    private static final String LABEL_CALCIUM_HARDNESS = "Dureza cálcica (ppm):";
 
-    private static final String LABEL_PH =
-            "pH:";
-
-    private static final String LABEL_FREE_CHLORINE =
-            "Cloro libre (ppm):";
-
-    private static final String LABEL_ALKALINITY =
-            "Alcalinidad (ppm):";
-
-    private static final String LABEL_CYANURIC_ACID =
-            "Ácido cianúrico (ppm):";
-
-    private static final String LABEL_CALCIUM_HARDNESS =
-            "Dureza cálcica (ppm):";
-
-    private static final String BUTTON_CONFIRM =
-            "Confirmar";
+    private static final String BUTTON_CONFIRM = "Confirmar";
 
     private static final String MESSAGE_MISSING_DATA =
             "Por favor, complete todos los campos antes de continuar.";
-
-    private static final String TITLE_MISSING_DATA =
-            "Datos incompletos";
+    private static final String TITLE_MISSING_DATA = "Datos incompletos";
 
     private static final String MESSAGE_INVALID_DATA =
             "Todos los campos deben contener números válidos.";
-
-    private static final String TITLE_INVALID_DATA =
-            "Datos no válidos";
+    private static final String TITLE_INVALID_DATA = "Datos no válidos";
 
     private static final String CONFIRMATION_MESSAGE =
             "Compruebe los valores introducidos:\n\n";
-
-    private static final String CONFIRMATION_PH =
-            "pH: ";
-
+    private static final String CONFIRMATION_PH = "pH: ";
     private static final String CONFIRMATION_SWIMMINGPOOL =
             "Piscina (id, nombre): (%s, %s)\n";
-
-    private static final String CONFIRMATION_FREE_CHLORINE =
-            "Cloro libre: ";
-
-    private static final String CONFIRMATION_ALKALINITY =
-            "Alcalinidad: ";
-
-    private static final String CONFIRMATION_CYANURIC_ACID =
-            "Ácido cianúrico: ";
-
-    private static final String CONFIRMATION_CALCIUM_HARDNESS =
-            "Dureza cálcica: ";
-
-    private static final String CONFIRMATION_UNIT =
-            " ppm\n";
-
+    private static final String CONFIRMATION_FREE_CHLORINE = "Cloro libre: ";
+    private static final String CONFIRMATION_ALKALINITY = "Alcalinidad: ";
+    private static final String CONFIRMATION_CYANURIC_ACID = "Ácido cianúrico: ";
+    private static final String CONFIRMATION_CALCIUM_HARDNESS = "Dureza cálcica: ";
+    private static final String CONFIRMATION_UNIT = " ppm\n";
     private static final String CONFIRMATION_QUESTION =
             "\n¿Desea confirmar estos valores?";
-
-    private static final String CONFIRMATION_TITLE =
-            "Confirmar datos";
+    private static final String CONFIRMATION_TITLE = "Confirmar datos";
 
     private static final String INCIDENCE_MESSAGE =
             "Los valores de la piscina están fuera de los límites establecidos.\n"
                     + "Se ha abierto una incidencia de piscina.";
-
     private static final String NO_INCIDENCE_MESSAGE =
             "Los valores de la piscina son correctos.";
+    private static final String INCIDENCE_TITLE = "Incidencia abierta";
+    private static final String NO_INCIDENCE_TITLE = "Valores correctos";
 
-    private static final String INCIDENCE_TITLE =
-            "Incidencia abierta";
-
-    private static final String NO_INCIDENCE_TITLE =
-            "Valores correctos";
+    private static final String NO_SENSE_MESSAGE =
+            "Los valores introducidos no tienen sentido. Por favor, revise los datos.";
+    private static final String NO_SENSE_TITLE = "Datos sin sentido";
 
     private JFormattedTextField txtPh;
     private JFormattedTextField txtFreeChlorine;
@@ -105,10 +73,10 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     private JComboBox<Facility> cmbFacility;
 
-    private static final PoolMonitorService service = Factories.service.createPoolMonitor();
+    private static final PoolMonitorService service =
+            Factories.service.createPoolMonitor();
 
     private transient Employee employee;
-
     private JPanel panel;
 
     public SwimmingpoolFormWindow(ParentScreen parent) {
@@ -117,13 +85,8 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     }
 
     private void loadPools() {
-        cmbFacility.removeAllItems();
-        List<Facility> facilities =
-                service.findAllSwimmingPools();
-
-        for (Facility facility : facilities) {
-            cmbFacility.addItem(facility);
-        }
+        List<Facility> facilities = service.findAllSwimmingPools();
+        ComboUtil.resetComboValues(cmbFacility, facilities);
     }
 
     private JFormattedTextField createDecimalField() {
@@ -136,16 +99,13 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     }
 
     private void confirmValues() {
-
-        Facility facility =
-                (Facility) cmbFacility.getSelectedItem();
+        Facility facility = ComboUtil.getSelected(cmbFacility);
 
         String ph = getFieldText(txtPh);
         String freeChlorine = getFieldText(txtFreeChlorine);
         String alkalinity = getFieldText(txtAlkalinity);
         String cyanuricAcid = getFieldText(txtCyanuricAcid);
-        String calciumHardness =
-                getFieldText(txtCalciumHardness);
+        String calciumHardness = getFieldText(txtCalciumHardness);
 
         if (facility == null
                 || ph.isEmpty()
@@ -160,7 +120,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
                     TITLE_MISSING_DATA,
                     JOptionPane.WARNING_MESSAGE
             );
-
             return;
         }
 
@@ -176,26 +135,25 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
                     TITLE_INVALID_DATA,
                     JOptionPane.WARNING_MESSAGE
             );
-
             return;
         }
 
         String confirmationMessage =
                 CONFIRMATION_MESSAGE
-                        + String.format(CONFIRMATION_SWIMMINGPOOL, facility.getId(), facility.getName())
+                        + String.format(
+                        CONFIRMATION_SWIMMINGPOOL,
+                        facility.getId(),
+                        facility.getName()
+                )
                         + CONFIRMATION_PH + ph + "\n"
                         + CONFIRMATION_FREE_CHLORINE
-                        + freeChlorine
-                        + CONFIRMATION_UNIT
+                        + freeChlorine + CONFIRMATION_UNIT
                         + CONFIRMATION_ALKALINITY
-                        + alkalinity
-                        + CONFIRMATION_UNIT
+                        + alkalinity + CONFIRMATION_UNIT
                         + CONFIRMATION_CYANURIC_ACID
-                        + cyanuricAcid
-                        + CONFIRMATION_UNIT
+                        + cyanuricAcid + CONFIRMATION_UNIT
                         + CONFIRMATION_CALCIUM_HARDNESS
-                        + calciumHardness
-                        + CONFIRMATION_UNIT
+                        + calciumHardness + CONFIRMATION_UNIT
                         + CONFIRMATION_QUESTION;
 
         int option = JOptionPane.showConfirmDialog(
@@ -210,8 +168,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
             return;
         }
 
-        WaterMeasurement measurement =
-                new WaterMeasurement();
+        WaterMeasurement measurement = new WaterMeasurement();
 
         measurement.setEmployee(employee);
         measurement.setFacility(facility);
@@ -221,12 +178,22 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
         measurement.setCyanuricAcid(new BigDecimal(cyanuricAcid));
         measurement.setCalciumHardness(new BigDecimal(calciumHardness));
 
-        boolean valuesValid = service.checkPoolValues(measurement);
+        if (!service.makesSense(measurement)) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    NO_SENSE_MESSAGE,
+                    NO_SENSE_TITLE,
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
 
+        boolean valuesValid = service.checkPoolValues(measurement);
         service.addWaterMeasurement(measurement);
 
         if (!valuesValid) {
             service.openPoolIncidence(measurement);
+
             JOptionPane.showMessageDialog(
                     this,
                     INCIDENCE_MESSAGE,
@@ -243,29 +210,30 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
         }
     }
 
-    private String getFieldText(
-            JFormattedTextField field) {
-
+    private String getFieldText(JFormattedTextField field) {
         return field.getText().trim();
     }
 
     @Override
     protected JPanel getCenterPanel() {
-
-        if (this.panel == null) {
-            this.panel = createCenterPanel();
+        if (panel == null) {
+            panel = createCenterPanel();
         }
 
-        return this.panel;
+        return panel;
     }
 
     private JPanel createCenterPanel() {
-
         JPanel p = new JPanel(new GridLayout(7, 2, 10, 10));
         p.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         p.add(new JLabel(LABEL_FACILITY));
+
         cmbFacility = new JComboBox<>();
+        ComboUtil.setComboBoxDisplay(
+                cmbFacility,
+                facility -> facility.getName() + " (ID: " + facility.getId() + ")"
+        );
         p.add(cmbFacility);
 
         p.add(new JLabel(LABEL_PH));
@@ -290,9 +258,9 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
         p.add(new JLabel());
         JButton btnConfirm = new JButton(BUTTON_CONFIRM);
-
         btnConfirm.addActionListener(e -> confirmValues());
         p.add(btnConfirm);
+
         return p;
     }
 
@@ -304,8 +272,8 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     @Override
     public void onShow(Employee selectedEmployee) {
         resetComponents();
+        employee = selectedEmployee;
         loadPools();
-        this.employee = selectedEmployee;
     }
 
     private void resetComponents() {

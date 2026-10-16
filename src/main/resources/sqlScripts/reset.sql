@@ -109,7 +109,7 @@ CREATE TABLE water_measurement (
     employee_id INT NOT NULL,
     measured_at DATETIME NOT NULL,
 
-    ph DECIMAL(4,2),
+    ph DECIMAL(8,2),
     free_chlorine DECIMAL(4,2),
     alkalinity DECIMAL(6,2),
     cyanuric_acid DECIMAL(6,2),
