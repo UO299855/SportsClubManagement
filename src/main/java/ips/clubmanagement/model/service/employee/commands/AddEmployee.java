@@ -75,6 +75,7 @@ public class AddEmployee {
         if (employee.getId() != null) {
             throw new BusinessException("El empleado ya tiene un identificador; no se puede dar de alta de nuevo.");
         }
+
         EmployeeValidator.validateSchedule(schedule);
         if (schedule.getId() != null) {
             throw new BusinessException("La jornada debe ser nueva.");

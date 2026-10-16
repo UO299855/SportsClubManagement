@@ -10,6 +10,7 @@ import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.employee.commands.ModificateEmployee;
+import ips.clubmanagement.model.service.employee.commands.DeleteEmployee;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,7 +36,9 @@ public class TestModificateEmployee {
             "missingSchedule", "foreignSchedule", "overlap", "invalidPersonalData",
             "invalidSchedule", "rollback", "coverageGap", "openingGap", "saturdayGap",
             "inactiveCoverage", "otherTeamCoverage", "shortenedSchedule", "coverageDateGap",
-            "coverageDateBoundary", "withoutTeam", "middayGap", "touchingShifts", "panels"})
+            "coverageDateBoundary", "withoutTeam", "middayGap", "touchingShifts", "panels",
+            "deleteCovered", "deleteGap", "deleteInactiveCoverage", "deleteOtherTeamCoverage",
+            "deleteFutureGap", "deletePastOnly", "deleteCurrentGap", "deleteWithoutTeam", "deleteNoSchedule"})
     void updateEmployee(String scenario) throws Exception {
         prepareResources(directory);
         String classpath = Arrays.stream(System.getProperty("surefire.test.class.path",
@@ -79,12 +82,15 @@ public class TestModificateEmployee {
             return;
         }
         // Standalone runner also allows these integration checks without Maven.
-        if (args[0].equals("all")) {
+        if (args[0].equals("all") || args[0].equals("deleteChecks")) {
             for (String scenario : new String[]{"personalData", "schedule", "preserveStateAndTeam",
                     "missingEmployee", "missingSchedule", "foreignSchedule", "overlap",
                     "invalidPersonalData", "invalidSchedule", "rollback", "coverageGap", "openingGap",
                     "saturdayGap", "inactiveCoverage", "otherTeamCoverage", "shortenedSchedule",
-                    "coverageDateGap", "coverageDateBoundary", "withoutTeam", "middayGap", "touchingShifts"}) {
+                    "coverageDateGap", "coverageDateBoundary", "withoutTeam", "middayGap", "touchingShifts",
+                    "deleteCovered", "deleteGap", "deleteInactiveCoverage", "deleteOtherTeamCoverage",
+                    "deleteFutureGap", "deletePastOnly", "deleteCurrentGap", "deleteWithoutTeam", "deleteNoSchedule"}) {
+                if (args[0].equals("deleteChecks") && !scenario.startsWith("delete")) continue;
                 Path temporaryDirectory = Files.createTempDirectory(Path.of("target"), "update-employee-");
                 TestModificateEmployee test = new TestModificateEmployee();
                 test.directory = temporaryDirectory;
@@ -129,7 +135,7 @@ public class TestModificateEmployee {
                             .findById(1, conn).orElseThrow().mondayStart());
                 }
                 case "panels" -> {
-                    statement.execute("UPDATE employee SET team_id=NULL WHERE id=1");
+                    statement.execute("UPDATE employee SET team_id=NULL WHERE id IN(1,2)");
                     statement.execute("UPDATE employee SET is_active=FALSE WHERE id=5");
                     TestEmployeePanels.check(database);
                 }
@@ -285,6 +291,73 @@ public class TestModificateEmployee {
                                 + "VALUES(6,'2030-01-01','2030-01-31','HALF_TIME','13:00','13:00','13:00','13:00','13:00')");
                         new ModificateEmployee(employee, schedule).execute();
                     }
+                }
+                case "deleteCovered", "deleteGap", "deleteInactiveCoverage", "deleteOtherTeamCoverage",
+                        "deleteFutureGap", "deletePastOnly", "deleteCurrentGap", "deleteWithoutTeam", "deleteNoSchedule" -> {
+                    LocalDate start = LocalDate.now().plusWeeks(1).with(DayOfWeek.MONDAY);
+                    LocalDate end = start.plusWeeks(4).minusDays(1);
+                    statement.execute("UPDATE schedule SET start_date='" + start + "',end_date='" + end
+                            + "' WHERE id<>3");
+                    // La cobertura de apertura debe seguir el horario actual del club.
+                    try (var update = conn.prepareStatement("UPDATE schedule SET monday_start=?,tuesday_start=?,"
+                            + "wednesday_start=?,thursday_start=?,friday_start=? WHERE id IN(1,2)")) {
+                        for (int i = 1; i <= 5; i++) update.setObject(i, Schedule.OPENING_TIME);
+                        update.executeUpdate();
+                    }
+                    try (var update = conn.prepareStatement("UPDATE schedule SET tuesday_start=?,wednesday_start=?,"
+                            + "thursday_start=?,friday_start=?,saturday_start=? WHERE id=5")) {
+                        for (int i = 1; i <= 5; i++) update.setObject(i, Schedule.OPENING_TIME);
+                        update.executeUpdate();
+                    }
+                    boolean blocked = false;
+                    switch (args[0]) {
+                        case "deleteGap" -> {
+                            statement.execute("UPDATE schedule SET monday_start=NULL WHERE id=2");
+                            blocked = true;
+                        }
+                        case "deleteInactiveCoverage" -> {
+                            statement.execute("UPDATE employee SET is_active=FALSE WHERE id=2");
+                            blocked = true;
+                        }
+                        case "deleteOtherTeamCoverage" -> {
+                            statement.execute("INSERT INTO team(id,name) VALUES(2,'Otro equipo')");
+                            statement.execute("UPDATE employee SET team_id=2 WHERE id=2");
+                            blocked = true;
+                        }
+                        case "deleteFutureGap" -> {
+                            statement.execute("UPDATE schedule SET end_date='" + start.plusWeeks(1).minusDays(1)
+                                    + "' WHERE id=2");
+                            blocked = true;
+                        }
+                        case "deletePastOnly" -> {
+                            statement.execute("UPDATE schedule SET start_date='2020-01-01',end_date='2020-01-31' WHERE id=1");
+                        }
+                        case "deleteCurrentGap" -> {
+                            statement.execute("UPDATE schedule SET start_date='" + LocalDate.now().minusWeeks(1)
+                                    + "' WHERE id=1");
+                            blocked = true;
+                        }
+                        case "deleteWithoutTeam" -> statement.execute("UPDATE employee SET team_id=NULL WHERE id=1");
+                        case "deleteNoSchedule" -> statement.execute("DELETE FROM schedule WHERE employee_id=1");
+                    }
+                    var schedulesBefore = Factories.persistence.createScheduleGateway().findByEmployeeId(1, conn);
+                    // El equipo se obtiene de la base de datos, no del objeto recibido.
+                    employee.setTeam(null);
+                    if (blocked) {
+                        BusinessException error = assertThrows(BusinessException.class,
+                                () -> new DeleteEmployee(employee).execute());
+                        assertTrue(error.getMessage().contains("El equipo se quedaría sin personal"));
+                        if (args[0].equals("deleteFutureGap")) {
+                            assertTrue(error.getMessage().contains(start.plusWeeks(1).format(
+                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+                        }
+                    } else {
+                        new DeleteEmployee(employee).execute();
+                    }
+                    assertEquals(blocked, Factories.persistence.createEmployeeGateway()
+                            .findById(1, conn).orElseThrow().isActive());
+                    assertEquals(schedulesBefore,
+                            Factories.persistence.createScheduleGateway().findByEmployeeId(1, conn));
                 }
                 default -> throw new IllegalArgumentException(args[0]);
             }
