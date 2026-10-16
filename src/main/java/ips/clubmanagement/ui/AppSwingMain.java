@@ -2,6 +2,8 @@ package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
 import com.formdev.flatlaf.FlatLightLaf;
+import ips.clubmanagement.ui.util.DialogUtil;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -64,6 +66,7 @@ public class AppSwingMain {
         JButton button = new JButton("Lanzar la aplicación");
         button.addActionListener((event) -> {
             ClubManagementWindow window = new ClubManagementWindow();
+            DialogUtil.setDefaultParent(window);
             window.setVisible(true);
         });
         return button;

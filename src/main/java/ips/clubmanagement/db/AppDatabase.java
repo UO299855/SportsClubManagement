@@ -58,7 +58,9 @@ public class AppDatabase extends AppDbUtil {
 
 	@Override
 	public Connection getConnection() throws SQLException {
-		return dataSource.getConnection();
+		Connection conn = dataSource.getConnection();
+		conn.setAutoCommit(false);
+		return conn;
 	}
 
 	/** 

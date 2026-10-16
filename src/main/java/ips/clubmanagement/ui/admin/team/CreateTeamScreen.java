@@ -9,6 +9,7 @@ import ips.clubmanagement.model.service.TeamService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
@@ -62,6 +63,12 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(getPanelNorth(), BorderLayout.NORTH);
         panel.add(getMembersPanel(), BorderLayout.CENTER);
+        JPanel south = new JPanel(new GridBagLayout());
+        panel.add(south, BorderLayout.SOUTH);
+        south.add(new JLabel(), GbcUtil.hSplit(.9,0,0));
+        JButton button = new JButton("Crear equipo");
+        button.addActionListener(e -> this.onCreate());
+        south.add(button, GbcUtil.hSplit(.2,0,1));
         return panel;
     }
 
@@ -85,7 +92,12 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     }
 
     private void onCreate() {
-
+        List<Employee> employees = getEmployeesSelect().getSelectedChoices();
+        List<Facility> facilities = getFacilitiesSelect().getSelectedChoices();
+        teamService.createTeam(getTeamNameField().getText().trim(),
+                employees.stream().map(e -> e.getId()).toList(),
+                facilities.stream().map(f -> f.getId()).toList()
+        );
     }
 
     @Override

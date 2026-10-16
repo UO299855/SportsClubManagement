@@ -133,6 +133,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
         DatePickerSettings settings = new DatePickerSettings();
         settings.setFormatForDatesCommonEra("dd/MM/yyyy");
         this.datePicker = new DatePicker(settings);
+        datePicker.setDate(LocalDate.now());
 
         // Only allow dates for today or later
         settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));

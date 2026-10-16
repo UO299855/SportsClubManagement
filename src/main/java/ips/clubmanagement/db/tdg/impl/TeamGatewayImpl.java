@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 public class TeamGatewayImpl implements TeamGateway {
 
@@ -48,6 +49,36 @@ public class TeamGatewayImpl implements TeamGateway {
     public boolean delete(int id, Connection conn) throws PersistenceException {
         String query = QUERIES.getProperty("team.delete");
         int rowsAffected = AppDatabase.executeUpdate(query, conn, id);
+        return rowsAffected > 0;
+    }
+
+    @Override
+    public boolean updateEmployees(int teamId, List<Integer> employeeIds, Connection conn) throws PersistenceException {
+        String query = PropertiesUtil.fillPlaceholders(
+                QUERIES, "team.updateEmployees", employeeIds
+        );
+        int rowsAffected = AppDatabase.executeUpdate(query, conn,
+                // Fill out query parameters
+                Stream.concat(
+                        Stream.of(teamId),
+                        employeeIds.stream()
+                ).toArray()
+        );
+        return rowsAffected > 0;
+    }
+
+    @Override
+    public boolean updateFacilities(int teamId, List<Integer> facilityIds, Connection conn) throws PersistenceException {
+        String query = PropertiesUtil.fillPlaceholders(
+                QUERIES, "team.updateFacilities", facilityIds
+        );
+        int rowsAffected = AppDatabase.executeUpdate(query, conn,
+                // Fill out query parameters
+                Stream.concat(
+                        Stream.of(teamId),
+                        facilityIds.stream()
+                ).toArray()
+        );
         return rowsAffected > 0;
     }
 }
