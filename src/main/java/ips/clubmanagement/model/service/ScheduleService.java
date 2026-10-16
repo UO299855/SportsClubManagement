@@ -1,18 +1,18 @@
 package ips.clubmanagement.model.service;
 
+import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public interface ScheduleService {
 
-    record TimeInterval(LocalTime startTime, LocalTime endTime) {
+    record TimeInterval(LocalTime startTime, LocalTime endTime) implements Comparable<TimeInterval>{
         public boolean contains(LocalTime time) {
             if (time == null || startTime == null || endTime == null) {
                 return false;
@@ -24,9 +24,17 @@ public interface ScheduleService {
             // Contains midnight
             return !time.isBefore(startTime) || !time.isAfter(endTime);
         }
+
+        @Override
+        public int compareTo(TimeInterval o) {
+            return this.startTime.compareTo(o.startTime);
+        }
     }
 
     Map<Employee, List<Schedule>> schedulesByEmployee();
-    Optional<TimeInterval> shiftForDate(List<Schedule> schedules,LocalDate date);
+    Optional<TimeInterval> shiftForDate(List<Schedule> employeeSchedules,LocalDate date);
+    Optional<TimeInterval> shiftForDate(Schedule schedule, LocalDate date);
+    List<TimeInterval> allShiftsForDate(List<Schedule> teamSchedules, LocalDate date);
     boolean scheduleContainsDate(Schedule schedule, LocalDate date);
+    void checkWorkCoverage(List<Schedule> teamMemberSchedules) throws BusinessException;
 }

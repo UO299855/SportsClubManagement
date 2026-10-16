@@ -10,6 +10,8 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
+import ips.clubmanagement.ui.ClubManagementWindow;
+import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
 import javax.swing.*;
@@ -28,7 +30,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     private static final String SCREEN_TITLE = "Añadir empleado";
     private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
-    private final ManageEmployeesPanel manageEmployeesPanel;
+    private final AdminPanel adminPanel;
     private JPanel centerPanel;
 
     private final JTextField nameField = new JTextField(20);
@@ -58,13 +60,13 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             new EnumMap<>(DayOfWeek.class);
 
     private final JButton acceptButton = new JButton("Aceptar");
+    private Dimension lastWindowSize;
 
 
+    public AddEmployeePanel(AdminPanel adminPanel) {
+        super(adminPanel);
 
-    public AddEmployeePanel(ManageEmployeesPanel manageEmployeesPanel) {
-        super(manageEmployeesPanel);
-
-        this.manageEmployeesPanel = manageEmployeesPanel;
+        this.adminPanel = adminPanel;
         ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
         ((JSpinner.NumberEditor) personalLeaveDaysSpinner.getEditor())
@@ -77,7 +79,15 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     @Override
     public void onShow(Employee employee) {
         Window window = SwingUtilities.getWindowAncestor(this);
+        this.lastWindowSize = window.getSize();
         window.setMinimumSize(new Dimension(850, 650));
+    }
+
+    @Override
+    public void onLeave() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        window.setMinimumSize(ClubManagementWindow.DEFAULT_MIN_SIZE);
+        window.setSize(this.lastWindowSize);
     }
 
     @Override
@@ -309,7 +319,8 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                     JOptionPane.INFORMATION_MESSAGE
             );
             clearForm();
-            manageEmployeesPanel.backToParent();
+            onLeave();
+            adminPanel.backToParent();
 
         } catch (java.text.ParseException exception) {
             showError("Debes introducir fechas válidas con formato dd/MM/yyyy.");

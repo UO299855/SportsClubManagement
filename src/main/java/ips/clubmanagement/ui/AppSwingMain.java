@@ -1,7 +1,7 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
-
+import com.formdev.flatlaf.FlatLightLaf;
 import javax.swing.*;
 import java.awt.*;
 
@@ -10,6 +10,7 @@ public class AppSwingMain {
     private final JFrame frame;
 
     public static void main(String[] args) {
+        FlatLightLaf.setup();
         EventQueue.invokeLater(new Runnable() {
             public void run() {
                 try {

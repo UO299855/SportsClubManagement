@@ -1,8 +1,10 @@
 package ips.clubmanagement.model.service.employee.impl;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
+import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.employee.commands.*;
 
@@ -24,6 +26,11 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    public List<Employee> employeesWithoutTeam() {
+        return new FindWithoutTeam().findWithoutTeam();
+    }
+
+    @Override
     public void deleteEmployee(Employee employee) {
         new DeleteEmployee(employee).execute();
     }
@@ -40,6 +47,13 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public Map<Team, List<Employee>> getEmployeesByTeam() {
-        return new GetEmployeesByTeam().execute();
+        return new GetEmployeesByTeam(true,false).execute();
     }
+
+    @Override
+    public Map<Team, List<Employee>> getEmployeesByTeam(boolean keepAdmins, boolean keepNulls) {
+        return new GetEmployeesByTeam(keepAdmins,keepNulls).execute();
+    }
+
+
 }

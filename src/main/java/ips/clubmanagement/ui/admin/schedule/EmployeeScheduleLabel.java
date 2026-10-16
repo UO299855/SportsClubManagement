@@ -4,6 +4,8 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.ScheduleService.TimeInterval;
+import ips.clubmanagement.ui.util.DateUtil;
+import ips.clubmanagement.ui.util.LabelUtil;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -13,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 
 public class EmployeeScheduleLabel extends JLabel {
 
@@ -38,7 +41,8 @@ public class EmployeeScheduleLabel extends JLabel {
     private TimeInterval cachedInterval;
 
     public EmployeeScheduleLabel(Employee employee, List<Schedule> scheduleList,
-                                 ScheduleService scheduleService) {
+                                 ScheduleService scheduleService,
+                                 BiConsumer<Employee, List<Schedule>> action) {
         this.employee = employee;
         this.scheduleList = scheduleList;
         this.scheduleService = scheduleService;
@@ -52,6 +56,8 @@ public class EmployeeScheduleLabel extends JLabel {
         setFont(getFont().deriveFont(12.5f));
         setBorder(LABEL_BORDER);
         updateVisualState();
+
+        LabelUtil.registerOnClick(this, () -> action.accept(employee, scheduleList));
     }
 
     public void onDateChange(LocalDate date) {
@@ -114,9 +120,10 @@ public class EmployeeScheduleLabel extends JLabel {
      */
     private void updateToolTipText(LocalDate date, TimeInterval interval) {
         if (interval == null) {
-            setToolTipText("Employee " + employee.getName() + " is not available for day " + date);
+            setToolTipText("Employee " + employee.getName() + " no está disponible el día " + date);
         } else {
-            setToolTipText("Available " + interval.startTime() + "-" + interval.endTime() + " on " + date);
+            setToolTipText("Disponible " + interval.startTime() + "-" + interval.endTime()
+                    + " el día " + date.format(DateUtil.SPAIN_DATE));
         }
     }
 

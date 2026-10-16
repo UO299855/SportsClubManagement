@@ -23,4 +23,5 @@ public interface FacilityGateway {
     int insert(FacilityDto facility, Connection conn) throws PersistenceException;
     boolean update(FacilityDto facility, Connection conn) throws PersistenceException;
     boolean delete(int id, Connection conn) throws PersistenceException;
+    List<FacilityDto> findWithoutTeam(Connection conn) throws PersistenceException;
 }
