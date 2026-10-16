@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui.admin.team;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.service.FacilityService;
@@ -9,6 +10,7 @@ import ips.clubmanagement.model.service.TeamService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
@@ -94,10 +96,14 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     private void onCreate() {
         List<Employee> employees = getEmployeesSelect().getSelectedChoices();
         List<Facility> facilities = getFacilitiesSelect().getSelectedChoices();
-        teamService.createTeam(getTeamNameField().getText().trim(),
-                employees.stream().map(e -> e.getId()).toList(),
-                facilities.stream().map(f -> f.getId()).toList()
-        );
+        try {
+            teamService.createTeam(getTeamNameField().getText().trim(),
+                    employees.stream().map(e -> e.getId()).toList(),
+                    facilities.stream().map(f -> f.getId()).toList()
+            );
+        } catch(BusinessException e) {
+            DialogUtil.showInfo(this, e.getMessage());
+        }
     }
 
     @Override

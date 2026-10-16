@@ -23,8 +23,9 @@ import java.util.List;
 public class TeamServiceImpl implements TeamService {
 
     private final ScheduleGateway schGtw = Factories.persistence.createScheduleGateway();
-    private final ScheduleService schSrv = Factories.service.createScheduleService();
     private final TeamGateway teamGtw = Factories.persistence.createTeamGateway();
+    private ScheduleService schSrv;
+
 
     @Override
     public List<Employee> getAllEmployeesForThisTeam(Team team) {
@@ -34,6 +35,11 @@ public class TeamServiceImpl implements TeamService {
     @Override
     public List<Team> getAllTeams() {
         return List.of();
+    }
+
+    private ScheduleService getScheduleService() {
+        if(this.schSrv == null) this.schSrv = Factories.service.createScheduleService();
+        return this.schSrv;
     }
 
     @Override
@@ -50,7 +56,7 @@ public class TeamServiceImpl implements TeamService {
                                 dto -> ScheduleCreator.createSchedule(dto, null)
                         ).toList();
                 // Throws exception if not suitable
-                schSrv.checkWorkCoverage(teamSchedule);
+                getScheduleService().checkWorkCoverage(teamSchedule);
 
                 int teamId = teamGtw.insert(new TeamDtoBuilder().withName(teamName).build(), conn);
                 if(!teamGtw.updateEmployees(teamId, employeeIds, conn))

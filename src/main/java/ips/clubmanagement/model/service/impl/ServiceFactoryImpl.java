@@ -17,11 +17,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private static final ServiceFactory INSTANCE =
             new ServiceFactoryImpl();
 
+    private final ScheduleService scheduleService;
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
     private final IncidentService incidentService;
-    private final ScheduleService scheduleService;
     private final PoolMonitorService poolMonitorService;
 
     private ServiceFactoryImpl() {
@@ -32,14 +32,14 @@ public class ServiceFactoryImpl implements ServiceFactory {
         this.facilityService =
                 new FacilityServiceImpl();
 
+        this.scheduleService =
+                new ScheduleServiceImpl();
+
         this.teamService =
                 new TeamServiceImpl();
 
         this.incidentService =
                 new IncidentServiceImpl();
-
-        this.scheduleService =
-                new ScheduleServiceImpl();
 
         this.poolMonitorService =
                 new PoolMonitorServiceImpl();
