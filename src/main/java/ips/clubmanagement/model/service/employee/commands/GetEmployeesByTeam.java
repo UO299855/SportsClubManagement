@@ -1,46 +1,43 @@
-package ips.clubmanagement.model.service.impl;
+package ips.clubmanagement.model.service.employee.commands;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Schedule;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.TeamBuilder;
-import ips.clubmanagement.model.service.EmployeeService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
-public class EmployeeServiceImpl implements EmployeeService {
+public class GetEmployeesByTeam {
 
-    @Override
-    public List<Employee> findAllEmployees() {
-        try(Connection conn = new AppDatabase().getConnection()) {
-            List<EmployeeDto> employeeDtos = GatewayFactoryImpl
-                    .getInstance()
-                    .createEmployeeGateway()
-                    .findAll(conn);
-            return employeeDtos.stream().map(EmployeeCreator::createEmployee).toList();
-        } catch(PersistenceException e) {
-            throw new BusinessException(e);
-        } catch(SQLException e) {
-            throw new BusinessException(e);
-        }
+    private final boolean keepAdmins;
+    private final boolean keepNulls;
+
+    public GetEmployeesByTeam(boolean keepAdmins, boolean keepNulls) {
+        this.keepAdmins = keepAdmins;
+        this.keepNulls = keepNulls;
     }
 
-    @Override
-    public Map<Team, List<Employee>> getEmployeesByTeam() {
+    public Map<Team, List<Employee>> execute() {
+        EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
         try (Connection conn = new AppDatabase().getConnection()) {
-            List<EmployeeDto> employeeDtos = GatewayFactoryImpl
-                    .getInstance()
-                    .createEmployeeGateway()
-                    .findAll(conn);
+            List<EmployeeDto> employeeDtos = employeeGateway.findAll(conn);
+            if(!keepAdmins) {
+                employeeDtos = employeeDtos.stream().filter(
+                    dto -> !Role.ADMIN.toString().equals(dto.role())
+                ).toList();
+            }
 
             // Create a single Team per id
             Map<Integer, Team> teamInstances = employeeDtos.stream()
@@ -55,15 +52,25 @@ public class EmployeeServiceImpl implements EmployeeService {
                     ));
 
             // Map all dtos to the same team
-            return employeeDtos.stream()
+            Map<Team, List<Employee>> map = employeeDtos.stream()
                     .filter(dto -> dto.teamId() != null) // Exclude employees that are not on any teams
                     .map(dto -> EmployeeCreator.createEmployee(dto, teamInstances.get(dto.teamId())))
                     .collect(Collectors.groupingBy(Employee::getTeam));
 
+            if(!keepNulls) return map;
+            List<Employee> noTeamEmployees = employeeDtos.stream()
+                    .filter(dto -> dto.teamId() == null)
+                    .map(EmployeeCreator::createWitoutTeam)
+                    .toList();
+            if(!noTeamEmployees.isEmpty())
+                map.put(null, noTeamEmployees);
+            return map;
+
         } catch (PersistenceException e) {
             throw new BusinessException(e);
         } catch (SQLException e) {
-            throw new BusinessException(e);
+            throw new AppDbSetupException(e);
         }
     }
 }
+

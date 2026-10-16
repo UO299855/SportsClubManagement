@@ -15,14 +15,21 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 public class EmployeeGroupingPanel extends JPanel {
 
     private final List<EmployeeScheduleLabel> labels = new ArrayList<>();
+    private final BiConsumer<Employee, List<Schedule>> labelAction;
 
-    public EmployeeGroupingPanel(String groupingName, List<Employee> employees,
-             Map<Employee, List<Schedule>> schedulesByEmployee,
-             ScheduleService scheduleService) {
+    public EmployeeGroupingPanel(
+            String groupingName,
+            List<Employee> employees,
+            Map<Employee, List<Schedule>> schedulesByEmployee,
+            ScheduleService scheduleService,
+            BiConsumer<Employee, List<Schedule>> action) {
+
+        this.labelAction = action;
 
         setLayout(new BorderLayout());
 
@@ -79,7 +86,7 @@ public class EmployeeGroupingPanel extends JPanel {
                 List<Schedule> employeeSchedules = schedulesByEmployee.getOrDefault(employee, new ArrayList<>());
 
                 EmployeeScheduleLabel empLabel = new EmployeeScheduleLabel(
-                        employee, employeeSchedules, scheduleService
+                        employee, employeeSchedules, scheduleService,labelAction
                 );
                 labels.add(empLabel);
                 panel.add(empLabel);

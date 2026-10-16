@@ -1,16 +1,24 @@
 package ips.clubmanagement.model.service;
 
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
+import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 
 public interface ServiceFactory {
 
     IncidentService forIncident();
 
-    EmployeeService createEmployeeService();
-
     FacilityService createFacilityService();
 
     TeamService createTeamService();
 
+    EmployeeService createEmployeeService();
+
+    PoolMonitorService createPoolMonitor();
+
     ScheduleService createScheduleService();
+
+    LeaveRequestService createLeaveRequestService();
+
 }

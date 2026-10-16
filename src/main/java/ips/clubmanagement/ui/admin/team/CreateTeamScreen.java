@@ -1,0 +1,95 @@
+package ips.clubmanagement.ui.admin.team;
+
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.service.FacilityService;
+import ips.clubmanagement.model.service.ServiceFactory;
+import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.PanelUtil;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.List;
+
+public class CreateTeamScreen extends AbstractReturnScreen {
+
+    private final EmployeeService employeeService;
+    private final FacilityService facilityService;
+    private final TeamService teamService;
+
+    private List<Employee> employeesWithoutTeam;
+    private List<Facility> facilitiesWithoutTeam;
+    private TeamSelectedPane<Employee> employeesSelect;
+    private TeamSelectedPane<Facility> facilitiesSelect;
+    private JTextField teamNameField;
+
+
+    public CreateTeamScreen(ParentScreen parent) {
+        super(parent);
+        ServiceFactory serviceFactory = Factories.service;
+        this.employeeService = serviceFactory.createEmployeeService();
+        this.facilityService = serviceFactory.createFacilityService();
+        this.teamService = serviceFactory.createTeamService();
+    }
+
+    @Override
+    public void onShow(Employee e) {
+        this.facilitiesWithoutTeam = this.facilityService.facilitesWithoutTeam();
+        this.employeesWithoutTeam = this.employeeService.employeesWithoutTeam();
+        getEmployeesSelect().fill(this.employeesWithoutTeam, Employee::getName);
+        getFacilitiesSelect().fill(this.facilitiesWithoutTeam, Facility::getName);
+    }
+
+    private JPanel getPanelNorth() {
+        JPanel panel = PanelUtil.panelBoxY();
+        panel.add(new JLabel("Nombre del equipo:"));
+        panel.add(getTeamNameField());
+        return panel;
+    }
+
+    private JTextField getTeamNameField() {
+        if(teamNameField != null) return teamNameField;
+        this.teamNameField = new JTextField();
+        return teamNameField;
+    }
+
+    @Override
+    protected JPanel getCenterPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(getPanelNorth(), BorderLayout.NORTH);
+        panel.add(getMembersPanel(), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel getMembersPanel() {
+        JPanel panel = PanelUtil.panelBoxY();
+        panel.add(getEmployeesSelect());
+        panel.add(getFacilitiesSelect());
+        return panel;
+    }
+
+    private TeamSelectedPane<Employee> getEmployeesSelect() {
+        if(this.employeesSelect != null) return this.employeesSelect;
+        this.employeesSelect = new TeamSelectedPane<Employee>("Empleados sin equipo");
+        return this.employeesSelect;
+    }
+
+    private TeamSelectedPane<Facility> getFacilitiesSelect() {
+        if(this.facilitiesSelect != null) return this.facilitiesSelect;
+        this.facilitiesSelect = new TeamSelectedPane<Facility>("Instalaciones sin equipo");
+        return this.facilitiesSelect;
+    }
+
+    private void onCreate() {
+
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return "Crear un nuevo equipo";
+    }
+}

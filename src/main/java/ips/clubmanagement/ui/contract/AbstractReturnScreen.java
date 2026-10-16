@@ -17,6 +17,9 @@ public abstract class AbstractReturnScreen extends JPanel implements ChildScreen
     @Override
     public void onShow(Employee employee) {}
 
+    @Override
+    public void onLeave(){}
+
     public AbstractReturnScreen(ParentScreen parent) {
         this.parentScreen = parent;
         this.parentScreen.registerScreen(this);
@@ -32,9 +35,10 @@ public abstract class AbstractReturnScreen extends JPanel implements ChildScreen
     abstract protected JPanel getCenterPanel();
 
     private JPanel getReturnToLoginPanel() {
-        JPanel returnToLoginPanel = new JPanel(new FlowLayout());
+        JPanel returnToLoginPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton returnButton = new JButton("Volver");
         returnButton.addActionListener((event) -> {
+            onLeave();
             this.parentScreen.backToParent();
         });
         returnToLoginPanel.add(returnButton);
