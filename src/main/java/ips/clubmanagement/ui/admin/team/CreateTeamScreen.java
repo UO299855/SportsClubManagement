@@ -6,7 +6,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;

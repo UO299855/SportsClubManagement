@@ -81,4 +81,13 @@ public class TeamGatewayImpl implements TeamGateway {
         );
         return rowsAffected > 0;
     }
+
+    @Override
+    public boolean leaveEmployeesTeamless(List<Integer> employeeIds, Connection conn) throws PersistenceException {
+        String query = PropertiesUtil.fillPlaceholders(
+                QUERIES, "team.leaveEmployeesTeamless", employeeIds
+        );
+        int rowsAffected = AppDatabase.executeUpdate(query, conn, employeeIds.toArray());
+        return rowsAffected > 0;
+    }
 }

@@ -45,7 +45,7 @@ public class TeamSelectedPane<T> extends JPanel {
 
         headerPanel.add(toggleButton, BorderLayout.WEST);
         headerPanel.add(titleLabel, BorderLayout.CENTER);
-        headerPanel.setBorder(new LineBorder(Color.black,1));
+        //headerPanel.setBorder(new LineBorder(Color.black,1));
 
         // Content
         contentPanel = PanelUtil.panelBoxY();

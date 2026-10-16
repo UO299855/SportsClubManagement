@@ -1,13 +1,16 @@
 package ips.clubmanagement.ui.admin.team;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 
 import javax.swing.*;
@@ -22,16 +25,25 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
 
     private final FacilityService facilityService = Factories.service.createFacilityService();
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
+    private final TeamService teamService = Factories.service.createTeamService();
+    private final ParentScreen parentScreen;
     private TabView lastView;
 
-    private final TeamMemberGrouping<Facility> facilityTeamMemberGrouping =
-            new TeamMemberGrouping<>(1,"instalaciones",Facility::getName);
+//    private final TeamMemberGrouping<Facility> facilityTeamMemberGrouping =
+//            new TeamMemberGrouping<>(
+//                    Team.MIN_FACILITIES,
+//                    "instalaciones"
+//                    ,Facility::getName);
+
     private final TeamMemberGrouping<Employee> employeeTeamMemberGrouping =
-            new TeamMemberGrouping<>(2,"empleados",Employee::getName);
+            new TeamMemberGrouping<>(
+                    Team.MIN_EMPLOYEES,
+                    "empleados",
+                    Employee::getName);
 
     private enum TabView {
-        EMPLOYEES("Empleados", "Desvincular empleados de su equipo"),
-        FACILITIES("Instalaciones", "Desvincular instalaciones de su equipo");
+        EMPLOYEES("Empleados", "Desvincular empleados de su equipo");
+//        FACILITIES("Instalaciones", "Desvincular instalaciones de su equipo");
 
         final String title;
         final String tooltip;
@@ -42,12 +54,28 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
         }
     }
 
+
+    private void deselect() {
+        try {
+            this.teamService.leaveTeamless(this.employeeTeamMemberGrouping.getSelected());
+            DialogUtil.showInfo(this,
+                    "Se han desvinculado los empleados de sus equipos");
+            parentScreen.backToParent();
+        } catch (BusinessException e) {
+            DialogUtil.showError(this, e.getMessage());
+        }
+    }
+
+    private void deselectFacilities() {
+
+    }
+
     @Override
     public void onShow(Employee employee) {
         initCenterPanel();
-        this.facilityTeamMemberGrouping.fillGroupings(
-                this.facilityService.getFacilitiesByTeam(false)
-        );
+//        this.facilityTeamMemberGrouping.fillGroupings(
+//                this.facilityService.getFacilitiesByTeam(false)
+//        );
 
         this.employeeTeamMemberGrouping.fillGroupings(
                 this.employeeService.getEmployeesByTeam(false, false)
@@ -56,6 +84,7 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
 
     public DeselectTeamMembers(ParentScreen parent) {
         super(parent, true);
+        this.parentScreen = parent;
     }
 
     @Override
@@ -72,9 +101,10 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
         panel.add(new JLabel(),GbcUtil.hSplit(.95,0,0));
         JButton button = new JButton("Desvincular");
         panel.add(button,GbcUtil.hSplit(.001,0,1));
-        button.addActionListener(e->{}); //TODO con funcionalidad
+        button.addActionListener(e -> deselect());
         return panel;
     }
+
 
     private JTabbedPane getTabbedPane() {
         JTabbedPane pane = new JTabbedPane();
@@ -84,12 +114,18 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
                 this.employeeTeamMemberGrouping,
                 TabView.EMPLOYEES.tooltip
         );
-        pane.addTab(
-                TabView.FACILITIES.title,
-                null,
-                this.facilityTeamMemberGrouping,
-                TabView.FACILITIES.tooltip
-        );
+//        pane.addTab(
+//                TabView.FACILITIES.title,
+//                null,
+//                this.facilityTeamMemberGrouping,
+//                TabView.FACILITIES.tooltip
+//        );
+        pane.addChangeListener(e -> {
+            int selectedIndex = pane.getSelectedIndex();
+            if (selectedIndex >= 0 && selectedIndex < TabView.values().length) {
+                this.lastView = TabView.values()[selectedIndex];
+            }
+        });
         return pane;
     }
 

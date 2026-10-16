@@ -4,7 +4,7 @@ import ips.clubmanagement.model.service.*;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
@@ -12,6 +12,7 @@ import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.swimmingpool.impl.PoolMonitorServiceImpl;
+import ips.clubmanagement.model.service.team.impl.TeamServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
 

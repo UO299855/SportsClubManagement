@@ -20,4 +20,5 @@ public interface TeamGateway {
     boolean delete(int id,Connection conn) throws PersistenceException;
     boolean updateEmployees(int teamId, List<Integer> employeeIds, Connection conn) throws PersistenceException;
     boolean updateFacilities(int teamId, List<Integer> facilityIds, Connection conn) throws PersistenceException;
+    boolean leaveEmployeesTeamless(List<Integer> employeeIds, Connection conn) throws PersistenceException;
 }
