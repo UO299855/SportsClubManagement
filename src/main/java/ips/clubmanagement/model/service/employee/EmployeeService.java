@@ -17,6 +17,6 @@ public interface EmployeeService {
     Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
     void addEmployee(Employee employee, Schedule schedule);
     void deleteEmployee(Employee employee);
-    void modificateEmployee(Employee employee, Schedule schedule);
+    void modificateEmployeeAndSchedule(Employee employee, Schedule schedule);
     List<Employee> employeesWithoutTeam();
 }
