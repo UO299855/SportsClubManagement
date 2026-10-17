@@ -2,6 +2,8 @@ package ips.clubmanagement.db;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 public class PropertiesUtil {
@@ -14,5 +16,11 @@ public class PropertiesUtil {
             throw new AppDbSetupException(e);
         }
         return prop;
+    }
+
+    public static String fillPlaceholders(Properties queries, String queryAlias, List<?> ids) {
+        String baseQuery = queries.getProperty(queryAlias);
+        String placeHolders = String.join(", ",Collections.nCopies(ids.size(), "?"));
+        return String.format(baseQuery, placeHolders);
     }
 }
