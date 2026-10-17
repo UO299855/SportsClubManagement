@@ -3,7 +3,6 @@ package ips.clubmanagement.ui.admin.team;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.employee.EmployeeService;

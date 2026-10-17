@@ -1,7 +1,7 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
-import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
 
 import javax.swing.*;
@@ -12,7 +12,8 @@ public class AppSwingMain {
     private final JFrame frame;
 
     public static void main(String[] args) {
-        FlatLightLaf.setup();
+        IntelliJTheme.setup(AppSwingMain.class.getResourceAsStream(
+                "/themes/vscode_light.theme.json"));
         EventQueue.invokeLater(new Runnable() {
             public void run() {
                 try {
