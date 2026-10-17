@@ -73,6 +73,9 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         addRow(personalData, 1, "Rol:", roleComboBox);
         addRow(personalData, 2, "Días de vacaciones:", vacationDaysSpinner);
         addRow(personalData, 3, "Días de asuntos propios:", personalLeaveDaysSpinner);
+        JButton resetPersonalDataButton = new JButton("Restablecer datos");
+        resetPersonalDataButton.addActionListener(event -> resetPersonalData());
+        addRow(personalData, 4, "", resetPersonalDataButton);
         tabs.addTab("Datos personales", personalData);
         tabs.addTab("Jornadas laborales", new JScrollPane(createSchedulePanel()));
         panel.add(tabs, BorderLayout.CENTER);
@@ -138,6 +141,10 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         constraints.weightx = 1;
         constraints.insets = new Insets(10, 10, 10, 10);
         panel.add(week, constraints);
+        JButton resetScheduleButton = new JButton("Restablecer jornada");
+        resetScheduleButton.addActionListener(event -> showSelectedSchedule());
+        constraints.gridy = 5;
+        panel.add(resetScheduleButton, constraints);
         return panel;
     }
 
@@ -169,11 +176,17 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
 
     private void showSelectedEmployee() {
         Employee employee = (Employee) employeeComboBox.getSelectedItem();
+        resetPersonalData();
+        setSchedules(employee == null ? List.of() : schedulesByEmployee.getOrDefault(employee, List.of()));
+        updateModifiedTabs();
+    }
+
+    private void resetPersonalData() {
+        Employee employee = (Employee) employeeComboBox.getSelectedItem();
         nameField.setText(employee == null ? "" : employee.getName());
         roleComboBox.setSelectedItem(employee == null ? null : employee.getRole());
-        vacationDaysSpinner.setValue(employee == null ? 0 : employee.getVacationDays());
-        personalLeaveDaysSpinner.setValue(employee == null ? 0 : employee.getPersonalLeaveDays());
-        setSchedules(employee == null ? List.of() : schedulesByEmployee.getOrDefault(employee, List.of()));
+        resetSpinnerValue(vacationDaysSpinner, employee == null ? 0 : employee.getVacationDays());
+        resetSpinnerValue(personalLeaveDaysSpinner, employee == null ? 0 : employee.getPersonalLeaveDays());
         updateModifiedTabs();
     }
 
@@ -181,9 +194,9 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         Schedule schedule = (Schedule) scheduleComboBox.getSelectedItem();
         shiftTypeComboBox.setSelectedItem(schedule == null ? ShiftType.FULL_TIME : schedule.getShiftType());
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        startDateSpinner.setValue(schedule == null ? new java.util.Date()
+        resetSpinnerValue(startDateSpinner, schedule == null ? new java.util.Date()
                 : java.util.Date.from(schedule.getStartDate().atStartOfDay(zone).toInstant()));
-        endDateSpinner.setValue(schedule == null ? new java.util.Date()
+        resetSpinnerValue(endDateSpinner, schedule == null ? new java.util.Date()
                 : java.util.Date.from(schedule.getEndDate().atStartOfDay(zone).toInstant()));
         for (DayOfWeek day : workingDays.keySet()) {
             LocalTime start = schedule == null ? null : schedule.getStartTime(day);
@@ -192,6 +205,12 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
             updateEndTime(day);
         }
         updateModifiedTabs();
+    }
+
+    private void resetSpinnerValue(JSpinner spinner, Object value) {
+        spinner.setValue(value);
+        // Restaura también el texto escrito aunque todavía no se haya confirmado.
+        ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setValue(value);
     }
 
     private void updateModifiedTabs() {

@@ -99,7 +99,6 @@ public class ModificateSchedule {
         //todos los schedules a validar los guardamos en teamSchedules, para luego pasarlos a TeamCoverageValidator
         List<Schedule> teamSchedules = new ArrayList<>();
         for (EmployeeDto member : employees.findByTeamId(teamId, conn)) {
-            if (!member.isActive()) continue;
             Employee teamEmployee = EmployeeCreator.createEmployee(member);
             for (ScheduleDto dto : schedules.findByEmployeeId(member.id(), conn)) {
                 teamSchedules.add(ScheduleCreator.createSchedule(dto, teamEmployee));

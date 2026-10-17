@@ -67,7 +67,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
         if (window != null) window.setMinimumSize(new Dimension(1000, 430));
         setEmployees(List.of());
         try {
-            setEmployees(employeeService.findAllEmployees().stream().filter(Employee::isActive).toList());
+            setEmployees(employeeService.findAllEmployees());
         } catch (RuntimeException exception) {
             showError(exception.getMessage());
         }

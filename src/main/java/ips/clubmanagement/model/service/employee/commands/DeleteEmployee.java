@@ -71,7 +71,7 @@ public class DeleteEmployee {
                                       ScheduleGateway schedules, Connection conn) throws PersistenceException {
         List<Schedule> teamSchedules = new ArrayList<>();
         for (EmployeeDto member : employees.findByTeamId(storedEmployee.teamId(), conn)) {
-            if (!member.isActive() || member.id().equals(storedEmployee.id())) continue;
+            if (member.id().equals(storedEmployee.id())) continue;
             Employee teamEmployee = EmployeeCreator.createEmployee(member);
             for (ScheduleDto dto : schedules.findByEmployeeId(member.id(), conn)) {
                 teamSchedules.add(ScheduleCreator.createSchedule(dto, teamEmployee));
