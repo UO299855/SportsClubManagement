@@ -130,7 +130,7 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
 
     @Override
     public String getScreenTitle() {
-        return "Desvincular empleados o instalaciones";
+        return "Desvincular empleados de su equipo";
     }
 
     private static class TeamMemberGrouping<T> extends JPanel {

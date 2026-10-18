@@ -2,23 +2,26 @@ package ips.clubmanagement.model.service.team.impl.command;
 
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
+import ips.clubmanagement.db.tdg.ScheduleGateway;
 import ips.clubmanagement.db.tdg.TeamGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Team;
+import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class LeaveEmployeesTeamless implements Command<Boolean> {
 
     private final EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
     private final TeamGateway teamGateway = Factories.persistence.createTeamGateway();
+    private final ScheduleGateway scheduleGateway = Factories.persistence.createScheduleGateway();
+    private final ScheduleService scheduleService = Factories.service.createScheduleService();
 
     private final List<Employee> employees;
 
@@ -53,6 +56,18 @@ public class LeaveEmployeesTeamless implements Command<Boolean> {
                 this.employees.stream().map(Employee::getId).toList(),
                 conn
         );
+    }
+
+    private void checkTeamsCoverage(Connection conn) throws PersistenceException {
+        var employeesByTeam =
+                this.employees.stream()
+                .collect(Collectors.groupingBy(Employee::getTeam));
+        var allScheduleDtos = scheduleGateway.findByTeamIds(
+                employeesByTeam.keySet().stream().map(Team::getId).toList(),
+                conn);
+        for(Team team : employeesByTeam.keySet()) {
+            // TODO set diff and check schedules
+        }
     }
 
     private void checkEnoughEmployees(Map<Integer,Integer> selectedTeamOccurrences,

@@ -40,7 +40,7 @@ public class CreateTeam implements Command<Team> {
     @Override
     public Team execute(Connection conn) throws PersistenceException {
         List<Schedule> teamSchedule = schGtw
-                .findByIds(employeeIds, conn)
+                .findByEmployeeIds(employeeIds, conn)
                 .stream().map(
                         dto -> ScheduleCreator.createSchedule(dto, null)
                 ).toList();

@@ -80,8 +80,14 @@ public class ScheduleGatewayImpl implements ScheduleGateway {
     }
 
     @Override
-    public List<ScheduleDto> findByIds(List<Integer> employeeIds, Connection conn) throws PersistenceException {
-        String query = PropertiesUtil.fillPlaceholders(QUERIES, "schedule.findByIds", employeeIds);
+    public List<ScheduleDto> findByEmployeeIds(List<Integer> employeeIds, Connection conn) throws PersistenceException {
+        String query = PropertiesUtil.fillPlaceholders(QUERIES, "schedule.findByEmployeeIds", employeeIds);
         return AppDatabase.executeQueryPojo(ScheduleDto.class, query, conn, employeeIds.toArray());
+    }
+
+    @Override
+    public List<ScheduleDto> findByTeamIds(List<Integer> teamIds, Connection conn) throws PersistenceException {
+        String query = PropertiesUtil.fillPlaceholders(QUERIES, "schedule.findByTeamIds", teamIds);
+        return AppDatabase.executeQueryPojo(ScheduleDto.class, query, conn, teamIds.toArray());
     }
 }
