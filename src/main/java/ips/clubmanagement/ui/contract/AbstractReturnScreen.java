@@ -8,6 +8,7 @@ import java.awt.*;
 public abstract class AbstractReturnScreen extends JPanel implements ChildScreen {
 
     private final ParentScreen parentScreen;
+    private boolean initialized;
 
     /**
      * Left blank so subclasses are not forced to create many blank methods,
@@ -20,13 +21,25 @@ public abstract class AbstractReturnScreen extends JPanel implements ChildScreen
     @Override
     public void onLeave(){}
 
-    public AbstractReturnScreen(ParentScreen parent) {
+    public AbstractReturnScreen(ParentScreen parent, boolean delayedInit) {
         this.parentScreen = parent;
         this.parentScreen.registerScreen(this);
 
         setLayout(new BorderLayout());
         add(getReturnToLoginPanel(), BorderLayout.NORTH);
-        add(getCenterPanel(), BorderLayout.CENTER);
+        if(!delayedInit)
+            initCenterPanel();
+    }
+
+    public AbstractReturnScreen(ParentScreen parent) {
+        this(parent,false);
+    }
+
+    protected final void initCenterPanel() {
+        if(!initialized) {
+            add(getCenterPanel(), BorderLayout.CENTER);
+            this.initialized = true;
+        }
     }
 
     /**

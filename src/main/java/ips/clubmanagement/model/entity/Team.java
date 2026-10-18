@@ -4,6 +4,9 @@ import java.util.Objects;
 
 public class Team {
 
+    public final static int MIN_FACILITIES = 1;
+    public final static int MIN_EMPLOYEES = 2;
+
     private Integer id;
     private String name;
 

@@ -21,6 +21,11 @@ import java.util.stream.Collectors;
 public class FacilityServiceImpl implements FacilityService {
     @Override
     public Map<Team, List<Facility>> getFacilitiesByTeam() {
+        return getFacilitiesByTeam(false);
+    }
+
+    @Override
+    public Map<Team, List<Facility>> getFacilitiesByTeam(boolean keepNulls) {
         try (Connection conn = new AppDatabase().getConnection()) {
             List<FacilityDto> facilityDtos = Factories.persistence.createFacilityGateway().findAll(conn);
 
@@ -38,9 +43,11 @@ public class FacilityServiceImpl implements FacilityService {
 
             // Turn DTOs into entities and group by team
             return facilityDtos.stream()
-                    .filter(dto -> dto.teamId() != null)
-                    .map(dto -> FacilityCreator.createFacility(dto, teamInstances.get(dto.teamId())))
-                    .collect(Collectors.groupingBy(Facility::getTeam));
+                    .filter(dto -> keepNulls || dto.teamId() != null)
+                    .map(dto -> {
+                        if(dto.teamId() == null) return FacilityCreator.createFacility(dto, null);
+                        return FacilityCreator.createFacility(dto, teamInstances.get(dto.teamId()));
+                    }).collect(Collectors.groupingBy(Facility::getTeam));
 
         } catch (PersistenceException e) {
             throw new BusinessException(e);
