@@ -9,7 +9,6 @@ import ips.clubmanagement.db.tdg.TeamGateway;
 import ips.clubmanagement.db.tdg.builder.TeamDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
-import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
@@ -72,7 +71,6 @@ public class CreateTeam implements Command<Team> {
         // Throws exception if not suitable
         scheduleService.checkWorkCoverage(teamSchedule);
 
-        // TODO mirar si los empleados y las instalaciones están sin equipo
         var facilityIds = this.facilities.stream().map(Facility::getId).toList();
         int teamId = teamGtw.insert(new TeamDtoBuilder().withName(teamName).build(), conn);
         if(!teamGtw.updateEmployees(teamId, employeeIds, conn))
@@ -88,7 +86,14 @@ public class CreateTeam implements Command<Team> {
             .stream()
             .collect(Collectors.groupingBy(f -> f.getTeam().getId()));
         for(var entry : selectedByTeam.entrySet()) {
-
+            int nSelected = entry.getValue().size();
+            int nTotal = dtosByTeam.get(entry.getKey()).size();
+            if((nTotal - nSelected) < Team.MIN_FACILITIES)
+                throw new BusinessException(
+                        String.format("Esta asignación dejaría al equipo %d con un número de" +
+                                " instalaciones inferior al mínimo (%d)",
+                                entry.getKey(), Team.MIN_FACILITIES)
+                );
         }
     }
 }

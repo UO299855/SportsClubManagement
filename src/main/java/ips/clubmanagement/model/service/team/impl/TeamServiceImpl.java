@@ -1,6 +1,7 @@
 package ips.clubmanagement.model.service.team.impl;
 
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.team.TeamService;
@@ -23,8 +24,8 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public Team createTeam(String teamName, List<Integer> employeeIds, List<Integer> facilityIds) {
-        return CommandExecutor.execute(new CreateTeam(teamName, employeeIds, facilityIds));
+    public Team createTeam(String teamName, List<Integer> employeeIds, List<Facility> facilities) {
+        return CommandExecutor.execute(new CreateTeam(teamName, employeeIds, facilities));
     }
 
     @Override

@@ -108,7 +108,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         try {
             teamService.createTeam(getTeamNameField().getText().trim(),
                     employees.stream().map(Employee::getId).toList(),
-                    facilities.stream().map(Facility::getId).toList()
+                    facilities
             );
         } catch(BusinessException e) {
             DialogUtil.showInfo(this, e.getMessage());
