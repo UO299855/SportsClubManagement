@@ -8,6 +8,7 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.employee.commands.DeleteEmployee;
+import ips.clubmanagement.model.service.employee.commands.DeleteSchedule;
 import ips.clubmanagement.model.service.employee.commands.ModificateEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModificateSchedule;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,6 +111,94 @@ class TestHU34902 extends EmployeeTestDatabase {
         new ModificateSchedule(schedule).execute(conn);
         assertEquals(LocalTime.of(10, 0), ((java.sql.Time) value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
         assertEquals(5L, value("SELECT COUNT(*) FROM schedule"));
+    }
+
+    private void addPreviousSchedule() throws Exception {
+        sql("INSERT INTO schedule(employee_id,start_date,end_date,shift_type,monday_start,"
+                        + "tuesday_start,wednesday_start,thursday_start,friday_start,saturday_start) "
+                        + "SELECT employee_id,?,?,shift_type,monday_start,tuesday_start,wednesday_start,"
+                        + "thursday_start,friday_start,saturday_start FROM schedule WHERE id=1",
+                LocalDate.now().minusWeeks(2), LocalDate.now().minusDays(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"conEquipo", "sinEquipo", "desdeManana"})
+    void eliminaJornadaFuturaConservandoOtra(String scenario) throws Exception {
+        addPreviousSchedule();
+        if (scenario.equals("sinEquipo")) sql("UPDATE employee SET team_id=NULL WHERE id=1");
+        if (scenario.equals("desdeManana")) {
+            sql("UPDATE schedule SET start_date=? WHERE id=1", LocalDate.now().plusDays(1));
+            sql("UPDATE employee SET team_id=NULL WHERE id=1");
+        }
+        new DeleteSchedule(schedule).execute(conn);
+        assertEquals(0L, value("SELECT COUNT(*) FROM schedule WHERE id=1"));
+        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+        assertEquals(true, value("SELECT is_active FROM employee WHERE id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hoy", "enCurso", "pasada"})
+    void noEliminaJornadasQueYaHanEmpezado(String scenario) throws Exception {
+        addPreviousSchedule();
+        LocalDate today = LocalDate.now();
+        sql("UPDATE schedule SET start_date=?,end_date=? WHERE id=1",
+                scenario.equals("hoy") ? today : today.minusWeeks(2),
+                scenario.equals("pasada") ? today.minusDays(1) : end);
+        // No se confía en la fecha futura del objeto enviado por el formulario.
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> new DeleteSchedule(schedule).execute(conn));
+        assertTrue(error.getMessage().contains("como mínimo mañana"));
+        assertEquals(2L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+    }
+
+    @Test
+    void noEliminaLaUltimaJornadaDelEmpleado() throws Exception {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> new DeleteSchedule(schedule).execute(conn));
+        assertTrue(error.getMessage().contains("al menos una jornada"));
+        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sinRelevo", "relevoInactivo", "otroEquipo", "relevoTerminaAntes",
+            "vacaciones", "permiso"})
+    void noEliminaJornadaSiDejaHuecosEnElEquipo(String scenario) throws Exception {
+        addPreviousSchedule();
+        switch (scenario) {
+            case "sinRelevo" -> sql("DELETE FROM schedule WHERE employee_id=2");
+            case "relevoInactivo" -> sql("UPDATE employee SET is_active=FALSE WHERE id=2");
+            case "otroEquipo" -> sql("UPDATE employee SET team_id=NULL WHERE id=2");
+            case "relevoTerminaAntes" -> sql("UPDATE schedule SET end_date=? WHERE employee_id=2", end.minusWeeks(1));
+            default -> sql("INSERT INTO leave_request(employee_id,start_date,end_date,type,status) "
+                            + "VALUES(2,?,?,?,'APPROVED')", start.plusWeeks(2), start.plusWeeks(2),
+                    scenario.equals("vacaciones") ? "VACATION" : "PERSONAL_LEAVE");
+        }
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> new DeleteSchedule(schedule).execute(conn));
+        assertTrue(error.getMessage().contains("El equipo «Equipo» se quedaría sin personal"));
+        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sinJornada", "sinId", "idInvalido", "noExiste", "sinEmpleado", "sinIdEmpleado",
+            "idEmpleadoInvalido", "empleadoNoExiste", "empleadoInactivo", "otroEmpleado"})
+    void rechazaReferenciasInvalidasAlEliminarJornada(String scenario) throws Exception {
+        addPreviousSchedule();
+        switch (scenario) {
+            case "sinJornada" -> schedule = null;
+            case "sinId" -> schedule.setId(null);
+            case "idInvalido" -> schedule.setId(0);
+            case "noExiste" -> schedule.setId(999);
+            case "sinEmpleado" -> schedule.setEmployee(null);
+            case "sinIdEmpleado" -> employee.setId(null);
+            case "idEmpleadoInvalido" -> employee.setId(0);
+            case "empleadoNoExiste" -> employee.setId(999);
+            case "empleadoInactivo" -> sql("UPDATE employee SET is_active=FALSE WHERE id=1");
+            case "otroEmpleado" -> employee.setId(2);
+            default -> fail(scenario);
+        }
+        assertThrows(BusinessException.class, () -> new DeleteSchedule(schedule).execute(conn));
+        assertEquals(2L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
     }
 
     @ParameterizedTest
@@ -225,6 +314,60 @@ class TestHU34902 extends EmployeeTestDatabase {
                     () -> new EmployeeServiceImpl().modificateEmployeeAndSchedule(test.employee, test.schedule));
             assertEquals("Actualizado", test.value("SELECT name FROM employee WHERE id=1"));
             assertEquals(2L, test.value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+
+            // El servicio de eliminación conserva la jornada si falta cobertura.
+            test.schedule.setId(1);
+            assertThrows(BusinessException.class,
+                    () -> new EmployeeServiceImpl().deleteSchedule(test.schedule));
+            assertEquals(2L, test.value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+            test.sql("INSERT INTO schedule(id,employee_id,start_date,end_date,shift_type,monday_start,"
+                    + "tuesday_start,wednesday_start,thursday_start,friday_start,saturday_start) "
+                    + "SELECT 2,2,start_date,end_date,shift_type,monday_start,tuesday_start,"
+                    + "wednesday_start,thursday_start,friday_start,saturday_start FROM schedule WHERE id=1");
+            connection.commit();
+            var storedSchedules = ips.clubmanagement.factory.Factories.service.createScheduleService()
+                    .schedulesByEmployee().get(test.employee);
+            javax.swing.SwingUtilities.invokeAndWait(() -> {
+                int[] answer = {javax.swing.JOptionPane.NO_OPTION};
+                boolean[] deleted = {false};
+                var panel = new ips.clubmanagement.ui.admin.employee.ModificateEmployeeAndSchedulesPanel(
+                        new ips.clubmanagement.ui.contract.ParentScreen() {
+                            public void backToParent() {}
+                            public void registerScreen(ips.clubmanagement.ui.contract.AbstractReturnScreen screen) {}
+                        }) {
+                    @Override
+                    protected int confirmScheduleDeletion(Schedule selected) { return answer[0]; }
+                    @Override
+                    protected void showScheduleDeleted() { deleted[0] = true; }
+                    @Override
+                    protected void showError(String message) { fail(message); }
+                };
+                panel.setEmployees(java.util.List.of(test.employee));
+                javax.swing.JComboBox<?> employees = test.panelField(panel, "employeeComboBox");
+                employees.setSelectedIndex(0);
+                panel.setSchedules(storedSchedules);
+                javax.swing.JComboBox<?> schedules = test.panelField(panel, "scheduleComboBox");
+                schedules.setSelectedIndex(0);
+                javax.swing.JTextField name = test.panelField(panel, "nameField");
+                name.setText("Cambio pendiente");
+                javax.swing.JButton delete = test.panelField(panel, "deleteScheduleButton");
+                assertTrue(delete.isEnabled());
+                delete.doClick();
+                assertFalse(deleted[0]);
+                assertEquals(3, schedules.getItemCount());
+                answer[0] = javax.swing.JOptionPane.YES_OPTION;
+                delete.doClick();
+                assertTrue(deleted[0]);
+                assertEquals(2, schedules.getItemCount());
+                assertEquals("Cambio pendiente", name.getText());
+                assertFalse(delete.isEnabled());
+                employees.setSelectedIndex(-1);
+                employees.setSelectedIndex(0);
+                assertEquals(2, schedules.getItemCount());
+            });
+            assertEquals(0L, test.value("SELECT COUNT(*) FROM schedule WHERE id=1"));
+            assertEquals(1L, test.value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+            assertEquals("Actualizado", test.value("SELECT name FROM employee WHERE id=1"));
 
         }
     }
@@ -422,6 +565,33 @@ class TestHU34902 extends EmployeeTestDatabase {
     }
 
     @Test
+    void botonEliminarSoloPermiteJornadasGuardadasQueEmpiecenDesdeManana() throws Exception {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+            var panel = new ips.clubmanagement.ui.admin.employee.ModificateEmployeeAndSchedulesPanel(
+                    new ips.clubmanagement.ui.contract.ParentScreen() {
+                        public void backToParent() {}
+                        public void registerScreen(ips.clubmanagement.ui.contract.AbstractReturnScreen screen) {}
+                    });
+            javax.swing.JButton delete = panelField(panel, "deleteScheduleButton");
+            assertFalse(delete.isEnabled());
+            panel.setEmployees(java.util.List.of(employee));
+            javax.swing.JComboBox<?> employees = panelField(panel, "employeeComboBox");
+            employees.setSelectedIndex(0);
+            for (int offset : new int[] {-7, 0, 1}) {
+                schedule.setStartDate(LocalDate.now().plusDays(offset));
+                panel.setSchedules(java.util.List.of(schedule));
+                javax.swing.JComboBox<?> schedules = panelField(panel, "scheduleComboBox");
+                schedules.setSelectedIndex(0);
+                assertEquals(offset > 0, delete.isEnabled());
+                schedules.setSelectedIndex(1);
+                assertFalse(delete.isEnabled());
+            }
+            panel.setSchedules(java.util.List.of());
+            assertFalse(delete.isEnabled());
+        });
+    }
+
+    @Test
     void selectorPermiteNuevaJornadaYRestableceElFormulario() throws Exception {
         javax.swing.SwingUtilities.invokeAndWait(() -> {
             var panel = new ips.clubmanagement.ui.admin.employee.ModificateEmployeeAndSchedulesPanel(
@@ -459,7 +629,7 @@ class TestHU34902 extends EmployeeTestDatabase {
     @SuppressWarnings("unchecked")
     private <T> T panelField(Object panel, String name) {
         try {
-            var field = panel.getClass().getDeclaredField(name);
+            var field = ips.clubmanagement.ui.admin.employee.ModificateEmployeeAndSchedulesPanel.class.getDeclaredField(name);
             field.setAccessible(true);
             return (T) field.get(panel);
         } catch (ReflectiveOperationException exception) {

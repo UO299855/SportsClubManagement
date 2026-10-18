@@ -24,7 +24,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -50,6 +52,7 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
     private final JButton saveButton = new JButton("Guardar cambios");
     private final JButton resetPersonalDataButton = new JButton("Restablecer formulario");
     private final JButton resetScheduleButton = new JButton("Restablecer formulario");
+    private final JButton deleteScheduleButton = new JButton("Eliminar jornada");
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();
             //Usada unicamente para mostrar todos los schedules del empleado
@@ -160,7 +163,12 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
         constraints.gridy = 5;
         constraints.fill = GridBagConstraints.NONE;
         constraints.anchor = GridBagConstraints.WEST;
-        panel.add(resetScheduleButton, constraints);
+        deleteScheduleButton.addActionListener(event -> deleteSelectedSchedule());
+        deleteScheduleButton.setToolTipText("Solo se pueden eliminar jornadas que empiecen como mínimo mañana.");
+        JPanel scheduleButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        scheduleButtons.add(resetScheduleButton);
+        scheduleButtons.add(deleteScheduleButton);
+        panel.add(scheduleButtons, constraints);
         return panel;
     }
 
@@ -238,6 +246,10 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
         startDatePicker.setEnabled(scheduleSelected);
         endDatePicker.setEnabled(scheduleSelected);
         resetScheduleButton.setEnabled(scheduleSelected);
+        Schedule selectedSchedule = (Schedule) scheduleComboBox.getSelectedItem();
+        deleteScheduleButton.setEnabled(employeeSelected && selectedSchedule != null
+                && selectedSchedule.getId() != null && selectedSchedule.getStartDate() != null
+                && selectedSchedule.getStartDate().isAfter(LocalDate.now()));
         for (DayOfWeek day : workingDays.keySet()) {
             workingDays.get(day).setEnabled(scheduleSelected);
             startTimes.get(day).setEnabled(scheduleSelected && workingDays.get(day).isSelected());
@@ -339,6 +351,40 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
         showSuccess();
         setEmployees(List.of());
         parent.backToParent();
+    }
+
+    private void deleteSelectedSchedule() {
+        Employee employee = (Employee) employeeComboBox.getSelectedItem();
+        Schedule selected = (Schedule) scheduleComboBox.getSelectedItem();
+        if (employee == null || selected == null || selected == newSchedule) return;
+        if (confirmScheduleDeletion(selected) != JOptionPane.YES_OPTION) return;
+        try {
+            employeeService.deleteSchedule(selected);
+        } catch (RuntimeException exception) {
+            showError(exception.getMessage());
+            return;
+        }
+        List<Schedule> remaining = new ArrayList<>();
+        for (int index = 0; index < scheduleComboBox.getItemCount(); index++) {
+            Schedule item = scheduleComboBox.getItemAt(index);
+            if (item != newSchedule && !Objects.equals(item.getId(), selected.getId())) remaining.add(item);
+        }
+        schedulesByEmployee = new HashMap<>(schedulesByEmployee);
+        schedulesByEmployee.put(employee, remaining);
+        setSchedules(remaining);
+        showScheduleDeleted();
+    }
+
+    protected int confirmScheduleDeletion(Schedule schedule) {
+        return JOptionPane.showConfirmDialog(this,
+                "¿Quieres eliminar la jornada del " + schedule.getStartDate() + " al " + schedule.getEndDate()
+                        + "? ",
+                "Eliminar jornada", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+    }
+
+    protected void showScheduleDeleted() {
+        JOptionPane.showMessageDialog(this, "La jornada se ha eliminado correctamente.",
+                "Jornada eliminada", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private Employee buildEmployee() throws ParseException {
