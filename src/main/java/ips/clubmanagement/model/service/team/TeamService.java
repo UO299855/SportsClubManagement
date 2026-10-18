@@ -1,7 +1,6 @@
 package ips.clubmanagement.model.service.team;
 
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
 
 import java.util.List;

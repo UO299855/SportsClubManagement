@@ -32,5 +32,5 @@ public interface ScheduleGateway {
     boolean delete(int id, Connection conn) throws PersistenceException;
     List<ScheduleDto> findAll(Connection conn) throws PersistenceException;
     List<ScheduleDto> findByEmployeeIds(List<Integer> employeeIds, Connection conn) throws PersistenceException;
-    List<ScheduleDto> findByTeamIds(List<Integer> teamIds, Connection conn) throws PersistenceException;
+    List<ScheduleDto> findByTeamId(int teamId, Connection conn) throws PersistenceException;
 }

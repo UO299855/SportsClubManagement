@@ -14,6 +14,7 @@ import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
 import java.util.*;
+import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -64,20 +65,18 @@ public class LeaveEmployeesTeamless implements Command<Boolean> {
         var employeesByTeam =
                 this.employees.stream()
                 .collect(Collectors.groupingBy(Employee::getTeam));
-        var allScheduleDtos = scheduleGateway.findByTeamIds(
-                employeesByTeam.keySet().stream().map(Team::getId).toList(),
-                conn);
+                
         for (Entry<Team, List<Employee>> entry : employeesByTeam.entrySet()) {
             var team = entry.getKey();
             var employees = entry.getValue();
 
-            var restOfSchedules = allScheduleDtos.stream()
-                .filter(schDto -> schDto.teamId().equals(team.getId()))
+            var restOfSchedules = this.scheduleGateway
+                .findByTeamId(team.getId(), conn)
+                .stream()
                 .filter(schDto -> employees.stream()
                     .noneMatch(employee -> employee.getId().equals(schDto.employeeId())))
                 .map(dto -> ScheduleCreator.createSchedule(dto,null))
                 .toList();
-
             this.scheduleService.checkWorkCoverage(restOfSchedules);
         }
     }

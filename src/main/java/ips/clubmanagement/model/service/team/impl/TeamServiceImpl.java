@@ -1,13 +1,7 @@
 package ips.clubmanagement.model.service.team.impl;
 
-import ips.clubmanagement.db.tdg.FacilityGateway;
-import ips.clubmanagement.db.tdg.ScheduleGateway;
-import ips.clubmanagement.db.tdg.TeamGateway;
-import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.team.impl.command.CreateTeam;
