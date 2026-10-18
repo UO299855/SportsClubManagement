@@ -6,9 +6,9 @@ import ips.clubmanagement.db.tdg.GatewayFactory;
 import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
 
 public class Factories {
+    public static final GatewayFactory persistence = GatewayFactoryImpl.getInstance();
     public static final ServiceFactory service = ServiceFactoryImpl.getInstance();
 
-    public static final GatewayFactory persistence = GatewayFactoryImpl.getInstance();
 
     private Factories(){
 

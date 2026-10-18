@@ -1,17 +1,21 @@
 package ips.clubmanagement.ui.admin.team;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.DialogUtil;
+import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
+import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.util.List;
 
@@ -45,9 +49,17 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     }
 
     private JPanel getPanelNorth() {
-        JPanel panel = PanelUtil.panelBoxY();
-        panel.add(new JLabel("Nombre del equipo:"));
-        panel.add(getTeamNameField());
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.add(new JLabel(), GbcUtil.hSplit(.2,0,0));
+        JPanel center = PanelUtil.panelBoxY();
+        JLabel labelName = new JLabel("Nombre del equipo:");
+        labelName.setAlignmentX(JLabel.LEADING);
+        labelName.setBackground(Color.WHITE);
+        labelName.setBorder(new LineBorder(Color.black, 3));
+        center.add(labelName);
+        center.add(getTeamNameField());
+        panel.add(center, GbcUtil.hSplit(.6,0,1));
+        panel.add(new JLabel(), GbcUtil.hSplit(.2,0,2));
         return panel;
     }
 
@@ -62,6 +74,12 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(getPanelNorth(), BorderLayout.NORTH);
         panel.add(getMembersPanel(), BorderLayout.CENTER);
+        JPanel south = new JPanel(new GridBagLayout());
+        panel.add(south, BorderLayout.SOUTH);
+        south.add(new JLabel(), GbcUtil.hSplit(.9,0,0));
+        JButton button = new JButton("Crear equipo");
+        button.addActionListener(e -> this.onCreate());
+        south.add(button, GbcUtil.hSplit(.2,0,1));
         return panel;
     }
 
@@ -74,18 +92,27 @@ public class CreateTeamScreen extends AbstractReturnScreen {
 
     private TeamSelectedPane<Employee> getEmployeesSelect() {
         if(this.employeesSelect != null) return this.employeesSelect;
-        this.employeesSelect = new TeamSelectedPane<Employee>("Empleados sin equipo");
+        this.employeesSelect = new TeamSelectedPane<>("Empleados sin equipo");
         return this.employeesSelect;
     }
 
     private TeamSelectedPane<Facility> getFacilitiesSelect() {
         if(this.facilitiesSelect != null) return this.facilitiesSelect;
-        this.facilitiesSelect = new TeamSelectedPane<Facility>("Instalaciones sin equipo");
+        this.facilitiesSelect = new TeamSelectedPane<>("Instalaciones sin equipo");
         return this.facilitiesSelect;
     }
 
     private void onCreate() {
-
+        List<Employee> employees = getEmployeesSelect().getSelectedChoices();
+        List<Facility> facilities = getFacilitiesSelect().getSelectedChoices();
+        try {
+            teamService.createTeam(getTeamNameField().getText().trim(),
+                    employees.stream().map(Employee::getId).toList(),
+                    facilities.stream().map(Facility::getId).toList()
+            );
+        } catch(BusinessException e) {
+            DialogUtil.showInfo(this, e.getMessage());
+        }
     }
 
     @Override

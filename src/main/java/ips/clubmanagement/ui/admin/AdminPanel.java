@@ -5,6 +5,7 @@ import ips.clubmanagement.ui.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.schedule.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.admin.employee.AddEmployeePanel;
 import ips.clubmanagement.ui.admin.team.CreateTeamScreen;
+import ips.clubmanagement.ui.admin.team.DeselectTeamMembers;
 import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 
@@ -26,6 +27,7 @@ public class AdminPanel extends AbstractIntermediateScreen {
         menuScreens = new ArrayList<>();
         menuScreens.add(new SeeEmployeeSchedule(this));
         menuScreens.add(new AddEmployeePanel((this)));
+        menuScreens.add(new DeselectTeamMembers(this));
         menuScreens.add(new CreateTeamScreen(this));
         menuScreens.add(new ManageLeaveRequestsPanel(this));
         return menuScreens;
