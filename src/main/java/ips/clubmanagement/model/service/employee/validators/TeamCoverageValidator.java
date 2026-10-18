@@ -12,10 +12,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public class TeamCoverageValidator {
 
-    public static void validate(LocalDate start, LocalDate end, List<Schedule> schedules,
+    public static void validate(String teamName, LocalDate start, LocalDate end, List<Schedule> schedules,
                                 List<LeaveRequestDto> requests) {
         List<LeaveRequestDto> approvedRequests = requests.stream()
                 .filter(request -> LeaveStatus.APPROVED.name().equals(request.status()))
@@ -58,7 +59,7 @@ public class TeamCoverageValidator {
             //Revisamos como maximo 7 dias del "segmento", ya que luego se repetirá lo mismo
             for (int day = 0; day < 7 && !date.isAfter(segmentEnd); day++) {
                 if (date.getDayOfWeek() != DayOfWeek.SUNDAY) {
-                    validateDay(date, schedules, approvedRequests);
+                    validateDay(teamName, date, schedules, approvedRequests);
                 }
                 if (date.equals(segmentEnd)) break; //Terminamos si llegamos al final del segmento
                 date = date.plusDays(1); //Pasamos a revisar el siguiente día
@@ -66,7 +67,7 @@ public class TeamCoverageValidator {
         }
     }
 
-    private static void validateDay(LocalDate date, List<Schedule> schedules,
+    private static void validateDay(String teamName, LocalDate date, List<Schedule> schedules,
                                     List<LeaveRequestDto> approvedRequests) {
         List<Schedule> workingSchedules = new ArrayList<>();
         for (Schedule schedule : schedules) {
@@ -84,9 +85,13 @@ public class TeamCoverageValidator {
         });
 
         LocalTime coveredUntil = Schedule.OPENING_TIME; //Variable para ver hasta cuando esta cubierto
+        LocalTime gapEnd = Schedule.CLOSING_TIME; //Variable para ver hasta cuando hay hueco (si hay)
         for (Schedule schedule : workingSchedules) {
             LocalTime shiftStart = schedule.getStartTime(date.getDayOfWeek());
-            if (shiftStart.isAfter(coveredUntil)) break; //El turno empieza despues de q ya no este cubierto: HUECO
+            if (shiftStart.isAfter(coveredUntil)) { //El turno empieza despues de q termine lo cubierto: HUECO
+                gapEnd = shiftStart;
+                break;
+            }
             LocalTime shiftEnd = shiftStart.plusHours(schedule.getShiftType().durationHours);
             //Si el turno termina despues de lo que ya estaba cubierto, actualizamos coveredUntil:
             if (shiftEnd.isAfter(coveredUntil)) coveredUntil = shiftEnd;
@@ -94,9 +99,10 @@ public class TeamCoverageValidator {
             if (! coveredUntil.isBefore(Schedule.CLOSING_TIME)) return;
         }
 
-        throw new BusinessException("El equipo se quedaría sin personal el "
-                + date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                + " a las " + coveredUntil + ". Debe cubrir todo el horario del club.");
+        throw new BusinessException("El equipo «" + teamName + "» se quedaría sin personal el "
+                + date.format(DateTimeFormatter.ofPattern("EEEE dd/MM/yyyy", Locale.forLanguageTag("es")))
+                + " de " + coveredUntil + " a " + gapEnd + ".\n" +
+                "El equipo debe cubrir todo el horario del club.");
     }
 
     private static boolean isAbsent(Schedule schedule, LocalDate date,

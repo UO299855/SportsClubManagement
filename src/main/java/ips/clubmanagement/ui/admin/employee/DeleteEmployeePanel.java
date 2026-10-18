@@ -36,7 +36,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
         selector.add(new JLabel("Empleado:"));
         employeeComboBox.setPreferredSize(new Dimension(320, 28));
         ComboUtil.setComboBoxDisplay(employeeComboBox,
-                employee -> employee.getName() + " (" + employee.getId() + ")");
+                employee -> employee.getName() + " (id: " + employee.getId() + ")");
         selector.add(employeeComboBox);
         panel.add(selector, BorderLayout.NORTH);
 

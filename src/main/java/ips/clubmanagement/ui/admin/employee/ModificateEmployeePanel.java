@@ -1,5 +1,7 @@
 package ips.clubmanagement.ui.admin.employee;
 
+import com.github.lgooddatepicker.components.DatePicker;
+import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
@@ -18,11 +20,10 @@ import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.text.ParseException;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.format.TextStyle;
 import java.util.EnumMap;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,13 +39,15 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
     private final JSpinner personalLeaveDaysSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 365, 1));
     private final JComboBox<Schedule> scheduleComboBox = new JComboBox<>();
     private final JComboBox<ShiftType> shiftTypeComboBox = new JComboBox<>(ShiftType.values());
-    private final JSpinner startDateSpinner = new JSpinner(new SpinnerDateModel());
-    private final JSpinner endDateSpinner = new JSpinner(new SpinnerDateModel());
+    private final DatePicker startDatePicker = createDatePicker();
+    private final DatePicker endDatePicker = createDatePicker();
     private final Map<DayOfWeek, JCheckBox> workingDays = new EnumMap<>(DayOfWeek.class);
     private final Map<DayOfWeek, JComboBox<LocalTime>> startTimes = new EnumMap<>(DayOfWeek.class);
     private final Map<DayOfWeek, JLabel> endTimes = new EnumMap<>(DayOfWeek.class);
     private final JTabbedPane tabs = new JTabbedPane();
     private final JButton saveButton = new JButton("Guardar cambios");
+    private final JButton resetPersonalDataButton = new JButton("Restablecer datos");
+    private final JButton resetScheduleButton = new JButton("Restablecer jornada");
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();
             //Usada unicamente para mostrar todos los schedules del empleado
@@ -64,7 +67,7 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         selector.add(new JLabel("Empleado:"));
         employeeComboBox.setPreferredSize(new Dimension(320, 28));
         ComboUtil.setComboBoxDisplay(employeeComboBox,
-                employee -> employee.getName() + " (" + employee.getId() + ")");
+                employee -> employee.getName() + " (id: " + employee.getId() + ")");
         selector.add(employeeComboBox);
         panel.add(selector, BorderLayout.NORTH);
 
@@ -73,7 +76,7 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         addRow(personalData, 1, "Rol:", roleComboBox);
         addRow(personalData, 2, "Días de vacaciones:", vacationDaysSpinner);
         addRow(personalData, 3, "Días de asuntos propios:", personalLeaveDaysSpinner);
-        JButton resetPersonalDataButton = new JButton("Restablecer datos");
+        resetPersonalDataButton.setMargin(new Insets(3, 8, 3, 8));
         resetPersonalDataButton.addActionListener(event -> resetPersonalData());
         addRow(personalData, 4, "", resetPersonalDataButton);
         tabs.addTab("Datos personales", personalData);
@@ -95,10 +98,22 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         updateTimes();
         listenForChanges(nameField);
         roleComboBox.addActionListener(event -> updateModifiedTabs());
-        for (JSpinner spinner : List.of(vacationDaysSpinner, personalLeaveDaysSpinner,
-                startDateSpinner, endDateSpinner)) {
+        for (JSpinner spinner : List.of(vacationDaysSpinner, personalLeaveDaysSpinner)) {
             listenForChanges(((JSpinner.DefaultEditor) spinner.getEditor()).getTextField());
         }
+        for (DatePicker picker : List.of(startDatePicker, endDatePicker)) {
+            picker.addDateChangeListener(event -> updateModifiedTabs());
+            listenForChanges(picker.getComponentDateTextField());
+        }
+        updateFormEnabled();
+    }
+
+    private DatePicker createDatePicker() {
+        DatePickerSettings settings = new DatePickerSettings(Locale.forLanguageTag("es"));
+        settings.setFormatForDatesCommonEra("dd/MM/yyyy");
+        DatePicker picker = new DatePicker(settings);
+        settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
+        return picker;
     }
 
     private JPanel createSchedulePanel() {
@@ -108,12 +123,10 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         ComboUtil.setComboBoxDisplay(shiftTypeComboBox, shift -> shift == ShiftType.FULL_TIME
                 ? "Jornada completa (8 h/día - 40 h/semana)"
                 : "Jornada parcial (4 h/día - 20 h/semana)");
-        startDateSpinner.setEditor(new JSpinner.DateEditor(startDateSpinner, "dd/MM/yyyy"));
-        endDateSpinner.setEditor(new JSpinner.DateEditor(endDateSpinner, "dd/MM/yyyy"));
         addRow(panel, 0, "Jornada a modificar:", scheduleComboBox);
         addRow(panel, 1, "Tipo de jornada:", shiftTypeComboBox);
-        addRow(panel, 2, "Inicio de vigencia:", startDateSpinner);
-        addRow(panel, 3, "Fin de vigencia:", endDateSpinner);
+        addRow(panel, 2, "Inicio de vigencia:", startDatePicker);
+        addRow(panel, 3, "Fin de vigencia:", endDatePicker);
 
         JPanel week = new JPanel(new GridLayout(0, 3, 8, 6));
         week.setBorder(BorderFactory.createTitledBorder("Horario semanal"));
@@ -141,9 +154,11 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         constraints.weightx = 1;
         constraints.insets = new Insets(10, 10, 10, 10);
         panel.add(week, constraints);
-        JButton resetScheduleButton = new JButton("Restablecer jornada");
+        resetScheduleButton.setMargin(new Insets(3, 8, 3, 8));
         resetScheduleButton.addActionListener(event -> showSelectedSchedule());
         constraints.gridy = 5;
+        constraints.fill = GridBagConstraints.NONE;
+        constraints.anchor = GridBagConstraints.WEST;
         panel.add(resetScheduleButton, constraints);
         return panel;
     }
@@ -156,7 +171,7 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         panel.add(new JLabel(label), constraints);
         constraints.gridx = 1;
         constraints.weightx = 1;
-        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.fill = field instanceof JButton ? GridBagConstraints.NONE : GridBagConstraints.HORIZONTAL;
         panel.add(field, constraints);
     }
 
@@ -193,11 +208,8 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
     private void showSelectedSchedule() {
         Schedule schedule = (Schedule) scheduleComboBox.getSelectedItem();
         shiftTypeComboBox.setSelectedItem(schedule == null ? ShiftType.FULL_TIME : schedule.getShiftType());
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        resetSpinnerValue(startDateSpinner, schedule == null ? new java.util.Date()
-                : java.util.Date.from(schedule.getStartDate().atStartOfDay(zone).toInstant()));
-        resetSpinnerValue(endDateSpinner, schedule == null ? new java.util.Date()
-                : java.util.Date.from(schedule.getEndDate().atStartOfDay(zone).toInstant()));
+        startDatePicker.setDate(schedule == null ? null : schedule.getStartDate());
+        endDatePicker.setDate(schedule == null ? null : schedule.getEndDate());
         for (DayOfWeek day : workingDays.keySet()) {
             LocalTime start = schedule == null ? null : schedule.getStartTime(day);
             workingDays.get(day).setSelected(start != null);
@@ -205,6 +217,26 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
             updateEndTime(day);
         }
         updateModifiedTabs();
+        updateFormEnabled();
+    }
+
+    private void updateFormEnabled() {
+        boolean employeeSelected = employeeComboBox.getSelectedItem() != null;
+        nameField.setEnabled(employeeSelected);
+        roleComboBox.setEnabled(employeeSelected);
+        vacationDaysSpinner.setEnabled(employeeSelected);
+        personalLeaveDaysSpinner.setEnabled(employeeSelected);
+        resetPersonalDataButton.setEnabled(employeeSelected);
+        scheduleComboBox.setEnabled(employeeSelected);
+        boolean scheduleSelected = employeeSelected && scheduleComboBox.getSelectedItem() != null;
+        shiftTypeComboBox.setEnabled(scheduleSelected);
+        startDatePicker.setEnabled(scheduleSelected);
+        endDatePicker.setEnabled(scheduleSelected);
+        resetScheduleButton.setEnabled(scheduleSelected);
+        for (DayOfWeek day : workingDays.keySet()) {
+            workingDays.get(day).setEnabled(scheduleSelected);
+            startTimes.get(day).setEnabled(scheduleSelected && workingDays.get(day).isSelected());
+        }
     }
 
     private void resetSpinnerValue(JSpinner spinner, Object value) {
@@ -277,10 +309,6 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         try {
             vacationDaysSpinner.commitEdit();
             personalLeaveDaysSpinner.commitEdit();
-            if (scheduleComboBox.getSelectedItem() != null) {
-                startDateSpinner.commitEdit();
-                endDateSpinner.commitEdit();
-            }
             boolean personalDataChanged = hasPersonalDataChanges();
             boolean scheduleChanged = hasScheduleChanges();
             if (!personalDataChanged && !scheduleChanged) {
@@ -322,16 +350,21 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
         schedule.setId(selected.getId());
         schedule.setEmployee(employee);
         schedule.setShiftType((ShiftType) shiftTypeComboBox.getSelectedItem());
-        schedule.setStartDate(((Date) spinnerValue(startDateSpinner)).toInstant()
-                .atZone(ZoneId.systemDefault()).toLocalDate());
-        schedule.setEndDate(((Date) spinnerValue(endDateSpinner)).toInstant()
-                .atZone(ZoneId.systemDefault()).toLocalDate());
+        schedule.setStartDate(datePickerValue(startDatePicker));
+        schedule.setEndDate(datePickerValue(endDatePicker));
         for (DayOfWeek day : workingDays.keySet()) {
             if (workingDays.get(day).isSelected()) {
                 schedule.setStartTime(day, (LocalTime) startTimes.get(day).getSelectedItem());
             }
         }
         return schedule;
+    }
+
+    private LocalDate datePickerValue(DatePicker picker) throws ParseException {
+        if (!picker.isTextFieldValid()) {
+            throw new ParseException("La fecha debe tener el formato dd/MM/yyyy.", 0);
+        }
+        return picker.getDate();
     }
 
     protected void showSuccess() {
@@ -367,7 +400,8 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
     private void updateEndTime(DayOfWeek day) {
         JComboBox<LocalTime> combo = startTimes.get(day);
         boolean working = workingDays.get(day).isSelected();
-        combo.setEnabled(working);
+        combo.setEnabled(working && employeeComboBox.getSelectedItem() != null
+                && scheduleComboBox.getSelectedItem() != null);
         LocalTime start = (LocalTime) combo.getSelectedItem();
         ShiftType shift = (ShiftType) shiftTypeComboBox.getSelectedItem();
         endTimes.get(day).setText(working && start != null && shift != null
@@ -378,7 +412,7 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
     @Override
     public void onShow(Employee employee) {
         Window window = SwingUtilities.getWindowAncestor(this);
-        if (window != null) window.setMinimumSize(new Dimension(850, 650));
+        if (window != null) window.setMinimumSize(new Dimension(850, 660));
         schedulesByEmployee = Map.of();
         setEmployees(List.of());
         tabs.setSelectedIndex(0);
@@ -400,6 +434,6 @@ public class ModificateEmployeePanel extends AbstractReturnScreen {
 
     @Override
     public String getScreenTitle() {
-        return "Gestionar empleado";
+        return "Modificar empleado";
     }
 }

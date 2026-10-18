@@ -54,7 +54,7 @@ public class ModificateSchedule implements Command<Void> {
             throw new BusinessException("No se ha podido actualizar la jornada.");
         }
         if (storedEmployee.teamId() != null) {
-            validateTeamCoverage(storedEmployee.teamId(), previous, employees, schedules, conn);
+            validateTeamCoverage(storedEmployee.teamId(), storedEmployee.teamName(), previous, employees, schedules, conn);
         }
     }
 
@@ -76,9 +76,19 @@ public class ModificateSchedule implements Command<Void> {
         return result.get();
     }
 
-    private void validateTeamCoverage(int teamId, ScheduleDto previous,
+    private void validateTeamCoverage(int teamId, String teamName, ScheduleDto previous,
                                       EmployeeGateway employees, ScheduleGateway schedules,
                                       Connection conn) throws PersistenceException {
+        // También se revisan las fechas que dejaban de cubrirse al acortar o mover la jornada.
+        LocalDate start = previous.startDate();
+        if (schedule.getStartDate().isBefore(start)) start = schedule.getStartDate();
+        LocalDate end = previous.endDate();
+        if (schedule.getEndDate().isAfter(end)) end = schedule.getEndDate();
+        // Solo se valida de hoy en adelante
+        LocalDate today = LocalDate.now();
+        if (end.isBefore(today)) return; //Si el final ya pasó, no hay nada que validar
+        if (start.isBefore(today)) start = today; //Si el inicio ya pasó, se valida desde hoy
+
         //todos los schedules a validar los guardamos en teamSchedules, para luego pasarlos a TeamCoverageValidator
         List<Schedule> teamSchedules = new ArrayList<>();
         for (EmployeeDto member : employees.findByTeamId(teamId, conn)) {
@@ -87,15 +97,10 @@ public class ModificateSchedule implements Command<Void> {
                 teamSchedules.add(ScheduleCreator.createSchedule(dto, teamEmployee));
             }
         }
-        // También se revisan las fechas que dejaban de cubrirse al acortar o mover la jornada.
-        LocalDate start = previous.startDate();
-        if (schedule.getStartDate().isBefore(start)) start = schedule.getStartDate();
-        LocalDate end = previous.endDate();
-        if (schedule.getEndDate().isAfter(end)) end = schedule.getEndDate();
         var requests = Factories.persistence.createLeaveRequestGateway()
                 .findByTeamIdAndDateRange(teamId, start, end, conn);
         //Los pasamos al validador:
-        TeamCoverageValidator.validate(start, end, teamSchedules, requests);
+        TeamCoverageValidator.validate(teamName, start, end, teamSchedules, requests);
     }
 
     private ScheduleDto createScheduleDto(int employeeId) {

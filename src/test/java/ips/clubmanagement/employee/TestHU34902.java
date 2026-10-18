@@ -1,17 +1,27 @@
 package ips.clubmanagement.employee;
 
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
+import ips.clubmanagement.model.entity.Role;
+import ips.clubmanagement.model.entity.ShiftType;
+import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.employee.commands.DeleteEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModificateEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModificateSchedule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,6 +66,109 @@ class TestHU34902 extends EmployeeTestDatabase {
         new ModificateSchedule(schedule).execute(conn);
         assertEquals(LocalTime.of(10, 0), ((java.sql.Time) value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
         assertEquals(5L, value("SELECT COUNT(*) FROM schedule"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"acortar", "desplazar"})
+    void rechazaCambiarVigenciaSiDejaFechasSinCobertura(String scenario) throws Exception {
+        // El empleado 1 es el único que cubre las mañanas de los lunes.
+        sql("DELETE FROM schedule WHERE employee_id=2");
+        if (scenario.equals("acortar")) schedule.setEndDate(end.minusWeeks(1));
+        else {
+            schedule.setStartDate(start.plusWeeks(1));
+            schedule.setEndDate(end.plusWeeks(1));
+        }
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> new ModificateSchedule(schedule).execute(conn));
+        assertTrue(error.getMessage().contains("El equipo «Equipo» se quedaría sin personal"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"soloPasado", "pasadoYFuturo", "huecoDesdeHoy"})
+    void compruebaCoberturaSoloDesdeHoy(String scenario) throws Exception {
+        LocalDate today = LocalDate.now();
+        LocalDate previousStart = today.minusWeeks(4);
+        LocalDate previousEnd = scenario.equals("soloPasado") ? today.minusDays(1) : end;
+        sql("UPDATE schedule SET start_date=?,end_date=? WHERE id=1", previousStart, previousEnd);
+        schedule.setStartDate(previousStart);
+        schedule.setEndDate(previousEnd);
+        schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
+        // En el pasado solo estaba la jornada 1: había huecos que ahora se ignoran.
+        sql("UPDATE schedule SET start_date=? WHERE employee_id<>1", today);
+        if (scenario.equals("huecoDesdeHoy")) {
+            sql("DELETE FROM schedule WHERE employee_id=2");
+            assertThrows(BusinessException.class, () -> new ModificateSchedule(schedule).execute(conn));
+        } else {
+            assertDoesNotThrow(() -> new ModificateSchedule(schedule).execute(conn));
+            assertEquals(LocalTime.of(10, 0),
+                    ((java.sql.Time) value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
+        }
+    }
+
+    @Test
+    void revierteDatosPersonalesYJornadaSiFallaLaCobertura(@TempDir Path directory) throws Exception {
+        // El servicio real se ejecuta en otro proceso con una BD aislada, como en las HU de incidencias.
+        Path resources = directory.resolve("src/main/resources");
+        Files.createDirectories(resources.resolve("config"));
+        Files.createDirectories(resources.resolve("sqlScripts"));
+        Files.createDirectories(resources.resolve("queries"));
+        Files.writeString(resources.resolve("config/db.properties"),
+                "datasource.driver=org.h2.Driver\n"
+                        + "datasource.url=jdbc:h2:mem:hu34902;MODE=MySQL;DB_CLOSE_DELAY=-1\n");
+        Files.copy(Path.of("src/main/resources/sqlScripts/reset.sql"), resources.resolve("sqlScripts/reset.sql"));
+        try (var files = Files.list(Path.of("src/main/resources/queries"))) {
+            for (Path source : files.filter(p -> p.toString().endsWith(".properties")).toList()) {
+                Files.copy(source, resources.resolve("queries").resolve(source.getFileName()));
+            }
+        }
+        String classpath = java.util.Arrays.stream(System.getProperty("surefire.test.class.path",
+                        System.getProperty("java.class.path")).split(java.io.File.pathSeparator))
+                .map(p -> Path.of(p).toAbsolutePath().toString())
+                .collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator));
+        Path output = directory.resolve("output.txt");
+        Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", classpath, TestHU34902.class.getName())
+                .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        try {
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "La prueba de rollback no ha terminado.");
+            assertEquals(0, process.exitValue(), Files.readString(output));
+        } finally {
+            if (process.isAlive()) process.destroyForcibly().waitFor();
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        AppDatabase database = new AppDatabase();
+        database.createDatabase(false);
+        TestHU34902 test = new TestHU34902();
+        try (var connection = database.getConnection()) {
+            test.conn = connection;
+            test.employee = new Employee();
+            test.employee.setName("Actualizado");
+            test.employee.setRole(Role.EMPLOYEE);
+            test.employee.setVacationDays(15);
+            test.employee.setPersonalLeaveDays(8);
+            test.schedule = new Schedule();
+            test.schedule.setEmployee(test.employee);
+            test.schedule.setShiftType(ShiftType.FULL_TIME);
+            test.schedule.setStartDate(test.start);
+            test.schedule.setEndDate(test.end);
+            for (int day = 1; day <= 5; day++) {
+                test.schedule.setStartTime(DayOfWeek.of(day), Schedule.OPENING_TIME);
+            }
+            test.prepareTeam();
+            test.sql("DELETE FROM schedule WHERE employee_id=2");
+            connection.commit();
+            test.schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
+            BusinessException error = assertThrows(BusinessException.class,
+                    () -> new EmployeeServiceImpl().modificateEmployeeAndSchedule(test.employee, test.schedule));
+            assertTrue(error.getMessage().contains("El equipo «Equipo» se quedaría sin personal"));
+            assertEquals("Empleado 1", test.value("SELECT name FROM employee WHERE id=1"));
+            assertEquals(22, test.value("SELECT vacation_days FROM employee WHERE id=1"));
+            assertEquals(11, test.value("SELECT personal_leave_days FROM employee WHERE id=1"));
+            assertEquals(Schedule.OPENING_TIME,
+                    ((java.sql.Time) test.value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
+        }
     }
 
     @ParameterizedTest
@@ -113,7 +226,38 @@ class TestHU34902 extends EmployeeTestDatabase {
             if (parts[0].equals("editar")) new ModificateSchedule(schedule).execute(conn);
             else new DeleteEmployee(employee).execute(conn);
         });
-        assertTrue(error.getMessage().contains("El equipo se quedaría sin personal"));
+        assertTrue(error.getMessage().contains("El equipo «Equipo» se quedaría sin personal"));
+        assertEquals(true, value("SELECT is_active FROM employee WHERE id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"inicio", "intermedio", "cierre", "diaCompleto"})
+    void avisoIndicaEquipoYElIntervaloSinPersonal(String scenario) throws Exception {
+        sql("UPDATE schedule SET monday_start=NULL WHERE employee_id<>1");
+        String interval;
+        switch (scenario) {
+            case "inicio" -> {
+                sql("UPDATE schedule SET monday_start='10:00:00' WHERE id=2");
+                interval = "de 08:00 a 10:00";
+            }
+            case "intermedio" -> {
+                sql("UPDATE schedule SET monday_start='08:00:00',shift_type='HALF_TIME' WHERE id=2");
+                sql("UPDATE schedule SET monday_start='14:00:00',shift_type='HALF_TIME' WHERE id=3");
+                interval = "de 12:00 a 14:00";
+            }
+            case "cierre" -> {
+                sql("UPDATE schedule SET monday_start='08:00:00' WHERE id=2");
+                interval = "de 16:00 a 20:00";
+            }
+            case "diaCompleto" -> interval = "de 08:00 a 20:00";
+            default -> throw new IllegalArgumentException(scenario);
+        }
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> new DeleteEmployee(employee).execute(conn));
+        assertTrue(error.getMessage().contains("El equipo «Equipo» se quedaría sin personal"));
+        assertTrue(error.getMessage().contains(start.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+        assertTrue(error.getMessage().contains("lunes"));
+        assertTrue(error.getMessage().contains(interval), error.getMessage());
         assertEquals(true, value("SELECT is_active FROM employee WHERE id=1"));
     }
 

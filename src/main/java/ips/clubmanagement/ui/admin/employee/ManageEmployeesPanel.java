@@ -21,6 +21,7 @@ public class ManageEmployeesPanel extends AbstractIntermediateScreen {
         if (this.menuScreens != null) return this.menuScreens;
         menuScreens = new ArrayList<>();
 
+        menuScreens.add(new AddEmployeePanel(this));
         menuScreens.add(new ModificateEmployeePanel(this));
         menuScreens.add(new DeleteEmployeePanel(this));
         return menuScreens;

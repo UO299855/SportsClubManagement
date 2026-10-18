@@ -78,7 +78,7 @@ public class DeleteEmployee implements Command<Void> {
             LocalDate start = previous.startDate().isBefore(today) ? today : previous.startDate();
             var requests = Factories.persistence.createLeaveRequestGateway() //Vacaciones o permisos de empleado
                     .findByTeamIdAndDateRange(storedEmployee.teamId(), start, previous.endDate(), conn);
-            TeamCoverageValidator.validate(start, previous.endDate(), teamSchedules, requests);
+            TeamCoverageValidator.validate(storedEmployee.teamName(), start, previous.endDate(), teamSchedules, requests);
         }
     }
 }
