@@ -8,12 +8,13 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.entity.LeaveType;
 import ips.clubmanagement.model.service.command.Command;
+import ips.clubmanagement.model.service.leave_request.CreateLeaveRequestResult;
 
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.List;
 
-public class CreateLeaveRequest implements Command<Integer> {
+public class CreateLeaveRequest implements Command<CreateLeaveRequestResult> {
 
     private final int employeeId;
     private final LocalDate startDate;
@@ -25,34 +26,6 @@ public class CreateLeaveRequest implements Command<Integer> {
 
     private final LeaveRequestGateway requests =
             Factories.persistence.createLeaveRequestGateway();
-
-    private static void checkParams(
-            int employeeId,
-            LocalDate startDate,
-            LocalDate endDate,
-            LeaveType type) {
-
-        if (employeeId <= 0) {
-            throw new IllegalArgumentException(
-                    "El identificador del empleado no es válido");
-        }
-        if (startDate == null) {
-            throw new IllegalArgumentException(
-                    "La fecha de inicio es obligatoria");
-        }
-        if (endDate == null) {
-            throw new IllegalArgumentException(
-                    "La fecha de fin es obligatoria");
-        }
-        if (endDate.isBefore(startDate)) {
-            throw new IllegalArgumentException(
-                    "La fecha de fin no puede ser anterior a la fecha de inicio");
-        }
-        if (type == null) {
-            throw new IllegalArgumentException(
-                    "El tipo de solicitud es obligatorio");
-        }
-    }
 
     public CreateLeaveRequest(
             int employeeId,
@@ -68,39 +41,60 @@ public class CreateLeaveRequest implements Command<Integer> {
         this.type = type;
     }
 
+    private static void checkParams(
+            int employeeId,
+            LocalDate startDate,
+            LocalDate endDate,
+            LeaveType type) {
+
+        if (employeeId <= 0) {
+            throw new IllegalArgumentException("El identificador del empleado no es válido");
+        }
+
+        if (startDate == null) {
+            throw new IllegalArgumentException("La fecha de inicio es obligatoria");
+        }
+
+        if (endDate == null) {
+            throw new IllegalArgumentException("La fecha de fin es obligatoria");
+        }
+
+        if (endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la fecha de inicio");
+        }
+
+        if (type == null) {
+            throw new IllegalArgumentException("El tipo de solicitud es obligatorio");
+        }
+    }
+
     @Override
-    public Integer execute(Connection conn) {
+    public CreateLeaveRequestResult execute(Connection conn) {
         validateInput();
 
         if (!employees.existsActive(employeeId, conn)) {
-            throw new BusinessException(
-                    "El empleado no existe o está inactivo");
+            throw new BusinessException("El empleado no existe o está inactivo");
         }
 
-        EmployeeGateway.EmployeeDto employee = employees.findById(
-                employeeId, conn
-        ).orElseThrow(() -> new BusinessException(
-                "No se ha encontrado el empleado"));
+        EmployeeGateway.EmployeeDto employee =
+                employees.findById(employeeId, conn).orElseThrow(() ->
+                        new BusinessException("No se ha encontrado el empleado"));
 
         List<LeaveRequestDto> overlappingRequests =
-                requests.findOverlappingByEmployeeId(
-                        employeeId, startDate, endDate, conn);
+                requests.findOverlappingByEmployeeId(employeeId, startDate, endDate, conn);
 
-        boolean rejected = !overlappingRequests.isEmpty();
-
+        boolean rejected = overlappingRequests.stream().anyMatch(request ->
+                LeaveStatus.APPROVED.name().equals(request.status()));
         if (violatesAnnualBalance(conn)) {
             rejected = true;
         }
-
         if (employee.teamId() != null
                 && violatesTeamCoverage(employee.teamId(), conn)) {
             rejected = true;
         }
-
         LeaveStatus status = rejected
                 ? LeaveStatus.REJECTED
                 : LeaveStatus.PENDING;
-
         LeaveRequestDto request = new LeaveRequestDto(
                 null,
                 employeeId,
@@ -109,49 +103,30 @@ public class CreateLeaveRequest implements Command<Integer> {
                 type.name(),
                 status.name()
         );
-
-        return requests.insert(request, conn);
+        int requestId = requests.insert(request, conn);
+        return new CreateLeaveRequestResult(requestId, status.name()
+        );
     }
 
     private boolean violatesAnnualBalance(Connection conn) {
         try {
-            LeaveRequestRules.validateAnnualBalance(
-                    employeeId, startDate, endDate, type, conn);
+            LeaveRequestRules.validateAnnualBalance(employeeId, startDate, endDate, type, conn);
             return false;
-        } catch (BusinessException e) {
+        } catch (BusinessException exception) {
             return true;
         }
     }
 
-    private boolean violatesTeamCoverage(
-            int teamId,
-            Connection conn) {
-
+    private boolean violatesTeamCoverage(int teamId, Connection conn) {
         try {
-            LeaveRequestRules.validateTeamCoverage(
-                    employeeId, teamId, startDate, endDate, conn);
+            LeaveRequestRules.validateTeamCoverage(employeeId, teamId, startDate, endDate, conn);
             return false;
-        } catch (BusinessException e) {
+        } catch (BusinessException exception) {
             return true;
         }
     }
 
     private void validateInput() {
-        if (employeeId <= 0) {
-            throw new BusinessException(
-                    "El identificador del empleado no es válido");
-        }
-        if (startDate == null || endDate == null) {
-            throw new BusinessException(
-                    "Las fechas de inicio y fin son obligatorias");
-        }
-        if (endDate.isBefore(startDate)) {
-            throw new BusinessException(
-                    "La fecha de fin no puede ser anterior a la fecha de inicio");
-        }
-        if (type == null) {
-            throw new BusinessException(
-                    "El tipo de solicitud es obligatorio");
-        }
+        checkParams(employeeId, startDate, endDate, type);
     }
 }

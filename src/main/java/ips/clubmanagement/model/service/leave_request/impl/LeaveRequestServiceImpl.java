@@ -5,6 +5,7 @@ import ips.clubmanagement.model.entity.LeaveRequest;
 import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.entity.LeaveType;
 import ips.clubmanagement.model.service.command.CommandExecutor;
+import ips.clubmanagement.model.service.leave_request.CreateLeaveRequestResult;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.leave_request.commands.CreateLeaveRequest;
 import ips.clubmanagement.model.service.leave_request.commands.FindAllPendingLeaveRequests;
@@ -18,7 +19,7 @@ import java.util.List;
 public class LeaveRequestServiceImpl implements LeaveRequestService {
 
     @Override
-    public int createRequest(int employeeId, LocalDate startDate, LocalDate endDate, LeaveType type) {
+    public CreateLeaveRequestResult createRequest(int employeeId, LocalDate startDate, LocalDate endDate, LeaveType type) {
         return CommandExecutor.execute(new CreateLeaveRequest(employeeId, startDate, endDate, type));
     }
 

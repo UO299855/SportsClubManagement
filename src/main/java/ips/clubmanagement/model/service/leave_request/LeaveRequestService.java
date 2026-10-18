@@ -9,7 +9,7 @@ import java.util.List;
 
 public interface LeaveRequestService {
 
-    int createRequest(
+    CreateLeaveRequestResult createRequest(
             int employeeId,
             LocalDate startDate,
             LocalDate endDate,

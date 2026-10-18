@@ -1,9 +1,11 @@
+
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.LeaveType;
+import ips.clubmanagement.model.service.leave_request.CreateLeaveRequestResult;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.util.DateUtil;
@@ -42,8 +44,10 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen {
             "Selecciona un tipo de ausencia.";
     private static final String MESSAGE_CONFIRM =
             "¿Quieres enviar esta solicitud de ausencia?";
-    private static final String MESSAGE_SUCCESS =
-            "La solicitud se ha creado correctamente y está pendiente de aprobación.";
+    private static final String MESSAGE_PENDING =
+            "La solicitud se ha registrado y está pendiente de aprobación por el administrador.";
+    private static final String MESSAGE_REJECTED =
+            "La solicitud ha sido rechazada automáticamente por incumplir las reglas de negocio.";
     private static final String MESSAGE_ERROR =
             "No se ha podido crear la solicitud.";
 
@@ -213,16 +217,27 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen {
         }
 
         try {
-            int requestId = service.createRequest(
+            CreateLeaveRequestResult result = service.createRequest(
                     selectedEmployee.getId(),
                     startDate,
                     endDate,
                     type
             );
 
+            String message;
+
+            if ("REJECTED".equalsIgnoreCase(result.getStatus())) {
+                message = MESSAGE_REJECTED;
+            } else if ("PENDING".equalsIgnoreCase(result.getStatus())) {
+                message = MESSAGE_PENDING;
+            } else {
+                showError(MESSAGE_ERROR);
+                return;
+            }
+
             JOptionPane.showMessageDialog(
                     this,
-                    MESSAGE_SUCCESS + "\nReferencia: " + requestId,
+                    message + "\nReferencia: " + result.getRequestId(),
                     TITLE,
                     JOptionPane.INFORMATION_MESSAGE
             );
