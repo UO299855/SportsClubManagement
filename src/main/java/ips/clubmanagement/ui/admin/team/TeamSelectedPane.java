@@ -3,7 +3,6 @@ package ips.clubmanagement.ui.admin.team;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
-import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;

@@ -4,6 +4,7 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.PropertiesUtil;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
+import ips.clubmanagement.model.entity.Role;
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ArrayListHandler;
 
@@ -116,7 +117,19 @@ public class EmployeeGatewayImpl implements EmployeeGateway {
 
     @Override
     public List<EmployeeDto> findWithoutTeam(Connection conn) throws PersistenceException {
+        return this.findWithoutTeam(true, conn);
+    }
+
+    @Override
+    public List<EmployeeDto> findWithoutTeam(boolean leaveAdminsOut, Connection conn) throws PersistenceException {
         String query = QUERIES.getProperty("employee.findWithoutTeam");
-        return AppDatabase.executeQueryPojo(EmployeeDto.class, query, conn);
+        var teamLess = AppDatabase.executeQueryPojo(EmployeeDto.class, query, conn);
+        if(leaveAdminsOut) {
+            teamLess = teamLess.stream()
+                    .filter(dto ->
+                            !Role.ADMIN.toString().equalsIgnoreCase(dto.role())
+                    ).toList();
+        }
+        return teamLess;
     }
 }
