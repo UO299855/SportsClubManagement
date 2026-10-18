@@ -7,11 +7,12 @@ import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.LeaveStatus;
+import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 
-public class UpdateLeaveRequestStatus {
+public class UpdateLeaveRequestStatus implements Command<Void> {
 
     private final int requestId;
     private final LeaveStatus status;
@@ -21,7 +22,8 @@ public class UpdateLeaveRequestStatus {
         this.status = status;
     }
 
-    public void execute() {
+    @Override
+    public Void execute(Connection conn) {
         validateInput();
 
         LeaveRequestGateway requests =
@@ -30,40 +32,34 @@ public class UpdateLeaveRequestStatus {
         EmployeeGateway employees =
                 Factories.persistence.createEmployeeGateway();
 
-        try (Connection conn = new AppDatabase().getConnection()) {
-            LeaveRequestDto request = requests.findById(requestId, conn)
-                    .orElseThrow(() -> new BusinessException(
-                            "No existe la solicitud indicada"));
+        LeaveRequestDto request = requests.findById(requestId, conn)
+                .orElseThrow(() -> new BusinessException(
+                        "No existe la solicitud indicada"));
 
-            if (!LeaveStatus.PENDING.name().equals(request.status())) {
-                throw new BusinessException(
-                        "Solo se pueden modificar solicitudes pendientes");
-            }
-
-            EmployeeGateway.EmployeeDto employee =
-                    employees.findById(request.employeeId(), conn)
-                            .orElseThrow(() -> new BusinessException(
-                                    "No se ha encontrado el empleado"));
-
-            boolean updated = requests.updateStatus(
-                    requestId, status.name(), conn);
-
-            if (!updated) {
-                throw new BusinessException(
-                        "No se ha podido actualizar la solicitud");
-            }
-
-            if (status == LeaveStatus.APPROVED
-                    && employee.teamId() != null) {
-                new RevalidateTeamLeaveRequests(
-                        employee.teamId()).execute(conn);
-            }
-
-        } catch (SQLException e) {
+        if (!LeaveStatus.PENDING.name().equals(request.status())) {
             throw new BusinessException(
-                    "Error al acceder a la base de datos "
-                            + "al actualizar la solicitud de ausencia");
+                    "Solo se pueden modificar solicitudes pendientes");
         }
+
+        EmployeeGateway.EmployeeDto employee =
+                employees.findById(request.employeeId(), conn)
+                        .orElseThrow(() -> new BusinessException(
+                                "No se ha encontrado el empleado"));
+
+        boolean updated = requests.updateStatus(
+                requestId, status.name(), conn);
+
+        if (!updated) {
+            throw new BusinessException(
+                    "No se ha podido actualizar la solicitud");
+        }
+
+        if (status == LeaveStatus.APPROVED
+                && employee.teamId() != null) {
+            new RevalidateTeamLeaveRequests(
+                    employee.teamId()).execute(conn);
+        }
+        return null;
     }
 
     private void validateInput() {

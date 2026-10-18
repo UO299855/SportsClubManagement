@@ -13,6 +13,9 @@ public class FindSwimmingpools {
         if(team == null) {
             throw new IllegalArgumentException("El equipo no puede ser nulo.");
         }
+        if (team.getId() == null) {
+            throw new IllegalArgumentException("El equipo debe tener un ID válido.");
+        }
         this.teamId = team.getId();
     }
     public List<Facility> execute() {

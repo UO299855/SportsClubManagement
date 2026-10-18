@@ -16,6 +16,7 @@ import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -130,7 +131,6 @@ final class LeaveRequestRules {
         if (FACILITIES.findByTeamId(teamId, conn).isEmpty()) {
             return;
         }
-
         List<EmployeeGateway.EmployeeDto> employees =
                 EMPLOYEES.findByTeamId(teamId, conn);
 
@@ -144,34 +144,25 @@ final class LeaveRequestRules {
         for (LocalDate date = startDate;
              !date.isAfter(endDate);
              date = date.plusDays(1)) {
-
             if (!ClubOpeningHours.isOpenDay(date.getDayOfWeek())) {
                 continue;
             }
-
             List<Interval> intervals = new ArrayList<>();
-
             for (EmployeeGateway.EmployeeDto employee : employees) {
                 if (Objects.equals(employee.id(), employeeId)
                         || !Boolean.TRUE.equals(employee.isActive())
                         || isOnLeave(employee.id(), date, requests)) {
                     continue;
                 }
-
-                ScheduleGateway.ScheduleDto schedule =
-                        findSchedule(employee.id(), date, schedules);
-
+                ScheduleGateway.ScheduleDto schedule = findSchedule(employee.id(), date, schedules);
                 if (schedule == null) {
                     continue;
                 }
-
                 LocalTime shiftStart = startTime(
                         schedule, date.getDayOfWeek());
-
                 if (shiftStart == null) {
                     continue;
                 }
-
                 LocalTime shiftEnd = shiftStart.plusHours(
                         shiftDuration(schedule.shiftType()));
 
@@ -189,10 +180,14 @@ final class LeaveRequestRules {
 
             if (!coversOpeningHours(intervals)) {
                 throw new BusinessException(
-                        "No se puede garantizar la cobertura del equipo el día"
-                                + date);
+                        "No se puede garantizar la cobertura del equipo el día "
+                                + toLegibleDate(date));
             }
         }
+    }
+
+    private static String toLegibleDate(LocalDate date) {
+        return date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     private static LocalDate getPeriodStart(LocalDate date) {
