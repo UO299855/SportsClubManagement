@@ -1,15 +1,11 @@
 package ips.clubmanagement.model.service.swimmingpool.commands;
 
-import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.WaterMeasurementGateway;
-import ips.clubmanagement.db.tdg.impl.GatewayFactoryImpl;
-import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
@@ -37,10 +33,7 @@ public class AddWaterMeasurement implements Command<Void> {
                 measurement.getCalciumHardness(),
                 measurement.getCyanuricAcid()
         );
-        GatewayFactoryImpl
-                .getInstance()
-                .createWaterMeasurementGateway()
-                .insert(dto, conn);
+        Factories.persistence.createWaterMeasurementGateway().insert(dto, conn);
         return null;
     }
 }

@@ -13,4 +13,5 @@ public interface PoolMonitorService {
     List<Facility> findSwimmingPools(Team team);
     String getIncidentMessage(WaterMeasurement measurement);
     boolean makesSense(WaterMeasurement measurement);
+    boolean recordMeasurement(WaterMeasurement measurement);
 }

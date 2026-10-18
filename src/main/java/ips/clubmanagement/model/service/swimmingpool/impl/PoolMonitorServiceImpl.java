@@ -18,9 +18,8 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
 
     @Override
     public void openPoolIncidence(WaterMeasurement measurement) {
-        new OpenPoolIncidence(measurement).execute();
+        CommandExecutor.execute(new OpenPoolIncidence(measurement));
     }
-
     @Override
     public List<Facility> findSwimmingPools(Team team) {
         return new FindSwimmingpools(team).execute();
@@ -39,5 +38,10 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
     @Override
     public boolean makesSense(WaterMeasurement measurement) {
         return new MakesSense(measurement).execute();
+    }
+
+    @Override
+    public boolean recordMeasurement(WaterMeasurement measurement) {
+        return CommandExecutor.execute(new RecordWaterMeasurement(measurement));
     }
 }

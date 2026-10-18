@@ -186,25 +186,16 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
             );
             return;
         }
-
-        boolean valuesValid = service.checkPoolValues(measurement);
-        service.addWaterMeasurement(measurement);
-
+        boolean valuesValid = service.recordMeasurement(measurement);
         if (!valuesValid) {
-            service.openPoolIncidence(measurement);
-
             JOptionPane.showMessageDialog(
                     this,
-                    INCIDENCE_MESSAGE,
-                    INCIDENCE_TITLE,
-                    JOptionPane.WARNING_MESSAGE
+                    INCIDENCE_MESSAGE
             );
         } else {
             JOptionPane.showMessageDialog(
                     this,
-                    NO_INCIDENCE_MESSAGE,
-                    NO_INCIDENCE_TITLE,
-                    JOptionPane.INFORMATION_MESSAGE
+                    NO_INCIDENCE_MESSAGE
             );
         }
     }
@@ -306,5 +297,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
         txtAlkalinity.setText("");
         txtCyanuricAcid.setText("");
         txtCalciumHardness.setText("");
+        cmbFacility.setSelectedIndex(-1);
     }
 }
