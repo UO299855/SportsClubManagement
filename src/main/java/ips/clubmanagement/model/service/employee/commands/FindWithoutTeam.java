@@ -1,19 +1,16 @@
 package ips.clubmanagement.model.service.employee.commands;
 
-import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
+import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.List;
 
-public class FindWithoutTeam {
+public class FindWithoutTeam implements Command<List<Employee>> {
 
     private final boolean leaveAdminsOut;
 
@@ -21,8 +18,8 @@ public class FindWithoutTeam {
         this.leaveAdminsOut = leaveAdminsOut;
     }
 
-    public List<Employee> findWithoutTeam() {
-        try (Connection conn = new AppDatabase().getConnection()) {
+    @Override
+    public List<Employee> execute(Connection conn) throws PersistenceException {
         var result = Factories.persistence.createEmployeeGateway()
                 .findWithoutTeam(conn)
                 .stream()
@@ -32,11 +29,6 @@ public class FindWithoutTeam {
             result = result.stream().filter(e -> e.getRole() != Role.ADMIN).toList();
         }
         return result;
-        } catch (SQLException e) {
-            throw new AppDbSetupException(e);
-        } catch (PersistenceException e) {
-            throw new BusinessException(e);
-        }
     }
 
 }

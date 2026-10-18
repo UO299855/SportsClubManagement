@@ -15,7 +15,7 @@ public class Schedule {
     //  All teams must be covered by at least one employee during the next 90 days
     public static final int CHECK_TIME_HORIZON = 90;
 
-    public final static LocalTime OPENING_TIME = LocalTime.of(9,0);
+    public final static LocalTime OPENING_TIME = LocalTime.of(8,0);
     public final static LocalTime CLOSING_TIME = LocalTime.of(20,0);
 
     private Integer id;

@@ -15,6 +15,8 @@ import java.util.Optional;
 import java.util.Properties;
 
 public class EmployeeGatewayImpl implements EmployeeGateway {
+    //INFO: Los empleados eliminados tienen el atributo active en false, pero no se eliminan de la bd
+    //Todos los metodos de búsqueda ya filtran por active = true
 
     // This queries file has everything we need (so far)
     private final static Properties QUERIES = PropertiesUtil.loadFromFile(

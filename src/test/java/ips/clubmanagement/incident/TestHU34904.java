@@ -1,8 +1,9 @@
-
 package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.FacilityType;
@@ -40,7 +41,7 @@ public class TestHU34904 {
             "leastBusy",
             "differentTeam",
             "withoutSchedule",
-            "overnightShift",
+            "singleEligibleSchedule",
             "noEligibleEmployee",
             "duplicateSameDay",
             "duplicateAcrossCreators",
@@ -52,7 +53,25 @@ public class TestHU34904 {
             "commentsAndStatus",
             "commentWhileAssigned",
             "commentPermissions",
-            "facilities"
+            "facilities",
+            "duplicateThreeReports",
+            "duplicateWhilePendingReply",
+            "duplicateDifferentTimeSameDay",
+            "reopenAfterRealClose",
+            "previousDayNotDuplicated",
+            "leastBusyCountsPendingReply",
+            "leastBusyIgnoresClosed",
+            "inactiveAssigneeExcluded",
+            "otherTeamAssignee",
+            "adminNeverAssigned",
+            "employeeWithoutTeamExcluded",
+            "expiredScheduleExcluded",
+            "scheduleWithNoWorkingDaysExcluded",
+            "createdIncidentDtoFields",
+            "commentsDtoAndOrder",
+            "historyDtoAndOrder",
+            "rollbackCreateOnHistoryFailure",
+            "rollbackDuplicateOnCommentFailure"
     })
     void hu34904(String scenario) throws Exception {
 
@@ -271,8 +290,8 @@ public class TestHU34904 {
                 assertEquals(0, count(db, "incident"));
             }
 
-            // JORNADA NOCTURNA
-            case "overnightShift" -> {
+            // UNICO EMPLEADO CON TURNO VALIDO
+            case "singleEligibleSchedule" -> {
 
                 update(
                         db,
@@ -286,13 +305,13 @@ public class TestHU34904 {
                                 + "WHERE id=3"
                 );
 
-                insertSchedule(db, 2, "'23:00:00'");
+                insertSchedule(db, 2, "'08:00:00'");
 
                 int id = service.createIncident(
                         1,
                         1,
                         IncidentType.OTHER,
-                        "Turno nocturno"
+                        "Turno valido"
                 );
 
                 assertEquals(2, assignee(db, id));
@@ -731,6 +750,208 @@ public class TestHU34904 {
                 );
             }
 
+
+            // VARIOS AVISOS EQUIVALENTES SOLO CREAN UNA INCIDENCIA
+            case "duplicateThreeReports" -> {
+                int id = service.createIncident(2, 1, IncidentType.FACILITIES, "Original");
+                int assignedBefore = assignee(db, id);
+                assertEquals(id, service.createIncident(3, 1, IncidentType.FACILITIES, "Segundo aviso"));
+                assertEquals(id, service.createIncident(2, 1, IncidentType.FACILITIES, "Tercer aviso"));
+                assertEquals(1, count(db, "incident"));
+                assertEquals(2, count(db, "incident_comment"));
+                assertEquals(2, count(db, "incident_history"));
+                assertEquals(assignedBefore, assignee(db, id));
+                assertEquals("Original", single(db,
+                        "SELECT description FROM incident WHERE id=?", id)[0]);
+                List<Object[]> comments = query(db,
+                        "SELECT author_id,content FROM incident_comment WHERE incident_id=? ORDER BY id", id);
+                assertEquals(3, number(comments.get(0)[0]));
+                assertEquals("Segundo aviso", comments.get(0)[1]);
+                assertEquals(2, number(comments.get(1)[0]));
+                assertEquals("Tercer aviso", comments.get(1)[1]);
+            }
+
+            // UNA INCIDENCIA PENDIENTE DE RESPUESTA SIGUE CONSIDERANDOSE ABIERTA
+            case "duplicateWhilePendingReply" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Original");
+                update(db, "UPDATE incident SET status='PENDING_REPLY' WHERE id=?", id);
+                assertEquals(id, service.createIncident(3, 1, IncidentType.OTHER, "Nuevo aviso"));
+                assertEquals("PENDING_REPLY", status(db, id));
+                assertEquals(1, count(db, "incident"));
+                assertEquals(1, count(db, "incident_comment"));
+                assertEquals(2, count(db, "incident_history"));
+            }
+
+            // EL DUPLICADO SE CALCULA POR DIA NATURAL Y NO POR HORA
+            case "duplicateDifferentTimeSameDay" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Aviso de hoy");
+                update(db, "UPDATE incident SET created_at=CURRENT_DATE WHERE id=?", id);
+                assertEquals(id, service.createIncident(3, 1, IncidentType.OTHER, "Otro momento"));
+                assertEquals(1, count(db, "incident"));
+            }
+
+            // DESPUES DE CERRAR SE ADMITE OTRA INCIDENCIA DEL MISMO TIPO
+            case "reopenAfterRealClose" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Primera");
+                service.closeIncident(id, assignee(db, id), "Resuelta");
+                int next = service.createIncident(2, 1, IncidentType.OTHER, "Nueva averia");
+                assertNotEquals(id, next);
+                assertEquals("CLOSED", status(db, id));
+                assertEquals("ASSIGNED", status(db, next));
+                assertEquals(2, count(db, "incident"));
+                assertEquals(1, count(db, "incident_comment"));
+                assertEquals(5, count(db, "incident_history"));
+            }
+
+            // MISMA INSTALACION Y TIPO EN DISTINTO DIA NATURAL
+            case "previousDayNotDuplicated" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Ayer");
+                update(db, "UPDATE incident SET created_at=DATEADD('SECOND',-1,CURRENT_DATE) WHERE id=?", id);
+                int today = service.createIncident(3, 1, IncidentType.OTHER, "Hoy");
+                assertNotEquals(id, today);
+                assertEquals(2, count(db, "incident"));
+                assertEquals(0, count(db, "incident_comment"));
+            }
+
+            // PENDING_REPLY CUENTA COMO INCIDENCIA PENDIENTE PARA EL REPARTO
+            case "leastBusyCountsPendingReply" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Primera");
+                assertEquals(2, assignee(db, id));
+                service.requestIncidentDetails(id, 2, "Necesito mas datos");
+                int next = service.createIncident(2, 2, IncidentType.OTHER, "Segunda");
+                assertEquals(3, assignee(db, next));
+            }
+
+            // LAS INCIDENCIAS CERRADAS NO DEBEN PENALIZAR EL REPARTO
+            case "leastBusyIgnoresClosed" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Primera");
+                service.closeIncident(id, 2, "Resuelta");
+                int next = service.createIncident(2, 2, IncidentType.OTHER, "Segunda");
+                assertEquals(2, assignee(db, next));
+            }
+
+            // UN TRABAJADOR INACTIVO NO ES CANDIDATO
+            case "inactiveAssigneeExcluded" -> {
+                update(db, "UPDATE employee SET is_active=FALSE WHERE id=2");
+                int id = service.createIncident(1, 1, IncidentType.OTHER, "Mantenimiento");
+                assertEquals(3, assignee(db, id));
+            }
+
+            // EL CANDIDATO DEBE PERTENECER AL EQUIPO DE LA INSTALACION
+            case "otherTeamAssignee" -> {
+                update(db, "INSERT INTO facility(id,name,type,team_id) VALUES (3,'Pista','TENNIS_COURT',2)");
+                int id = service.createIncident(1, 3, IncidentType.FACILITIES, "Pista rota");
+                assertEquals(5, assignee(db, id));
+            }
+
+            // EL ADMINISTRADOR NO PUEDE SER ASIGNADO, AUNQUE TENGA TURNO
+            case "adminNeverAssigned" -> {
+                insertSchedule(db, 1, "'08:00:00'");
+                update(db, "UPDATE employee SET is_active=FALSE WHERE id IN (2,3)");
+                assertThrows(IllegalStateException.class,
+                        () -> service.createIncident(1, 1, IncidentType.OTHER, "Sin empleados"));
+                assertEquals(0, count(db, "incident"));
+            }
+
+            // EL EMPLEADO SIN EQUIPO NO CONSERVA LA ASIGNACION A LA INSTALACION
+            case "employeeWithoutTeamExcluded" -> {
+                update(db, "UPDATE employee SET team_id=NULL WHERE id=2");
+                int id = service.createIncident(1, 1, IncidentType.OTHER, "Sin equipo");
+                assertEquals(3, assignee(db, id));
+            }
+
+            // NO SE PUEDE ASIGNAR AL EMPLEADO SI SU JORNADA YA EXPIRO
+            case "expiredScheduleExcluded" -> {
+                update(db, "UPDATE schedule SET start_date=DATEADD('DAY',-30,CURRENT_DATE),"
+                        + " end_date=DATEADD('DAY',-2,CURRENT_DATE) WHERE employee_id=2");
+                int id = service.createIncident(1, 1, IncidentType.OTHER, "Turno expirado");
+                assertEquals(3, assignee(db, id));
+            }
+
+            // UNA JORNADA SIN HORAS DE TRABAJO NO ES ELEGIBLE
+            case "scheduleWithNoWorkingDaysExcluded" -> {
+                update(db, "UPDATE schedule SET monday_start=NULL,tuesday_start=NULL,"
+                        + "wednesday_start=NULL,thursday_start=NULL,friday_start=NULL,"
+                        + "saturday_start=NULL,sunday_start=NULL WHERE employee_id=2");
+                int id = service.createIncident(1, 1, IncidentType.OTHER, "No trabaja");
+                assertEquals(3, assignee(db, id));
+            }
+
+            // DTO DE CONSULTA: ID, INSTALACION, ESTADO, DESCRIPCION Y ASIGNADO
+            case "createdIncidentDtoFields" -> {
+                int id = service.createIncident(2, 1, IncidentType.PLATFORM, "Problema plataforma");
+                List<IncidentDto> rows = service.findIncidentsCreatedBy(2);
+                assertEquals(1, rows.size());
+                IncidentDto dto = rows.get(0);
+                assertEquals(id, dto.id());
+                assertEquals("Pool", dto.facilityName());
+                assertEquals("PLATFORM", dto.type());
+                assertEquals("ASSIGNED", dto.status());
+                assertEquals("Problema plataforma", dto.description());
+                assertEquals("Ana", dto.employeeName());
+                assertNotNull(dto.createdAt());
+            }
+
+            // COMENTARIOS: CAMPOS DEL DTO, AUTORIA Y ORDEN DE INSERCION
+            case "commentsDtoAndOrder" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Original");
+                service.addComment(id, 2, "Primera nota");
+                service.addComment(id, 2, "Segunda nota");
+                List<IncidentCommentDto> rows = service.findIncidentComments(id, 2);
+                assertEquals(2, rows.size());
+                assertEquals("Primera nota", rows.get(0).content());
+                assertEquals("Segunda nota", rows.get(1).content());
+                for (IncidentCommentDto row : rows) {
+                    assertEquals(2, row.authorId());
+                    assertEquals("Ana", row.authorName());
+                    assertNotNull(row.createdAt());
+                    assertNotNull(row.id());
+                }
+                assertEquals("Original", single(db,
+                        "SELECT description FROM incident WHERE id=?", id)[0]);
+            }
+
+            // HISTORICO: CAMPOS DTO, ORDEN Y AUTORIA AUTOMATICA
+            case "historyDtoAndOrder" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Original");
+                List<IncidentHistoryDto> rows = service.findIncidentHistory(id, 2);
+                assertEquals(2, rows.size());
+                assertEquals("ASSIGNMENT", rows.get(0).changeType());
+                assertNull(rows.get(0).authorId());
+                assertNull(rows.get(0).authorName());
+                assertEquals(String.valueOf(assignee(db, id)), rows.get(0).newValue());
+                assertEquals("STATUS", rows.get(1).changeType());
+                assertEquals("OPEN", rows.get(1).previousValue());
+                assertEquals("ASSIGNED", rows.get(1).newValue());
+                assertNotNull(rows.get(0).createdAt());
+                assertNotNull(rows.get(1).createdAt());
+            }
+
+            // SI FALLA EL HISTORICO, NO QUEDA INCIDENCIA NI ASIGNACION A MEDIAS
+            case "rollbackCreateOnHistoryFailure" -> {
+                update(db, "ALTER TABLE incident_history ADD CONSTRAINT hu_no_assignment "
+                        + "CHECK (change_type <> 'ASSIGNMENT')");
+                assertThrows(RuntimeException.class,
+                        () -> service.createIncident(2, 1, IncidentType.OTHER, "Prueba rollback"));
+                assertEquals(0, count(db, "incident"));
+                assertEquals(0, count(db, "incident_history"));
+                assertEquals(0, count(db, "incident_comment"));
+            }
+
+            // SI FALLA UN AVISO DUPLICADO, NO SE DUPLICA NI CAMBIA LA INCIDENCIA
+            case "rollbackDuplicateOnCommentFailure" -> {
+                int id = service.createIncident(2, 1, IncidentType.OTHER, "Original");
+                update(db, "ALTER TABLE incident_comment ADD CONSTRAINT hu_no_duplicate "
+                        + "CHECK (content <> 'BLOQUEADO')");
+                assertThrows(RuntimeException.class,
+                        () -> service.createIncident(3, 1, IncidentType.OTHER, "BLOQUEADO"));
+                assertEquals(1, count(db, "incident"));
+                assertEquals(0, count(db, "incident_comment"));
+                assertEquals(2, count(db, "incident_history"));
+                assertEquals("Original", single(db,
+                        "SELECT description FROM incident WHERE id=?", id)[0]);
+            }
+
             default -> throw new IllegalArgumentException(
                     "Escenario desconocido: " + args[0]
             );
@@ -766,9 +987,9 @@ public class TestHU34904 {
                         + "(2,'Gym','GYM',1)"
         );
 
-        insertSchedule(db, 2, "'00:00:00'");
-        insertSchedule(db, 3, "'00:00:00'");
-        insertSchedule(db, 5, "'00:00:00'");
+        insertSchedule(db, 2, "'08:00:00'");
+        insertSchedule(db, 3, "'08:00:00'");
+        insertSchedule(db, 5, "'08:00:00'");
     }
 
     // CREAR JORNADAS
@@ -815,6 +1036,7 @@ public class TestHU34904 {
                     sql,
                     values
             );
+            c.commit();
         }
     }
 

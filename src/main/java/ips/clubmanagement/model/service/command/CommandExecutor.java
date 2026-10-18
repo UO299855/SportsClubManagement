@@ -19,6 +19,9 @@ public class CommandExecutor {
             } catch(PersistenceException e) {
                 conn.rollback();
                 throw new BusinessException(e);
+            } catch(RuntimeException e) {
+                conn.rollback();
+                throw e;
             }
         } catch (SQLException e) {
             throw new AppDbSetupException(e);

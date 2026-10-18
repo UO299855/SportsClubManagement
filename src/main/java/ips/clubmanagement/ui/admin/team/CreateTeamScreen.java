@@ -28,6 +28,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
+    private final ParentScreen parentWindow;
 
     private TeamSelectedPane<Employee> employeesSelect;
     private JTextField teamNameField;
@@ -55,6 +56,8 @@ public class CreateTeamScreen extends AbstractReturnScreen {
 
     public CreateTeamScreen(ParentScreen parent) {
         super(parent, true);
+        this.parentWindow = parent;
+
         ServiceFactory serviceFactory = Factories.service;
         this.employeeService = serviceFactory.createEmployeeService();
         this.facilityService = serviceFactory.createFacilityService();
@@ -66,6 +69,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         List<Employee> employeesWithoutTeam = this.employeeService.employeesWithoutTeam();
         getEmployeesSelect().fill(employeesWithoutTeam, Employee::getName);
         facilityTeamMemberGrouping.fillGroupings(this.facilityService.getFacilitiesByTeam());
+        getTeamNameField().setText("");
 
         initCenterPanel();
         getMembersPanel().revalidate();
@@ -142,6 +146,8 @@ public class CreateTeamScreen extends AbstractReturnScreen {
                     employees.stream().map(Employee::getId).toList(),
                     facilities
             );
+            DialogUtil.showInfo(this, "Equipo creado adecuadamente");
+            this.parentWindow.backToParent();
         } catch(BusinessException e) {
             DialogUtil.showInfo(this, e.getMessage());
         }

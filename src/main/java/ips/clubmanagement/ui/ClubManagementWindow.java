@@ -19,7 +19,7 @@ import java.util.Map;
 public class ClubManagementWindow extends JFrame implements ParentScreen {
 
     private final static String LOGIN_SCREEN_NAME = "LOGIN";
-    public static final Dimension DEFAULT_MIN_SIZE = new Dimension(1000,400);
+    public static final Dimension DEFAULT_MIN_SIZE = new Dimension(1100,600);
 
     private final JPanel mainPanel;
     private final CardLayout cardLayout;
@@ -96,7 +96,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
         if(this.employeeCombo != null) return this.employeeCombo;
         this.employeeCombo = new JComboBox<>();
         ComboUtil.setComboBoxDisplay(employeeCombo, (employee ->
-            String.format("%s (%s)", employee.getName(), employee.getRole().name)
+                String.format("%s (%s)", employee.getName(), employee.getRole().name)
         ));
         employeeCombo.addActionListener((event) -> {
             getLoginButton().setEnabled(true);
