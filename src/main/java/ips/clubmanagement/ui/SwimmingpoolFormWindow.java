@@ -81,11 +81,10 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     public SwimmingpoolFormWindow(ParentScreen parent) {
         super(parent);
-        loadPools();
     }
 
     private void loadPools() {
-        List<Facility> facilities = service.findAllSwimmingPools();
+        List<Facility> facilities = employee.getTeam() != null ? service.findSwimmingPools(employee.getTeam()) : List.of();
         ComboUtil.resetComboValues(cmbFacility, facilities);
     }
 
@@ -271,9 +270,34 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
+        if (!checkTeamMembership(selectedEmployee)) {
+            return;
+        }
         resetComponents();
         employee = selectedEmployee;
         loadPools();
+    }
+
+    private boolean checkTeamMembership(Employee selectedEmployee) {
+        if (selectedEmployee.getTeam() == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No perteneces a ningún equipo.",
+                    "Empleado sin equipo",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+        if (service.findSwimmingPools(selectedEmployee.getTeam()).isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Tu equipo no tiene piscinas asignadas.",
+                    "Equipo sin piscinas",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+        return true;
     }
 
     private void resetComponents() {

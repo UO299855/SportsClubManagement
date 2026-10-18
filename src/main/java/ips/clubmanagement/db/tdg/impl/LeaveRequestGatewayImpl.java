@@ -21,12 +21,14 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
             PropertiesUtil.loadFromFile(QUERIES_FILE);
 
     @Override
-    public Optional<LeaveRequestDto> findById(int id, Connection conn)
-            throws PersistenceException {
-        String query = QUERIES.getProperty("leaveRequest.findById");
+    public Optional<LeaveRequestDto> findById(
+            int id, Connection conn) throws PersistenceException {
+
+        String query = getQuery("leaveRequest.findById");
 
         List<LeaveRequestDto> requests =
-                AppDatabase.executeQueryPojo(LeaveRequestDto.class, query, conn, id);
+                AppDatabase.executeQueryPojo(
+                        LeaveRequestDto.class, query, conn, id);
 
         return requests.stream().findFirst();
     }
@@ -34,7 +36,8 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
     @Override
     public List<LeaveRequestDto> findByEmployeeId(
             int employeeId, Connection conn) throws PersistenceException {
-        String query = QUERIES.getProperty("leaveRequest.findByEmployeeId");
+
+        String query = getQuery("leaveRequest.findByEmployeeId");
 
         return AppDatabase.executeQueryPojo(
                 LeaveRequestDto.class, query, conn, employeeId);
@@ -45,10 +48,10 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
             int employeeId,
             LocalDate startDate,
             LocalDate endDate,
-            Connection conn
-    ) throws PersistenceException {
-        String query = QUERIES.getProperty(
-                "leaveRequest.findOverlappingByEmployeeId");
+            Connection conn) throws PersistenceException {
+
+        String query =
+                getQuery("leaveRequest.findOverlappingByEmployeeId");
 
         return AppDatabase.executeQueryPojo(
                 LeaveRequestDto.class,
@@ -56,8 +59,7 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
                 conn,
                 employeeId,
                 endDate,
-                startDate
-        );
+                startDate);
     }
 
     @Override
@@ -65,10 +67,10 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
             int teamId,
             LocalDate startDate,
             LocalDate endDate,
-            Connection conn
-    ) throws PersistenceException {
-        String query = QUERIES.getProperty(
-                "leaveRequest.findByTeamIdAndDateRange");
+            Connection conn) throws PersistenceException {
+
+        String query =
+                getQuery("leaveRequest.findByTeamIdAndDateRange");
 
         return AppDatabase.executeQueryPojo(
                 LeaveRequestDto.class,
@@ -76,14 +78,35 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
                 conn,
                 teamId,
                 endDate,
-                startDate
-        );
+                startDate);
     }
 
     @Override
-    public int insert(LeaveRequestDto request, Connection conn)
-            throws PersistenceException {
-        String query = QUERIES.getProperty("leaveRequest.insert");
+    public List<LeaveRequestDto> findPendingByTeamId(
+            int teamId, Connection conn) throws PersistenceException {
+
+        String query = getQuery("leaveRequest.findPendingByTeamId");
+
+        return AppDatabase.executeQueryPojo(
+                LeaveRequestDto.class, query, conn, teamId);
+    }
+
+    @Override
+    public List<LeaveRequestDto> findAllPending(
+            Connection conn) throws PersistenceException {
+
+        String query = getQuery("leaveRequest.findAllPending");
+
+        return AppDatabase.executeQueryPojo(
+                LeaveRequestDto.class, query, conn);
+    }
+
+    @Override
+    public int insert(
+            LeaveRequestDto request,
+            Connection conn) throws PersistenceException {
+
+        String query = getQuery("leaveRequest.insert");
 
         return AppDatabase.executeInsert(
                 query,
@@ -92,18 +115,31 @@ public class LeaveRequestGatewayImpl implements LeaveRequestGateway {
                 request.startDate(),
                 request.endDate(),
                 request.type(),
-                request.status()
-        );
+                request.status());
     }
 
     @Override
     public boolean updateStatus(
-            int id, String status, Connection conn) throws PersistenceException {
-        String query = QUERIES.getProperty("leaveRequest.updateStatus");
+            int id,
+            String status,
+            Connection conn) throws PersistenceException {
+
+        String query = getQuery("leaveRequest.updateStatus");
 
         int rowsAffected = AppDatabase.executeUpdate(
                 query, conn, status, id);
 
         return rowsAffected > 0;
+    }
+
+    private String getQuery(String key) {
+        String query = QUERIES.getProperty(key);
+
+        if (query == null || query.isBlank()) {
+            throw new PersistenceException(
+                    "No se ha encontrado la consulta: " + key);
+        }
+
+        return query;
     }
 }

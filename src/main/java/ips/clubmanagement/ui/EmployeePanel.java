@@ -23,6 +23,7 @@ public class EmployeePanel extends AbstractIntermediateScreen  {
         menuScreens.add(new MyIncidentsPanel(this));
         menuScreens.add(new SwimmingpoolFormWindow(this));
         menuScreens.add(new AssignedIncidentsPanel(this));
+        menuScreens.add(new CreateLeaveRequestPanel(this));
         return menuScreens;
     }
 

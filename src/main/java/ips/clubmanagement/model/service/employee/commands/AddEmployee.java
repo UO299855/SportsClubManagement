@@ -56,7 +56,7 @@ public class AddEmployee {
 
                 conn.commit();
 
-            } catch (PersistenceException | SQLException | RuntimeException e) {
+            } catch (SQLException | RuntimeException e) {
                 try {
                     conn.rollback();
                 } catch (SQLException rollbackError) {

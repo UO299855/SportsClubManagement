@@ -50,11 +50,6 @@ public class CreateLeaveRequest {
             ).orElseThrow(() -> new BusinessException(
                     "No se ha encontrado el empleado"));
 
-            if (employee.teamId() == null) {
-                throw new BusinessException(
-                        "El empleado no pertenece a ningún equipo");
-            }
-
             List<LeaveRequestDto> overlappingRequests =
                     requests.findOverlappingByEmployeeId(
                             employeeId, startDate, endDate, conn);
@@ -68,9 +63,11 @@ public class CreateLeaveRequest {
             LeaveRequestRules.validateAnnualBalance(
                     employeeId, startDate, endDate, type, conn);
 
-            LeaveRequestRules.validateTeamCoverage(
-                    employeeId, employee.teamId(),
-                    startDate, endDate, conn);
+            if (employee.teamId() != null) {
+                LeaveRequestRules.validateTeamCoverage(
+                        employeeId, employee.teamId(),
+                        startDate, endDate, conn);
+            }
 
             LeaveRequestDto request = new LeaveRequestDto(
                     null,

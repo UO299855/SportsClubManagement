@@ -31,6 +31,11 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    public Optional<Employee> findById(int employeeId) {
+        return new FindEmployeeById(employeeId).execute();
+    }
+
+    @Override
     public Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork) {
         return new ScheduleForEmployee(employee, dateOfWork).execute();
     }

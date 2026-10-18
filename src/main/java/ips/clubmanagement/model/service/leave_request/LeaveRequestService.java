@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.service.leave_request;
 
-import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
+import ips.clubmanagement.model.entity.LeaveRequest;
 import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.entity.LeaveType;
 
@@ -16,7 +16,11 @@ public interface LeaveRequestService {
             LeaveType type
     );
 
-    List<LeaveRequestDto> findByEmployeeId(int employeeId);
+    List<LeaveRequest> findByEmployeeId(int employeeId);
 
     void updateStatus(int requestId, LeaveStatus status);
+
+    List<LeaveRequest> findPendingByTeamId(int teamId);
+
+    List<LeaveRequest> findAllPending();
 }

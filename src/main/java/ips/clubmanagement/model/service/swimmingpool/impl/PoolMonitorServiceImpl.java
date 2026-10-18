@@ -1,6 +1,8 @@
 package ips.clubmanagement.model.service.swimmingpool.impl;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.swimmingpool.commands.*;
@@ -20,8 +22,8 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
     }
 
     @Override
-    public List<Facility> findAllSwimmingPools() {
-        return new FindAllSwimmingpools().execute();
+    public List<Facility> findSwimmingPools(Team team) {
+        return new FindSwimmingpools(team).execute();
     }
 
     @Override
