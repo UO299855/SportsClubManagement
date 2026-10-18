@@ -1,7 +1,6 @@
 package ips.clubmanagement.ui.contract;
 
 import ips.clubmanagement.ui.ClubManagementWindow;
-import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
 import java.awt.*;
