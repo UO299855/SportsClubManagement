@@ -76,7 +76,9 @@ public class DeleteEmployee implements Command<Void> {
         for (ScheduleDto previous : schedules.findByEmployeeId(storedEmployee.id(), conn)) {
             if (previous.endDate().isBefore(today)) continue;
             LocalDate start = previous.startDate().isBefore(today) ? today : previous.startDate();
-            TeamCoverageValidator.validate(start, previous.endDate(), teamSchedules);
+            var requests = Factories.persistence.createLeaveRequestGateway() //Vacaciones o permisos de empleado
+                    .findByTeamIdAndDateRange(storedEmployee.teamId(), start, previous.endDate(), conn);
+            TeamCoverageValidator.validate(start, previous.endDate(), teamSchedules, requests);
         }
     }
 }

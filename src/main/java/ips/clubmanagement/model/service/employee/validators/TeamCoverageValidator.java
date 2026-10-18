@@ -1,6 +1,8 @@
 package ips.clubmanagement.model.service.employee.validators;
 
+import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.entity.Schedule;
 
 import java.time.DayOfWeek;
@@ -13,10 +15,14 @@ import java.util.List;
 
 public class TeamCoverageValidator {
 
-    public static void validate(LocalDate start, LocalDate end, List<Schedule> schedules) {
-        //Si las jornadas son las mismas, solo se necesita comprobar una semana. Las demás semanas serán iguales.
-        //Solo si las jornadas cambian (alguna empieza o termina), se debe volver a comprobar.
-        List<LocalDate> dates = new ArrayList<>(); // Lista de fechas donde las jornadas cambian (inicio o fin de schedule)
+    public static void validate(LocalDate start, LocalDate end, List<Schedule> schedules,
+                                List<LeaveRequestDto> requests) {
+        List<LeaveRequestDto> approvedRequests = requests.stream()
+                .filter(request -> LeaveStatus.APPROVED.name().equals(request.status()))
+                .toList();
+        //Si las jornadas y ausencias son las mismas, solo se necesita comprobar una semana.
+        //Cuando empieza o termina una jornada o ausencia, se debe volver a comprobar.
+        List<LocalDate> dates = new ArrayList<>(); // Fechas donde cambia la cobertura disponible
         dates.add(start);
         for (Schedule schedule : schedules) { //Guardamos inicio y fin de todas los schedules (en el rango de fechas)
             if (schedule.getStartDate().isAfter(start) && !schedule.getStartDate().isAfter(end)) {
@@ -31,6 +37,16 @@ public class TeamCoverageValidator {
                 }
             }
         }
+        // Las ausencias también cambian la cobertura, aunque las jornadas sigan siendo las mismas.
+        for (LeaveRequestDto request : approvedRequests) {
+            if (request.startDate().isAfter(start) && !request.startDate().isAfter(end)) {
+                if (!dates.contains(request.startDate())) dates.add(request.startDate());
+            }
+            if (!request.endDate().isBefore(start) && request.endDate().isBefore(end)) {
+                LocalDate nextDay = request.endDate().plusDays(1);
+                if (!dates.contains(nextDay)) dates.add(nextDay);
+            }
+        }
         dates.sort(Comparator.naturalOrder()); //Las ordenamos
         for (int i = 0; i < dates.size(); i++) {
             LocalDate segmentEnd = end; //ultima posicion
@@ -42,7 +58,7 @@ public class TeamCoverageValidator {
             //Revisamos como maximo 7 dias del "segmento", ya que luego se repetirá lo mismo
             for (int day = 0; day < 7 && !date.isAfter(segmentEnd); day++) {
                 if (date.getDayOfWeek() != DayOfWeek.SUNDAY) {
-                    validateDay(date, schedules);
+                    validateDay(date, schedules, approvedRequests);
                 }
                 if (date.equals(segmentEnd)) break; //Terminamos si llegamos al final del segmento
                 date = date.plusDays(1); //Pasamos a revisar el siguiente día
@@ -50,11 +66,13 @@ public class TeamCoverageValidator {
         }
     }
 
-    private static void validateDay(LocalDate date, List<Schedule> schedules) {
+    private static void validateDay(LocalDate date, List<Schedule> schedules,
+                                    List<LeaveRequestDto> approvedRequests) {
         List<Schedule> workingSchedules = new ArrayList<>();
         for (Schedule schedule : schedules) {
             if (!date.isBefore(schedule.getStartDate()) && !date.isAfter(schedule.getEndDate())
-                    && schedule.getStartTime(date.getDayOfWeek()) != null) {
+                    && schedule.getStartTime(date.getDayOfWeek()) != null
+                    && !isAbsent(schedule, date, approvedRequests)) {
                 workingSchedules.add(schedule);
             }
         }
@@ -79,5 +97,17 @@ public class TeamCoverageValidator {
         throw new BusinessException("El equipo se quedaría sin personal el "
                 + date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                 + " a las " + coveredUntil + ". Debe cubrir todo el horario del club.");
+    }
+
+    private static boolean isAbsent(Schedule schedule, LocalDate date,
+                                    List<LeaveRequestDto> approvedRequests) {
+        if (schedule.getEmployee() == null) return false;
+        for (LeaveRequestDto request : approvedRequests) {
+            if (request.employeeId().equals(schedule.getEmployee().getId())
+                    && !date.isBefore(request.startDate()) && !date.isAfter(request.endDate())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

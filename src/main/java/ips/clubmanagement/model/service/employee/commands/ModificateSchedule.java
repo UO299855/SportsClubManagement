@@ -92,8 +92,10 @@ public class ModificateSchedule implements Command<Void> {
         if (schedule.getStartDate().isBefore(start)) start = schedule.getStartDate();
         LocalDate end = previous.endDate();
         if (schedule.getEndDate().isAfter(end)) end = schedule.getEndDate();
+        var requests = Factories.persistence.createLeaveRequestGateway()
+                .findByTeamIdAndDateRange(teamId, start, end, conn);
         //Los pasamos al validador:
-        TeamCoverageValidator.validate(start, end, teamSchedules);
+        TeamCoverageValidator.validate(start, end, teamSchedules, requests);
     }
 
     private ScheduleDto createScheduleDto(int employeeId) {
