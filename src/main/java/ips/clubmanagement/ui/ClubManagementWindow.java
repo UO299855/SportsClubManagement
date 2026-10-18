@@ -2,7 +2,6 @@ package ips.clubmanagement.ui;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.model.service.impl.ServiceFactoryImpl;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
@@ -14,7 +13,6 @@ import ips.clubmanagement.factory.Factories;
 import javax.swing.*;
 import java.awt.*;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 

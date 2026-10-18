@@ -28,11 +28,6 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
     private final ParentScreen parentScreen;
     private TabView lastView;
 
-//    private final TeamMemberGrouping<Facility> facilityTeamMemberGrouping =
-//            new TeamMemberGrouping<>(
-//                    Team.MIN_FACILITIES,
-//                    "instalaciones"
-//                    ,Facility::getName);
 
     private final TeamMemberGrouping<Employee> employeeTeamMemberGrouping =
             new TeamMemberGrouping<>(
@@ -63,10 +58,6 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
         } catch (BusinessException e) {
             DialogUtil.showError(this, e.getMessage());
         }
-    }
-
-    private void deselectFacilities() {
-
     }
 
     @Override

@@ -4,6 +4,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.service.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
 import ips.clubmanagement.model.service.team.TeamService;
@@ -15,9 +16,11 @@ import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
-import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 public class CreateTeamScreen extends AbstractReturnScreen {
 
@@ -26,10 +29,14 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     private final TeamService teamService;
 
     private List<Employee> employeesWithoutTeam;
-    private List<Facility> facilitiesWithoutTeam;
     private TeamSelectedPane<Employee> employeesSelect;
-    private TeamSelectedPane<Facility> facilitiesSelect;
     private JTextField teamNameField;
+
+    private final TeamMemberGrouping<Facility> facilityTeamMemberGrouping =
+          new TeamMemberGrouping<>(
+                    Team.MIN_FACILITIES,
+                    "instalaciones"
+                    ,Facility::getName);
 
     private enum TabView {
         EMPLOYEES("Empleados sin equipo", "Mostrar empleados que no tengan equipo asignado"),
@@ -55,10 +62,9 @@ public class CreateTeamScreen extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee e) {
-        this.facilitiesWithoutTeam = this.facilityService.facilitesWithoutTeam();
         this.employeesWithoutTeam = this.employeeService.employeesWithoutTeam();
         getEmployeesSelect().fill(this.employeesWithoutTeam, Employee::getName);
-        getFacilitiesSelect().fill(this.facilitiesWithoutTeam, Facility::getName);
+        facilityTeamMemberGrouping.fillGroupings(this.facilityService.getFacilitiesByTeam());
     }
 
     private JPanel getPanelNorth() {
@@ -106,7 +112,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         pane.addTab(
                 TabView.FACILITIES.title,
                 null,
-                getFacilitiesSelect(),
+                this.facilityTeamMemberGrouping,
                 TabView.FACILITIES.tooltip
         );
         return pane;
@@ -118,15 +124,9 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         return this.employeesSelect;
     }
 
-    private TeamSelectedPane<Facility> getFacilitiesSelect() {
-        if(this.facilitiesSelect != null) return this.facilitiesSelect;
-        this.facilitiesSelect = new TeamSelectedPane<>("Instalaciones sin equipo");
-        return this.facilitiesSelect;
-    }
-
     private void onCreate() {
         List<Employee> employees = getEmployeesSelect().getSelectedChoices();
-        List<Facility> facilities = getFacilitiesSelect().getSelectedChoices();
+        List<Facility> facilities = this.facilityTeamMemberGrouping.getSelected();
         try {
             teamService.createTeam(getTeamNameField().getText().trim(),
                     employees.stream().map(Employee::getId).toList(),
@@ -140,5 +140,52 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     @Override
     public String getScreenTitle() {
         return "Crear un nuevo equipo";
+    }
+
+    private static class TeamMemberGrouping<T> extends JPanel {
+        private final int minLeftOut;
+        private final String categoryName;
+        private final Function<T, String> namer;
+        private final List<TeamSelectedPaneWithMinimum<T>> selectedPaneList = new ArrayList<>();
+
+        private TeamMemberGrouping(int minLeftOut, String categoryName, Function<T,String> namer) {
+            this.minLeftOut = minLeftOut;
+            this.namer = namer;
+            this.categoryName = categoryName;
+            setPreferredSize(new Dimension(200,200));
+
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        }
+
+        private void fillGroupings(Map<Team, List<T>> map) {
+            selectedPaneList.clear();
+            removeAll();
+
+            for(Map.Entry<Team, List<T>> entry : map.entrySet()) {
+                if(entry.getValue().size() <= this.minLeftOut) continue;
+                TeamSelectedPaneWithMinimum<T> selectedPane =
+                        new TeamSelectedPaneWithMinimum<>(entry.getKey().getName(), this.minLeftOut);
+                this.selectedPaneList.add(selectedPane);
+                selectedPane.fill(entry.getValue(), namer);
+                this.add(selectedPane);
+            }
+
+            if(selectedPaneList.isEmpty()) {
+                add(new JLabel(String.format("Ningún equipo tiene %s de más para desvincular.\n" +
+                        "Todos tienen el número mínimo para formar un equipo (%d)",
+                        this.categoryName,this.minLeftOut)));
+            }
+
+            revalidate();
+            repaint();
+        }
+
+        private List<T> getSelected() {
+            List<T> allSelected = new ArrayList<>();
+            for(var pane : this.selectedPaneList) {
+                allSelected.addAll(pane.getSelectedChoices());
+            }
+            return allSelected;
+        }
     }
 }
