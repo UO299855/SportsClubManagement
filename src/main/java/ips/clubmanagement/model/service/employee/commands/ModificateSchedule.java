@@ -41,7 +41,7 @@ public class ModificateSchedule implements Command<Void> {
         if (employee == null || employee.getId() == null || employee.getId() <= 0) {
             throw new BusinessException("Debes proporcionar un empleado con un identificador válido.");
         }
-        if (schedule.getId() == null || schedule.getId() <= 0) {
+        if (schedule.getId() != null && schedule.getId() <= 0) {
             throw new BusinessException("Debes seleccionar una jornada existente.");
         }
         int employeeId = employee.getId();
@@ -50,20 +50,23 @@ public class ModificateSchedule implements Command<Void> {
         EmployeeDto storedEmployee = employees.findById(employeeId, conn)
                 .orElseThrow(() -> new BusinessException("El empleado no existe."));
         ScheduleDto previous = validateStoredSchedule(employeeId, schedules, conn);
-        if (!schedules.update(createScheduleDto(employeeId), conn)) {
+        if (schedule.getId() == null) {
+            schedules.insert(createScheduleDto(employeeId), conn);
+        } else if (!schedules.update(createScheduleDto(employeeId), conn)) {
             throw new BusinessException("No se ha podido actualizar la jornada.");
         }
-        if (storedEmployee.teamId() != null) {
+        if (previous != null && storedEmployee.teamId() != null) {
             validateTeamCoverage(storedEmployee.teamId(), storedEmployee.teamName(), previous, employees, schedules, conn);
         }
     }
 
     private ScheduleDto validateStoredSchedule(int employeeId, ScheduleGateway gateway, Connection conn) throws PersistenceException {
-        Optional<ScheduleDto> result = gateway.findById(schedule.getId(), conn);
-        if (result.isEmpty()) {
+        Optional<ScheduleDto> result = schedule.getId() == null
+                ? Optional.empty() : gateway.findById(schedule.getId(), conn);
+        if (schedule.getId() != null && result.isEmpty()) {
             throw new BusinessException("La jornada no existe.");
         }
-        if (!Integer.valueOf(employeeId).equals(result.get().employeeId())) {
+        if (result.isPresent() && !Integer.valueOf(employeeId).equals(result.get().employeeId())) {
             throw new BusinessException("La jornada no pertenece al empleado seleccionado.");
         }
         for (ScheduleDto other : gateway.findByEmployeeId(employeeId, conn)) {
@@ -73,7 +76,7 @@ public class ModificateSchedule implements Command<Void> {
                 throw new BusinessException("La vigencia coincide con otra jornada del empleado.");
             }
         }
-        return result.get();
+        return result.orElse(null);
     }
 
     private void validateTeamCoverage(int teamId, String teamName, ScheduleDto previous,

@@ -168,6 +168,20 @@ class TestHU34902 extends EmployeeTestDatabase {
             assertEquals(11, test.value("SELECT personal_leave_days FROM employee WHERE id=1"));
             assertEquals(Schedule.OPENING_TIME,
                     ((java.sql.Time) test.value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
+            // La nueva jornada se guarda aunque el equipo tenga huecos en esas fechas.
+            test.schedule.setId(null);
+            test.schedule.setStartDate(test.end.plusDays(1));
+            test.schedule.setEndDate(test.end.plusDays(7));
+            new EmployeeServiceImpl().modificateEmployeeAndSchedule(test.employee, test.schedule);
+            assertEquals("Actualizado", test.value("SELECT name FROM employee WHERE id=1"));
+            assertEquals(2L, test.value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+
+            test.employee.setName("No debe guardarse");
+            assertThrows(BusinessException.class,
+                    () -> new EmployeeServiceImpl().modificateEmployeeAndSchedule(test.employee, test.schedule));
+            assertEquals("Actualizado", test.value("SELECT name FROM employee WHERE id=1"));
+            assertEquals(2L, test.value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+
         }
     }
 
@@ -299,5 +313,113 @@ class TestHU34902 extends EmployeeTestDatabase {
                 end.plusDays(1), end.plusDays(7));
         new ModificateSchedule(schedule).execute(conn);
         assertEquals(2L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sinJornadas", "consecutiva", "conEquipo"})
+    void creaNuevaJornadaConservandoLasAnteriores(String scenario) throws Exception {
+        schedule.setId(null);
+        if (scenario.equals("sinJornadas")) {
+            sql("DELETE FROM schedule WHERE employee_id=1");
+        } else {
+            sql("UPDATE schedule SET end_date=? WHERE employee_id=1", start.minusDays(1));
+            sql("UPDATE schedule SET start_date=? WHERE employee_id=1", start.minusWeeks(4));
+        }
+        if (!scenario.equals("conEquipo")) sql("UPDATE employee SET team_id=NULL WHERE id=1");
+        new ModificateSchedule(schedule).execute(conn);
+
+        assertEquals(scenario.equals("sinJornadas") ? 1L : 2L,
+                value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+        assertEquals(start, ((java.sql.Date) value(
+                "SELECT start_date FROM schedule WHERE employee_id=1 ORDER BY id DESC LIMIT 1")).toLocalDate());
+        if (!scenario.equals("sinJornadas")) {
+            assertEquals(start.minusDays(1),
+                    ((java.sql.Date) value("SELECT end_date FROM schedule WHERE id=1")).toLocalDate());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"igual", "inicio", "fin", "contenida", "contiene"})
+    void rechazaNuevaJornadaSolapadaSinInsertarla(String scenario) throws Exception {
+        schedule.setId(null);
+        switch (scenario) {
+            case "inicio" -> {
+                schedule.setStartDate(start.minusDays(6));
+                schedule.setEndDate(start);
+            }
+            case "fin" -> {
+                schedule.setStartDate(end);
+                schedule.setEndDate(end.plusDays(6));
+            }
+            case "contenida" -> {
+                schedule.setStartDate(start.plusDays(1));
+                schedule.setEndDate(end.minusDays(1));
+            }
+            case "contiene" -> {
+                schedule.setStartDate(start.minusDays(1));
+                schedule.setEndDate(end.plusDays(1));
+            }
+        }
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> new ModificateSchedule(schedule).execute(conn));
+        assertTrue(error.getMessage().contains("coincide con otra jornada"));
+        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VACATION", "PERSONAL_LEAVE"})
+    void nuevaJornadaPermiteHuecosConAusencias(String type) throws Exception {
+        schedule.setId(null);
+        sql("DELETE FROM schedule WHERE employee_id IN (1,2)");
+        sql("INSERT INTO leave_request(employee_id,start_date,end_date,type,status) VALUES(1,?,?,?,'APPROVED')",
+                start, start, type);
+        assertDoesNotThrow(() -> new ModificateSchedule(schedule).execute(conn));
+        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
+    }
+
+    @Test
+    void selectorPermiteNuevaJornadaYRestableceElFormulario() throws Exception {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+            var panel = new ips.clubmanagement.ui.admin.employee.ModificateEmployeeAndSchedulesPanel(
+                    new ips.clubmanagement.ui.contract.ParentScreen() {
+                        public void backToParent() {}
+                        public void registerScreen(ips.clubmanagement.ui.contract.AbstractReturnScreen screen) {}
+                    });
+            employee.setName("Empleado 1");
+            panel.setEmployees(java.util.List.of(employee));
+            javax.swing.JComboBox<?> employees = panelField(panel, "employeeComboBox");
+            employees.setSelectedIndex(0);
+            panel.setSchedules(java.util.List.of(schedule));
+            javax.swing.JComboBox<?> schedules = panelField(panel, "scheduleComboBox");
+            assertEquals(2, schedules.getItemCount());
+            schedules.setSelectedIndex(1);
+            assertNull(((Schedule) schedules.getSelectedItem()).getId());
+            com.github.lgooddatepicker.components.DatePicker startPicker = panelField(panel, "startDatePicker");
+            javax.swing.JButton save = panelField(panel, "saveButton");
+            assertTrue(startPicker.isEnabled());
+            assertNull(startPicker.getDate());
+            assertFalse(save.isEnabled());
+            startPicker.setDate(start);
+            assertTrue(save.isEnabled());
+            javax.swing.JButton reset = panelField(panel, "resetScheduleButton");
+            reset.doClick();
+            assertNull(startPicker.getDate());
+            assertFalse(save.isEnabled());
+            schedules.setSelectedIndex(0);
+            assertEquals(start, startPicker.getDate());
+            panel.setSchedules(java.util.List.of());
+            assertEquals(1, schedules.getItemCount());
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T panelField(Object panel, String name) {
+        try {
+            var field = panel.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return (T) field.get(panel);
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(exception);
+        }
     }
 }
