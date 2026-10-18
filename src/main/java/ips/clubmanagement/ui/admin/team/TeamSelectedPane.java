@@ -1,64 +1,122 @@
 package ips.clubmanagement.ui.admin.team;
-import org.jdesktop.swingx.JXTaskPane;
 
+import ips.clubmanagement.ui.util.PanelUtil;
+
+import javax.swing.*;
+import javax.swing.border.LineBorder;
+import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-public class TeamSelectedPane<T> extends JXTaskPane {
+public class TeamSelectedPane<T> extends JPanel {
 
-    private List<T> totalChoices;
-    private List<T> selectedChoices;
-    private String baseTitle;
+    private JButton toggleButton;
+    private JPanel contentPanel;
+    private JScrollPane scrollPane;
+
+    protected List<T> totalChoices;
+    protected final List<T> selectedChoices;
+    protected final String baseTitle;
+    private boolean collapsed = false;
+    private JLabel titleLabel;
 
     public TeamSelectedPane(String title) {
-        setTitle(title);
         this.baseTitle = title;
         this.selectedChoices = new ArrayList<>();
 
-        this.setAnimated(false);
-    }
-
-    private void updateTitle() {
-        setTitle(String.format(
-                "%s (%d/%d)",
-                this.baseTitle,
-                this.selectedChoices.size(),
-                this.totalChoices.size()
-        ));
-    }
-
-    List<T> getSelectedChoices() {
-        return List.copyOf(this.selectedChoices);
-    }
-
-    void fill(List<T> choices, Function<T, String> naming) {
-        this.removeAll();
-        this.totalChoices = List.copyOf(choices);
-        this.selectedChoices.clear();
-        for(T choice : choices) {
-            String name = naming.apply(choice);
-            add(new TeamSelectedOption<T>(choice, this, name));
-        }
+        setLayout(new BorderLayout());
+        initComponents();
         updateTitle();
     }
 
-    void select(T choice, boolean selected) {
+    private void initComponents() {
+        // Header expand/collapse button
+        JPanel headerPanel = new JPanel(new BorderLayout(8, 0));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        toggleButton = new JButton("▼");
+        toggleButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        toggleButton.setPreferredSize(new Dimension(24, 24));
+        toggleButton.setFocusPainted(false);
+        toggleButton.addActionListener(e -> toggleCollapsed());
+
+        this.titleLabel = new JLabel();
+
+        headerPanel.add(toggleButton, BorderLayout.WEST);
+        headerPanel.add(titleLabel, BorderLayout.CENTER);
+        //headerPanel.setBorder(new LineBorder(Color.black,1));
+
+        // Content
+        contentPanel = PanelUtil.panelBoxY();
+
+        scrollPane = new JScrollPane(contentPanel);
+        scrollPane.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
+                UIManager.getColor("Component.borderColor")));
+
+        add(headerPanel, BorderLayout.NORTH);
+        add(scrollPane, BorderLayout.CENTER);
+    }
+
+    private void toggleCollapsed() {
+        setCollapsed(!collapsed);
+    }
+
+    private void updateTitle() {
+        String titleText = String.format(
+                "%s (%d/%d)",
+                this.baseTitle,
+                this.selectedChoices.size(),
+                this.totalChoices != null ? this.totalChoices.size() : 0
+        );
+        titleLabel.setText(titleText);
+    }
+
+    public List<T> getSelectedChoices() {
+        return List.copyOf(this.selectedChoices);
+    }
+
+    public void fill(List<T> choices, Function<T, String> naming) {
+        contentPanel.removeAll();
+        this.totalChoices = List.copyOf(choices);
+        this.selectedChoices.clear();
+
+        for(T choice : choices) {
+            String name = naming.apply(choice);
+            contentPanel.add(new TeamSelectedOption<>(choice, this, name));
+        }
+
+        contentPanel.add(Box.createVerticalGlue());
+        updateTitle();
+        revalidate();
+        repaint();
+    }
+
+    public boolean select(T choice, boolean selected) {
         if(selected) {
-            this.selectedChoices.add(choice);
+            if (!this.selectedChoices.contains(choice)) {
+                this.selectedChoices.add(choice);
+            }
         } else {
             this.selectedChoices.remove(choice);
         }
         updateTitle();
+        return true;
     }
 
-    @Override
     public void setCollapsed(boolean collapsed) {
-        super.setCollapsed(collapsed);
-        // Immediate collapsing
-        if (this.getParent() != null) {
-            this.getParent().revalidate();
-            this.getParent().repaint();
-        }
+        this.collapsed = collapsed;
+        scrollPane.setVisible(!collapsed);
+        toggleButton.setText(collapsed ? "▶" : "▼");
+        revalidate();
+        repaint();
+    }
+
+    public boolean isCollapsed() {
+        return collapsed;
+    }
+
+    protected void setTitle(String title) {
+        titleLabel.setText(title);
     }
 }

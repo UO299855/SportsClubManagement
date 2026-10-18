@@ -53,7 +53,6 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
     private Map<Team, List<Facility>> facilitiesByTeam;
     private Map<Team, List<Employee>> employeesByTeam;
 
-    // TODO refactor into controller
     private final FacilityService facilityService = Factories.service.createFacilityService();
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();
@@ -133,6 +132,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
         DatePickerSettings settings = new DatePickerSettings();
         settings.setFormatForDatesCommonEra("dd/MM/yyyy");
         this.datePicker = new DatePicker(settings);
+        datePicker.setDate(LocalDate.now());
 
         // Only allow dates for today or later
         settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));

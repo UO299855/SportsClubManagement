@@ -1,45 +1,37 @@
 package ips.clubmanagement.model.service.incident.commands;
 
-import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.db.tdg.FacilityGateway;
 import ips.clubmanagement.db.tdg.FacilityGateway.FacilityDto;
 import ips.clubmanagement.model.entity.creation.FacilityCreator;
+import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-public class FindAllFacilities {
+public class FindAllFacilities implements Command<List<Facility>> {
 
-    public List<Facility> execute() {
+    // Gateways
+    private final FacilityGateway facilities = Factories.persistence.createFacilityGateway();
 
-        try (Connection conn =
-                     new AppDatabase().getConnection()) {
+    @Override
+    public List<Facility> execute(Connection conn) throws PersistenceException {
 
-            List<FacilityDto> records =
-                    Factories.persistence
-                            .createFacilityGateway()
-                            .findAll(conn);
+        List<FacilityDto> records =
+                facilities.findAll(conn);
 
-            List<Facility> facilities =
-                    new ArrayList<>();
+        List<Facility> facilities =
+                new ArrayList<>();
 
-            for (FacilityDto record : records) {
-                facilities.add(FacilityCreator.createFacility(record, null));
-            }
-
-            facilities.sort(Comparator.comparing(Facility::getName));
-            return facilities;
-
-        } catch (Exception e) {
-
-            if (e instanceof RuntimeException runtime) {
-                throw runtime;
-            }
-
-            throw new RuntimeException(e);
+        for (FacilityDto record : records) {
+            facilities.add(FacilityCreator.createFacility(record, null));
         }
+
+        facilities.sort(Comparator.comparing(Facility::getName));
+        return facilities;
     }
 }
