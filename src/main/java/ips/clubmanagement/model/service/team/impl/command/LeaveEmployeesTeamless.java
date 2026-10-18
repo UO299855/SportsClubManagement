@@ -8,6 +8,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Team;
+import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.command.Command;
 
@@ -52,6 +53,7 @@ public class LeaveEmployeesTeamless implements Command<Boolean> {
                 employeeDtos, EmployeeGateway.EmployeeDto::teamId
         );
         checkEnoughEmployees(selectedTeamOccurrences, totalTeamOcurrences);
+        checkTeamsCoverage(conn);
         return teamGateway.leaveEmployeesTeamless(
                 this.employees.stream().map(Employee::getId).toList(),
                 conn
@@ -65,8 +67,18 @@ public class LeaveEmployeesTeamless implements Command<Boolean> {
         var allScheduleDtos = scheduleGateway.findByTeamIds(
                 employeesByTeam.keySet().stream().map(Team::getId).toList(),
                 conn);
-        for(Team team : employeesByTeam.keySet()) {
-            // TODO set diff and check schedules
+        for (Entry<Team, List<Employee>> entry : employeesByTeam.entrySet()) {
+            var team = entry.getKey();
+            var employees = entry.getValue();
+
+            var restOfSchedules = allScheduleDtos.stream()
+                .filter(schDto -> schDto.teamId().equals(team.getId()))
+                .filter(schDto -> employees.stream()
+                    .noneMatch(employee -> employee.getId().equals(schDto.employeeId())))
+                .map(dto -> ScheduleCreator.createSchedule(dto,null))
+                .toList();
+
+            this.scheduleService.checkWorkCoverage(restOfSchedules);
         }
     }
 

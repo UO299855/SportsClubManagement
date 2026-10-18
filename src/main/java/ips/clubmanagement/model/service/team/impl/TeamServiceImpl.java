@@ -17,12 +17,6 @@ import java.util.List;
 
 public class TeamServiceImpl implements TeamService {
 
-    private final ScheduleGateway schGtw = Factories.persistence.createScheduleGateway();
-    private final TeamGateway teamGtw = Factories.persistence.createTeamGateway();
-    private final FacilityGateway facilityGateway = Factories.persistence.createFacilityGateway();
-
-    private ScheduleService schSrv;
-
 
     @Override
     public List<Employee> getAllEmployeesForThisTeam(Team team) {
