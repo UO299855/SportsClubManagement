@@ -1,14 +1,27 @@
 package ips.clubmanagement.model.service.employee.validators;
 
+import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Map;
+import java.util.List;
 
 public class EmployeeValidator {
+
+    public static void validateAnotherActiveAdmin(Integer employeeId, List<EmployeeDto> employees) {
+        boolean anotherActiveAdmin = employees.stream().anyMatch(other ->
+                !employeeId.equals(other.id())
+                        && Boolean.TRUE.equals(other.isActive())
+                        && Role.ADMIN.name().equals(other.role()));
+        if (!anotherActiveAdmin) {
+            throw new BusinessException("No se puede desactivar ni cambiar el rol del último administrador activo.");
+        }
+    }
 
     public static void validatePersonalData(Employee employee) {
         if (employee == null || employee.getName() == null || employee.getName().isBlank()) {

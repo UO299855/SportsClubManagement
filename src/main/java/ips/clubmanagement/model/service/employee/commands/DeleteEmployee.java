@@ -9,11 +9,13 @@ import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.TeamCoverageValidator;
+import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
 
 import java.sql.Connection;
 import java.time.LocalDate;
@@ -44,6 +46,9 @@ public class DeleteEmployee implements Command<Void> {
         EmployeeDto employeeDto = result.get();
         if (!employeeDto.isActive()) {
             throw new BusinessException("El empleado ya está desactivado.");
+        }
+        if (Role.ADMIN.name().equals(employeeDto.role())) {
+            EmployeeValidator.validateAnotherActiveAdmin(employeeDto.id(), employeeGateway.findAll(conn));
         }
         if (employeeDto.teamId() != null) {
             validateTeamCoverage(employeeDto, employeeGateway,

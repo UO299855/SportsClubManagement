@@ -7,6 +7,7 @@ import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
 
@@ -28,6 +29,9 @@ public class ModificateEmployee implements Command<Void> {
         EmployeeGateway employees = Factories.persistence.createEmployeeGateway();
         EmployeeDto storedEmployee = employees.findById(employee.getId(), conn)
                 .orElseThrow(() -> new BusinessException("El empleado no existe."));
+        if (Role.ADMIN.name().equals(storedEmployee.role()) && employee.getRole() != Role.ADMIN) {
+            EmployeeValidator.validateAnotherActiveAdmin(storedEmployee.id(), employees.findAll(conn));
+        }
         // El estado y el equipo se conservan: esta operación no los modifica.
         EmployeeDto updatedEmployee = new EmployeeDtoBuilder(storedEmployee)
                 .withName(employee.getName().trim())

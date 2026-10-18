@@ -44,6 +44,50 @@ class TestHU34902 extends EmployeeTestDatabase {
         schedule.setId(1);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"eliminar", "cambiarRol", "eliminarConOtroInactivo", "cambiarRolConOtroInactivo"})
+    void protegeAlUltimoAdministradorActivo(String scenario) throws Exception {
+        sql("UPDATE employee SET role='ADMIN' WHERE id=1");
+        if (scenario.endsWith("ConOtroInactivo")) {
+            sql("UPDATE employee SET role='ADMIN',is_active=FALSE WHERE id=2");
+        }
+        // Se comprueba el rol guardado, aunque el objeto recibido indique EMPLOYEE.
+        employee.setName("No debe guardarse");
+        BusinessException error = assertThrows(BusinessException.class, () -> {
+            if (scenario.startsWith("eliminar")) new DeleteEmployee(employee).execute(conn);
+            else new ModificateEmployee(employee).execute(conn);
+        });
+        assertTrue(error.getMessage().contains("último administrador activo"));
+        assertEquals("ADMIN", value("SELECT role FROM employee WHERE id=1"));
+        assertEquals(true, value("SELECT is_active FROM employee WHERE id=1"));
+        assertEquals("Empleado 1", value("SELECT name FROM employee WHERE id=1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"eliminar", "cambiarRol"})
+    void permiteRetirarAdministradorSiQuedaOtroActivo(String operation) throws Exception {
+        sql("UPDATE employee SET role='ADMIN' WHERE id IN (1,2)");
+        if (operation.equals("eliminar")) {
+            new DeleteEmployee(employee).execute(conn);
+            assertEquals(false, value("SELECT is_active FROM employee WHERE id=1"));
+        } else {
+            new ModificateEmployee(employee).execute(conn);
+            assertEquals("EMPLOYEE", value("SELECT role FROM employee WHERE id=1"));
+        }
+        assertEquals("ADMIN", value("SELECT role FROM employee WHERE id=2"));
+        assertEquals(true, value("SELECT is_active FROM employee WHERE id=2"));
+    }
+
+    @Test
+    void permiteEditarDatosDelUltimoAdministradorSinCambiarSuRol() throws Exception {
+        sql("UPDATE employee SET role='ADMIN' WHERE id=1");
+        employee.setRole(Role.ADMIN);
+        employee.setName("Administrador actualizado");
+        new ModificateEmployee(employee).execute(conn);
+        assertEquals("Administrador actualizado", value("SELECT name FROM employee WHERE id=1"));
+        assertEquals("ADMIN", value("SELECT role FROM employee WHERE id=1"));
+    }
+
     @Test
     void editaDatosPersonalesConservandoEquipoEstadoYJornada() throws Exception {
         employee.setName("  Actualizado  ");
