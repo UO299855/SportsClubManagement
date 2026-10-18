@@ -16,6 +16,7 @@ import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,15 +29,15 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     private final FacilityService facilityService;
     private final TeamService teamService;
 
-    private List<Employee> employeesWithoutTeam;
     private TeamSelectedPane<Employee> employeesSelect;
     private JTextField teamNameField;
 
     private final TeamMemberGrouping<Facility> facilityTeamMemberGrouping =
           new TeamMemberGrouping<>(
                     Team.MIN_FACILITIES,
-                    "instalaciones"
-                    ,Facility::getName);
+                    "instalaciones",
+                    Facility::getName);
+    private JTabbedPane membersPanel;
 
     private enum TabView {
         EMPLOYEES("Empleados sin equipo", "Mostrar empleados que no tengan equipo asignado"),
@@ -53,7 +54,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
 
 
     public CreateTeamScreen(ParentScreen parent) {
-        super(parent);
+        super(parent, true);
         ServiceFactory serviceFactory = Factories.service;
         this.employeeService = serviceFactory.createEmployeeService();
         this.facilityService = serviceFactory.createFacilityService();
@@ -62,17 +63,23 @@ public class CreateTeamScreen extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee e) {
-        this.employeesWithoutTeam = this.employeeService.employeesWithoutTeam();
-        getEmployeesSelect().fill(this.employeesWithoutTeam, Employee::getName);
+        List<Employee> employeesWithoutTeam = this.employeeService.employeesWithoutTeam();
+        getEmployeesSelect().fill(employeesWithoutTeam, Employee::getName);
         facilityTeamMemberGrouping.fillGroupings(this.facilityService.getFacilitiesByTeam());
+
+        initCenterPanel();
+        getMembersPanel().revalidate();
+        getMembersPanel().repaint();
     }
 
     private JPanel getPanelNorth() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.add(new JLabel(), GbcUtil.hSplit(.2,0,0));
         JPanel center = PanelUtil.panelBoxY();
-        JLabel labelName = new JLabel("Nombre del equipo:");
-        labelName.setAlignmentX(JLabel.LEADING);
+        JLabel labelName = new JLabel(" Nombre del equipo:");
+        center.setBorder(new EmptyBorder(0,10,20,0));
+        labelName.setAlignmentX(Component.LEFT_ALIGNMENT);
+        center.add(Box.createVerticalStrut(10));
         labelName.setBackground(Color.WHITE);
         center.add(labelName);
         center.add(getTeamNameField());
@@ -84,6 +91,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     private JTextField getTeamNameField() {
         if(teamNameField != null) return teamNameField;
         this.teamNameField = new JTextField();
+        teamNameField.setAlignmentX(Component.LEFT_ALIGNMENT);
         return teamNameField;
     }
 
@@ -102,20 +110,22 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     }
 
     private JTabbedPane getMembersPanel() {
-        JTabbedPane pane = new JTabbedPane();
-        pane.addTab(
+        if(this.membersPanel != null) return membersPanel;
+        membersPanel = new JTabbedPane();
+        membersPanel.addTab(
                 TabView.EMPLOYEES.title,
                 null,
                 getEmployeesSelect(),
                 TabView.EMPLOYEES.tooltip
         );
-        pane.addTab(
+        membersPanel.addTab(
                 TabView.FACILITIES.title,
                 null,
-                this.facilityTeamMemberGrouping,
+                PanelUtil.scrollFromSpeed(this.facilityTeamMemberGrouping,16),
                 TabView.FACILITIES.tooltip
         );
-        return pane;
+        membersPanel.setBorder(new EmptyBorder(0,10,0,10));
+        return membersPanel;
     }
 
     private TeamSelectedPane<Employee> getEmployeesSelect() {
@@ -152,8 +162,8 @@ public class CreateTeamScreen extends AbstractReturnScreen {
             this.minLeftOut = minLeftOut;
             this.namer = namer;
             this.categoryName = categoryName;
-            setPreferredSize(new Dimension(200,200));
 
+            setPreferredSize(new Dimension(200,200));
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         }
 

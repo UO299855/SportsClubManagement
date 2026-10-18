@@ -19,6 +19,7 @@ import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class CreateTeam implements Command<Team> {
@@ -45,16 +46,18 @@ public class CreateTeam implements Command<Team> {
     }
 
     private void checkEmployeesAreTeamless(Connection conn) throws PersistenceException {
-        var allTeamlessIds = this.employeeGateway
-            .findWithoutTeam(true, conn)
-            .stream()
-            .map(EmployeeDto::teamId)
-            .toList();
-        for(var empId : this.employeeIds) {
-            if(!allTeamlessIds.contains(empId))
+        Set<Integer> teamlessEmployeeIds = this.employeeGateway
+                .findWithoutTeam(true, conn)
+                .stream()
+                .map(EmployeeDto::id)
+                .collect(Collectors.toSet());
+
+        for (Integer empId : this.employeeIds) {
+            if (!teamlessEmployeeIds.contains(empId)) {
                 throw new BusinessException(
-            "Solo puede formarse un equipo a partir" +
-            " de empleados sin equipo asignado");
+                        "Solo puede formarse un equipo a partir de empleados sin equipo asignado."
+                );
+            }
         }
     }
 
