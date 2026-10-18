@@ -9,8 +9,6 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
-import ips.clubmanagement.model.service.employee.commands.ModificateEmployee;
-import ips.clubmanagement.model.service.employee.commands.DeleteEmployee;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -102,6 +100,8 @@ public class TestModificateEmployee {
         AppDatabase database = new AppDatabase();
         database.createDatabase(false);
         try (Connection conn = database.getConnection(); var statement = conn.createStatement()) {
+            // Los datos de prueba deben ser visibles para las conexiones del servicio.
+            conn.setAutoCommit(true);
             statement.execute("INSERT INTO team(id,name) VALUES(1,'Equipo')");
             statement.execute("INSERT INTO employee(id,name,role,is_active,vacation_days,personal_leave_days,team_id) "
                     + "VALUES(1,'Original','EMPLOYEE',TRUE,22,11,1),(2,'Otro','EMPLOYEE',TRUE,22,11,1),"
@@ -126,7 +126,7 @@ public class TestModificateEmployee {
                 case "personalData" -> {
                     employee.setVacationDays(15);
                     employee.setPersonalLeaveDays(8);
-                    new ModificateEmployee(employee, null).execute();
+                    Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null);
                     var stored = Factories.persistence.createEmployeeGateway().findById(1, conn).orElseThrow();
                     assertEquals("Actualizado", stored.name());
                     assertEquals(15, stored.vacationDays());
@@ -141,7 +141,7 @@ public class TestModificateEmployee {
                 }
                 case "schedule" -> {
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
-                    new ModificateEmployee(employee, schedule).execute();
+                    Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule);
                     assertEquals(LocalTime.of(10, 0), Factories.persistence.createScheduleGateway()
                             .findById(1, conn).orElseThrow().mondayStart());
                     assertEquals("Actualizado", Factories.persistence.createEmployeeGateway()
@@ -152,58 +152,58 @@ public class TestModificateEmployee {
                     statement.execute("UPDATE employee SET is_active=FALSE WHERE id=1");
                     employee.setActive(true);
                     employee.setTeam(null);
-                    new ModificateEmployee(employee, null).execute();
+                    Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null);
                     var stored = Factories.persistence.createEmployeeGateway().findById(1, conn).orElseThrow();
                     assertFalse(stored.isActive());
                     assertEquals(1, stored.teamId());
                 }
                 case "missingEmployee" -> {
                     employee.setId(999);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, null).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null));
                 }
                 case "missingSchedule" -> {
                     schedule.setId(999);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                 }
                 case "foreignSchedule" -> {
                     schedule.setId(2);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                 }
                 case "overlap" -> {
                     schedule.setStartDate(LocalDate.of(2020, 1, 31));
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                 }
                 case "invalidPersonalData" -> {
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(null, null).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(null, null));
                     employee.setId(null);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, null).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null));
                     employee.setId(1);
                     employee.setName(" ");
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, null).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null));
                     employee.setName("Actualizado");
                     employee.setRole(null);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, null).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null));
                     employee.setRole(Role.EMPLOYEE);
                     employee.setVacationDays(-1);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, null).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, null));
                 }
                 case "invalidSchedule" -> {
                     schedule.setEndDate(LocalDate.of(2030, 1, 6));
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     schedule.setEndDate(LocalDate.of(2030, 1, 31));
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(9, 30));
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(13, 0));
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     schedule.setStartTime(DayOfWeek.MONDAY, null);
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     schedule.setStartTime(DayOfWeek.SUNDAY, LocalTime.of(9, 0));
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                 }
                 case "rollback" -> {
                     statement.execute("ALTER TABLE schedule ADD CONSTRAINT reject_shift CHECK (id<>1 OR monday_start=TIME '09:00:00')");
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     assertEquals(LocalTime.of(9, 0), Factories.persistence.createScheduleGateway()
                             .findById(1, conn).orElseThrow().mondayStart());
                 }
@@ -211,7 +211,7 @@ public class TestModificateEmployee {
                     statement.execute("UPDATE schedule SET monday_start=NULL WHERE id=4");
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
                     BusinessException error = assertThrows(BusinessException.class,
-                            () -> new ModificateEmployee(employee, schedule).execute());
+                            () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     assertTrue(error.getMessage().contains("18:00"));
                     assertEquals(LocalTime.of(9, 0), Factories.persistence.createScheduleGateway()
                             .findById(1, conn).orElseThrow().mondayStart());
@@ -220,23 +220,23 @@ public class TestModificateEmployee {
                     statement.execute("UPDATE schedule SET monday_start=NULL WHERE id=2");
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
                     BusinessException error = assertThrows(BusinessException.class,
-                            () -> new ModificateEmployee(employee, schedule).execute());
+                            () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     assertTrue(error.getMessage().contains("09:00"));
                 }
                 case "saturdayGap" -> {
                     statement.execute("UPDATE schedule SET saturday_start=NULL WHERE id IN(5,6)");
                     BusinessException error = assertThrows(BusinessException.class,
-                            () -> new ModificateEmployee(employee, schedule).execute());
+                            () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     assertTrue(error.getMessage().contains("05/01/2030"));
                 }
                 case "inactiveCoverage" -> {
                     statement.execute("UPDATE employee SET is_active=FALSE WHERE id IN(3,5)");
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                 }
                 case "otherTeamCoverage" -> {
                     statement.execute("INSERT INTO team(id,name) VALUES(2,'Otro equipo')");
                     statement.execute("UPDATE employee SET team_id=2 WHERE id IN(3,5)");
-                    assertThrows(BusinessException.class, () -> new ModificateEmployee(employee, schedule).execute());
+                    assertThrows(BusinessException.class, () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                 }
                 case "shortenedSchedule" -> {
                     statement.execute("UPDATE schedule SET monday_start=NULL WHERE id=4");
@@ -244,7 +244,7 @@ public class TestModificateEmployee {
                     schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(12, 0));
                     schedule.setEndDate(LocalDate.of(2030, 1, 24));
                     BusinessException error = assertThrows(BusinessException.class,
-                            () -> new ModificateEmployee(employee, schedule).execute());
+                            () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     assertTrue(error.getMessage().contains("28/01/2030"));
                     assertEquals(LocalDate.of(2030, 1, 31), Factories.persistence.createScheduleGateway()
                             .findById(1, conn).orElseThrow().endDate());
@@ -252,7 +252,7 @@ public class TestModificateEmployee {
                 case "coverageDateGap" -> {
                     statement.execute("UPDATE schedule SET end_date='2030-01-15' WHERE id IN(4,6)");
                     BusinessException error = assertThrows(BusinessException.class,
-                            () -> new ModificateEmployee(employee, schedule).execute());
+                            () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                     assertTrue(error.getMessage().contains("16/01/2030"));
                 }
                 case "coverageDateBoundary" -> {
@@ -262,11 +262,11 @@ public class TestModificateEmployee {
                             + "SELECT employee_id,DATE '2030-01-16',DATE '2030-01-31',shift_type,monday_start,"
                             + "tuesday_start,wednesday_start,thursday_start,friday_start,saturday_start "
                             + "FROM schedule WHERE id IN(4,6)");
-                    new ModificateEmployee(employee, schedule).execute();
+                    Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule);
                 }
                 case "withoutTeam" -> {
                     statement.execute("UPDATE employee SET team_id=NULL WHERE id=1");
-                    new ModificateEmployee(employee, schedule).execute();
+                    Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule);
                     assertNull(Factories.persistence.createEmployeeGateway().findById(1, conn).orElseThrow().teamId());
                 }
                 case "middayGap", "touchingShifts" -> {
@@ -278,7 +278,7 @@ public class TestModificateEmployee {
                     schedule.setShiftType(ShiftType.HALF_TIME);
                     if (args[0].equals("middayGap")) {
                         BusinessException error = assertThrows(BusinessException.class,
-                                () -> new ModificateEmployee(employee, schedule).execute());
+                                () -> Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule));
                         assertTrue(error.getMessage().contains("13:00"));
                     } else {
                         for (DayOfWeek day : schedule.getStartTimes().keySet()) {
@@ -289,7 +289,7 @@ public class TestModificateEmployee {
                         statement.execute("INSERT INTO schedule(employee_id,start_date,end_date,shift_type,"
                                 + "tuesday_start,wednesday_start,thursday_start,friday_start,saturday_start) "
                                 + "VALUES(6,'2030-01-01','2030-01-31','HALF_TIME','13:00','13:00','13:00','13:00','13:00')");
-                        new ModificateEmployee(employee, schedule).execute();
+                        Factories.service.createEmployeeService().modificateEmployeeAndSchedule(employee, schedule);
                     }
                 }
                 case "deleteCovered", "deleteGap", "deleteInactiveCoverage", "deleteOtherTeamCoverage",
@@ -345,14 +345,14 @@ public class TestModificateEmployee {
                     employee.setTeam(null);
                     if (blocked) {
                         BusinessException error = assertThrows(BusinessException.class,
-                                () -> new DeleteEmployee(employee).execute());
+                                () -> Factories.service.createEmployeeService().deleteEmployee(employee));
                         assertTrue(error.getMessage().contains("El equipo se quedaría sin personal"));
                         if (args[0].equals("deleteFutureGap")) {
                             assertTrue(error.getMessage().contains(start.plusWeeks(1).format(
                                     java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
                         }
                     } else {
-                        new DeleteEmployee(employee).execute();
+                        Factories.service.createEmployeeService().deleteEmployee(employee);
                     }
                     assertEquals(blocked, Factories.persistence.createEmployeeGateway()
                             .findById(1, conn).orElseThrow().isActive());

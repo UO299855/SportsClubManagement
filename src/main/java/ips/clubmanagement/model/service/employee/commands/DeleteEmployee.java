@@ -1,7 +1,5 @@
 package ips.clubmanagement.model.service.employee.commands;
 
-import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
@@ -14,16 +12,16 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
+import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.TeamCoverageValidator;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class DeleteEmployee {
+public class DeleteEmployee implements Command<Void> {
 
     private final Employee employee;
 
@@ -31,40 +29,36 @@ public class DeleteEmployee {
         this.employee = employee;
     }
 
-    public void execute() {
+    @Override
+    public Void execute(Connection conn) throws PersistenceException {
         if (employee == null || employee.getId() == null || employee.getId() <= 0) {
             throw new BusinessException("Debes proporcionar un empleado con un identificador válido.");
         }
 
         EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
 
-        try (Connection conn = new AppDatabase().getConnection()) {
-            Optional<EmployeeDto> result = employeeGateway.findById(employee.getId(), conn);
-            if (result.isEmpty()) {
-                throw new BusinessException("El empleado no existe.");
-            }
-            EmployeeDto employeeDto = result.get();
-            if (!employeeDto.isActive()) {
-                throw new BusinessException("El empleado ya está desactivado.");
-            }
-            if (employeeDto.teamId() != null) {
-                validateTeamCoverage(employeeDto, employeeGateway,
-                        Factories.persistence.createScheduleGateway(), conn);
-            }
-
-            // Se desactiva el empleado, en lugar de eliminarlo de la base de datos
-            EmployeeDto inactiveEmployee = new EmployeeDtoBuilder(employeeDto)
-                    .withIsActive(false)
-                    .build();
-            boolean updated = employeeGateway.update(inactiveEmployee, conn);
-            if (!updated) {
-                throw new BusinessException("No se ha podido desactivar el empleado.");
-            }
-        } catch (PersistenceException e) {
-            throw new BusinessException(e);
-        } catch (SQLException e) {
-            throw new AppDbSetupException(e);
+        Optional<EmployeeDto> result = employeeGateway.findById(employee.getId(), conn);
+        if (result.isEmpty()) {
+            throw new BusinessException("El empleado no existe.");
         }
+        EmployeeDto employeeDto = result.get();
+        if (!employeeDto.isActive()) {
+            throw new BusinessException("El empleado ya está desactivado.");
+        }
+        if (employeeDto.teamId() != null) {
+            validateTeamCoverage(employeeDto, employeeGateway,
+                    Factories.persistence.createScheduleGateway(), conn);
+        }
+
+        // Se desactiva el empleado, en lugar de eliminarlo de la base de datos
+        EmployeeDto inactiveEmployee = new EmployeeDtoBuilder(employeeDto)
+                .withIsActive(false)
+                .build();
+        boolean updated = employeeGateway.update(inactiveEmployee, conn);
+        if (!updated) {
+            throw new BusinessException("No se ha podido desactivar el empleado.");
+        }
+        return null;
     }
 
     private void validateTeamCoverage(EmployeeDto storedEmployee, EmployeeGateway employees,

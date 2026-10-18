@@ -1,7 +1,5 @@
 package ips.clubmanagement.model.service.employee.commands;
 
-import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.tdg.EmployeeGateway;
 import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
@@ -13,43 +11,28 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
+import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
 import ips.clubmanagement.model.service.employee.validators.TeamCoverageValidator;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class ModificateSchedule {
+public class ModificateSchedule implements Command<Void> {
     private final Schedule schedule;
 
     public ModificateSchedule(Schedule schedule) {
         this.schedule = schedule;
     }
 
-    public void execute() {
-        try (Connection conn = new AppDatabase().getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                updateSchedule(conn);
-                conn.commit();
-            } catch (PersistenceException | SQLException | RuntimeException exception) {
-                try {
-                    conn.rollback();
-                } catch (SQLException rollbackError) {
-                    exception.addSuppressed(rollbackError);
-                }
-                throw exception;
-            }
-        } catch (PersistenceException exception) {
-            throw new BusinessException(exception);
-        } catch (SQLException exception) {
-            throw new AppDbSetupException(exception);
-        }
+    @Override
+    public Void execute(Connection conn) throws PersistenceException {
+        updateSchedule(conn);
+        return null;
     }
 
     private void updateSchedule(Connection conn) throws PersistenceException {
