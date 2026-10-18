@@ -37,4 +37,7 @@ public interface ScheduleService {
     List<TimeInterval> allShiftsForDate(List<Schedule> teamSchedules, LocalDate date);
     boolean scheduleContainsDate(Schedule schedule, LocalDate date);
     void checkWorkCoverage(List<Schedule> teamMemberSchedules) throws BusinessException;
+
+    //El modificarSchedule y addSchedule se hacen en el service de Employee,
+    // ya que el schedule está siempre asignado a un empleado
 }

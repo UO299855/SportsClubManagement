@@ -41,6 +41,8 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
     protected JPanel getCenterPanel() {
         JPanel panel = new JPanel();
         panel.setLayout(new BorderLayout(10, 10));
+        panel.setBackground(new Color(245, 247, 250));
+        panel.setBorder(new EmptyBorder(18, 24, 18, 24));
         initComponents(panel);
         return panel;
     }
@@ -52,38 +54,82 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
     }
 
     private void initComponents(JPanel panel){
+        Color primary = new Color(40, 91, 160);
+        Color textColor = new Color(45, 55, 72);
+        Color borderColor = new Color(220, 226, 234);
+
         JPanel formPanel = new JPanel(
-                new GridLayout(3, 2, 10, 10)
+                new GridBagLayout()
         );
-        formPanel.setBorder(new EmptyBorder(0,10,0,10));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(borderColor),
+                new EmptyBorder(24, 28, 24, 28)
+        ));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        gbc.insets = new Insets(6, 0, 8, 0);
 
         JLabel lblFacility = new JLabel("Instalación:");
+        lblFacility.setForeground(textColor);
+        lblFacility.setFont(lblFacility.getFont().deriveFont(Font.BOLD, 13f));
 
         cbFacility = new JComboBox<Facility>();
         ComboUtil.setComboBoxDisplay(cbFacility, Facility::getName);
+        cbFacility.setPreferredSize(new Dimension(300, 36));
+        cbFacility.setBackground(Color.WHITE);
 
         JLabel lblType = new JLabel("Tipo:");
+        lblType.setForeground(textColor);
+        lblType.setFont(lblType.getFont().deriveFont(Font.BOLD, 13f));
 
         cbType = new JComboBox<>(IncidentType.values());
         ComboUtil.setComboBoxDisplay(cbType, type -> type.displayName);
+        cbType.setPreferredSize(new Dimension(300, 36));
+        cbType.setBackground(Color.WHITE);
 
         JLabel lblDescription = new JLabel("Descripción:");
+        lblDescription.setForeground(textColor);
+        lblDescription.setFont(lblDescription.getFont().deriveFont(Font.BOLD, 13f));
 
         txtDescription = new JTextArea(5, 30);
 
         txtDescription.setLineWrap(true);
         txtDescription.setWrapStyleWord(true);
+        txtDescription.setFont(txtDescription.getFont().deriveFont(13f));
+        txtDescription.setMargin(new Insets(10, 12, 10, 12));
 
         JScrollPane scrollDescription = new JScrollPane(txtDescription);
+        scrollDescription.setBorder(BorderFactory.createLineBorder(borderColor));
+        scrollDescription.setPreferredSize(new Dimension(300, 140));
+        scrollDescription.setMinimumSize(new Dimension(150, 100));
 
-        formPanel.add(lblFacility);
-        formPanel.add(cbFacility);
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        formPanel.add(lblFacility, gbc);
 
-        formPanel.add(lblType);
-        formPanel.add(cbType);
+        gbc.gridy = 1;
+        formPanel.add(cbFacility, gbc);
 
-        formPanel.add(lblDescription);
-        formPanel.add(scrollDescription);
+        gbc.gridy = 2;
+        gbc.insets = new Insets(16, 0, 8, 0);
+        formPanel.add(lblType, gbc);
+
+        gbc.gridy = 3;
+        gbc.insets = new Insets(6, 0, 8, 0);
+        formPanel.add(cbType, gbc);
+
+        gbc.gridy = 4;
+        gbc.insets = new Insets(16, 0, 8, 0);
+        formPanel.add(lblDescription, gbc);
+
+        gbc.gridy = 5;
+        gbc.weighty = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(6, 0, 0, 0);
+        formPanel.add(scrollDescription, gbc);
 
         btnCreate = new JButton("Crear incidencia");
 
@@ -91,8 +137,24 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
                 e -> createIncident()
         );
 
-        panel.add(formPanel, BorderLayout.CENTER);
-        panel.add(btnCreate, BorderLayout.SOUTH);
+        btnCreate.setBackground(primary);
+        btnCreate.setForeground(Color.WHITE);
+        btnCreate.setFont(btnCreate.getFont().deriveFont(Font.BOLD, 13f));
+        btnCreate.setFocusPainted(false);
+        btnCreate.setOpaque(true);
+        btnCreate.setBorder(new EmptyBorder(12, 28, 12, 28));
+        btnCreate.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 12));
+        buttonPanel.setOpaque(false);
+        buttonPanel.add(btnCreate);
+
+        JPanel formContainer = new JPanel(new BorderLayout());
+        formContainer.setOpaque(false);
+        formContainer.add(formPanel, BorderLayout.NORTH);
+
+        panel.add(formContainer, BorderLayout.CENTER);
+        panel.add(buttonPanel, BorderLayout.SOUTH);
     }
 
     private void createIncident() {

@@ -1,45 +1,47 @@
 package ips.clubmanagement.model.service.incident.commands;
 
-import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.tdg.EmployeeGateway;
+import ips.clubmanagement.db.tdg.IncidentGateway;
 import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
 import java.util.List;
 
-public class FindIncidentsCreatedBy {
+public class FindIncidentsCreatedBy implements Command<List<IncidentDto>> {
 
     private final int employeeId;
+
+    // Gateways
+    private final EmployeeGateway employees =
+            Factories.persistence.createEmployeeGateway();
+
+    private final IncidentGateway incidents =
+            Factories.persistence.createIncidentGateway();
 
     public FindIncidentsCreatedBy(int employeeId) {
         this.employeeId = employeeId;
     }
 
-    public List<IncidentDto> execute() {
+    @Override
+    public List<IncidentDto> execute(Connection conn) throws PersistenceException {
+        checkParams();
 
-        try (Connection conn =
-                     new AppDatabase().getConnection()) {
+        if (!employees.existsActive(employeeId, conn)) {
 
-            if (!Factories.persistence
-                    .createEmployeeGateway()
-                    .existsActive(employeeId, conn)) {
+            throw new IllegalArgumentException(
+                    "Employee does not exist or is inactive"
+            );
+        }
 
-                throw new IllegalArgumentException(
-                        "Employee does not exist or is inactive"
-                );
-            }
+        return incidents.findByCreator(employeeId, conn);
+    }
 
-            return Factories.persistence
-                    .createIncidentGateway()
-                    .findByCreator(employeeId, conn);
-
-        } catch (Exception e) {
-
-            if (e instanceof RuntimeException runtime) {
-                throw runtime;
-            }
-
-            throw new RuntimeException(e);
+    private void checkParams(){
+        if (employeeId <= 0) {
+            throw new IllegalArgumentException("Invalid employee id");
         }
     }
 }

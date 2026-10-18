@@ -3,13 +3,13 @@
 -- Datos iniciales válidos para Club Management
 --
 -- Reglas cubiertas:
--- - Centro abierto de lunes a sábado, 09:00-20:00
+-- - Centro abierto de lunes a sábado, 08:00-20:00
 -- - Equipos de al menos 2 empleados
 -- - Cada empleado pertenece como máximo a un equipo
 -- - Varias instalaciones por equipo
 -- - Jornada completa: 8 h/día y 40 h/semana
 -- - Sin jornadas partidas
--- - Cobertura continua 09:00-20:00
+-- - Cobertura continua 08:00-20:00
 -- - Jornadas vigentes durante los próximos 90 días
 -- - Mediciones únicamente sobre piscinas
 -- - Mediciones dentro de los umbrales permitidos
@@ -35,7 +35,7 @@ VALUES ('Equipo Mantenimiento B');
 -- mantenimiento.
 --
 -- Cada equipo tiene 4 empleados:
---   - 2 para cubrir 09:00-17:00
+--   - 2 para cubrir 08:00-16:00
 --   - 2 para cubrir 12:00-20:00
 --
 -- Unos trabajan L-V y otros M-S.
@@ -126,15 +126,15 @@ VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2);
 -- =========================================================
 -- 4. JORNADAS
 --
--- Apertura: 09:00 - 20:00.
+-- Apertura: 08:00 - 20:00.
 --
 -- Cada equipo:
 --
 -- Empleado A:
--- L-V 09:00-17:00
+-- L-V 08:00-16:00
 --
 -- Empleado B:
--- M-S 09:00-17:00
+-- M-S 08:00-16:00
 --
 -- Empleado C:
 -- L-V 12:00-20:00
@@ -146,9 +146,9 @@ VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2);
 -- 5 días * 8 horas = 40 horas semanales.
 --
 -- Se garantiza cobertura:
--- Lunes:       09:00-20:00
--- Martes-V:    09:00-20:00
--- Sábado:      09:00-20:00
+-- Lunes:       08:00-20:00
+-- Martes-V:    08:00-20:00
+-- Sábado:      08:00-20:00
 --
 -- Durante los próximos 90 días.
 -- =========================================================
@@ -158,7 +158,7 @@ VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2);
 -- EQUIPO A
 -- ==========================
 
--- Ana: lunes-viernes, 09:00-17:00
+-- Ana: lunes-viernes, 08:00-16:00
 INSERT INTO schedule (
     employee_id,
     start_date,
@@ -187,7 +187,7 @@ VALUES (
        );
 
 
--- Bruno: martes-sábado, 09:00-17:00
+-- Bruno: martes-sábado, 08:00-16:00
 INSERT INTO schedule (
     employee_id,
     start_date,
@@ -278,7 +278,7 @@ VALUES (
 -- EQUIPO B
 -- ==========================
 
--- Elena: lunes-viernes, 09:00-17:00
+-- Elena: lunes-viernes, 08:00-16:00
 INSERT INTO schedule (
     employee_id,
     start_date,
@@ -307,7 +307,7 @@ VALUES (
        );
 
 
--- Fernando: martes-sábado, 09:00-17:00
+-- Fernando: martes-sábado, 08:00-16:00
 INSERT INTO schedule (
     employee_id,
     start_date,

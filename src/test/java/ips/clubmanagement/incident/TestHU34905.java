@@ -79,7 +79,18 @@ public class TestHU34905 {
             "rollbackCloseOnCommentFailure",
             "rollbackCloseOnHistoryFailure",
             "rollbackRequestOnCommentFailure",
-            "rollbackRequestOnHistoryFailure"
+            "rollbackRequestOnHistoryFailure",
+            "commentRollbackOnHistoryFailure",
+            "assignedDtoFields",
+            "authorNamesAndTimestampsDto",
+            "assignedListReflectsChanges",
+            "reassignedEmployeePermissions",
+            "closedIncidentRemainsInAssigneeList",
+            "commentContentPreserved",
+            "requestPreservesOriginalCommentAndDescription",
+            "closePreservesPreviousComments",
+            "twoAssigneesCannotActOnEachOthersCases",
+            "invalidReadDoesNotChangeDatabase"
     })
     void hu34905(String scenario) throws Exception {
         Path resources = directory.resolve("src/main/resources");
@@ -501,6 +512,166 @@ public class TestHU34905 {
                 assertEquals(0, comments(db, id).size());
                 assertEquals(2, history(db, id).size());
             }
+
+            // FALLO EN EL HISTORICO AL RESPONDER: SE REVIERTEN COMENTARIO Y ESTADO
+            case "commentRollbackOnHistoryFailure" -> {
+                int id = newIncident(service);
+                service.requestIncidentDetails(id, ASSIGNEE, "Primera pregunta");
+                update(db, "ALTER TABLE incident_history ADD CONSTRAINT hu_no_reply "
+                        + "CHECK (NOT (change_type='STATUS' "
+                        + "AND previous_value='PENDING_REPLY' AND new_value='ASSIGNED'))");
+                assertThrows(RuntimeException.class,
+                        () -> service.addComment(id, CREATOR, "Respuesta fallida"));
+                assertEquals("PENDING_REPLY", status(db, id));
+                assertEquals(ORIGINAL, description(db, id));
+                assertEquals(1, comments(db, id).size());
+                assertEquals(3, history(db, id).size());
+            }
+
+            // DTO DE LA LISTA DE ASIGNACIONES Y SU AUTOR REAL
+            case "assignedDtoFields" -> {
+                int id = newIncident(service);
+                List<IncidentDto> rows = service.findIncidentsAssignedTo(ASSIGNEE);
+                assertEquals(1, rows.size());
+                IncidentDto row = rows.get(0);
+                assertEquals(id, row.id());
+                assertEquals("Pool", row.facilityName());
+                assertEquals("OTHER", row.type());
+                assertEquals("ASSIGNED", row.status());
+                assertEquals(ORIGINAL, row.description());
+                assertEquals("Bruno", row.employeeName());
+                assertNotNull(row.createdAt());
+            }
+
+            // COMENTARIOS Y CAMBIOS DEVUELVEN NOMBRES, AUTORES Y FECHAS
+            case "authorNamesAndTimestampsDto" -> {
+                int id = newIncident(service);
+                service.requestIncidentDetails(id, ASSIGNEE, "Pregunta");
+                service.addComment(id, CREATOR, "Respuesta");
+                var commentsDto = service.findIncidentComments(id, CREATOR);
+                assertEquals(2, commentsDto.size());
+                assertEquals("Ana", commentsDto.get(0).authorName());
+                assertEquals("Bruno", commentsDto.get(1).authorName());
+                assertEquals(ASSIGNEE, commentsDto.get(0).authorId());
+                assertEquals(CREATOR, commentsDto.get(1).authorId());
+                assertNotNull(commentsDto.get(0).createdAt());
+                assertNotNull(commentsDto.get(1).createdAt());
+                var historyDto = service.findIncidentHistory(id, ASSIGNEE);
+                assertEquals(4, historyDto.size());
+                assertNull(historyDto.get(0).authorId());
+                assertNull(historyDto.get(0).authorName());
+                assertEquals("Ana", historyDto.get(2).authorName());
+                assertEquals("Bruno", historyDto.get(3).authorName());
+                assertEquals("PENDING_REPLY", historyDto.get(3).previousValue());
+                assertEquals("ASSIGNED", historyDto.get(3).newValue());
+            }
+
+            // LA LISTA DE ASIGNADAS REFLEJA LOS CAMBIOS DE ESTADO
+            case "assignedListReflectsChanges" -> {
+                int id = newIncident(service);
+                assertEquals("ASSIGNED", service.findIncidentsAssignedTo(ASSIGNEE).get(0).status());
+                service.requestIncidentDetails(id, ASSIGNEE, "Pregunta");
+                assertEquals("PENDING_REPLY", service.findIncidentsAssignedTo(ASSIGNEE).get(0).status());
+                service.addComment(id, CREATOR, "Respuesta");
+                assertEquals("ASSIGNED", service.findIncidentsAssignedTo(ASSIGNEE).get(0).status());
+                service.closeIncident(id, ASSIGNEE, "Resuelta");
+                assertEquals("CLOSED", service.findIncidentsAssignedTo(ASSIGNEE).get(0).status());
+            }
+
+            // QUIEN DEJA DE SER EL ASIGNADO NO DEBE PODER OPERAR SOBRE EL CASO
+            case "reassignedEmployeePermissions" -> {
+                int id = newIncident(service);
+                update(db, "UPDATE incident SET assignee_id=? WHERE id=?", CREATOR, id);
+                assertRejectedUnchanged(db, id, IllegalArgumentException.class,
+                        () -> service.closeIncident(id, ASSIGNEE, "Fuera de mi equipo"));
+                assertRejectedUnchanged(db, id, IllegalArgumentException.class,
+                        () -> service.requestIncidentDetails(id, ASSIGNEE, "No me corresponde"));
+                assertThrows(IllegalArgumentException.class,
+                        () -> service.findIncidentComments(id, ASSIGNEE));
+                assertThrows(IllegalArgumentException.class,
+                        () -> service.findIncidentHistory(id, ASSIGNEE));
+                assertTrue(service.findIncidentsAssignedTo(ASSIGNEE).isEmpty());
+                assertEquals(id, service.findIncidentsAssignedTo(CREATOR).get(0).id());
+            }
+
+            // CERRAR NO SUPRIME LA INCIDENCIA NI EL HISTORICO DEL ASIGNADO
+            case "closedIncidentRemainsInAssigneeList" -> {
+                int id = newIncident(service);
+                service.closeIncident(id, ASSIGNEE, "Terminado");
+                assertEquals(1, service.findIncidentsAssignedTo(ASSIGNEE).size());
+                assertEquals("CLOSED", service.findIncidentsAssignedTo(ASSIGNEE).get(0).status());
+                assertEquals(3, service.findIncidentHistory(id, ASSIGNEE).size());
+                assertEquals(1, service.findIncidentComments(id, ASSIGNEE).size());
+            }
+
+            // EL COMENTARIO LIBRE CONSERVA SU TEXTO SIN MODIFICAR LA DESCRIPCION
+            case "commentContentPreserved" -> {
+                int id = newIncident(service);
+                service.addComment(id, CREATOR, "  Detalles adicionales  ");
+                assertEquals("  Detalles adicionales  ", comments(db, id).get(0)[3]);
+                assertEquals(ORIGINAL, description(db, id));
+                assertEquals("ASSIGNED", status(db, id));
+                assertEquals(2, history(db, id).size());
+            }
+
+            // SOLICITAR DETALLES NO MODIFICA DESCRIPCION NI COMENTARIOS ANTERIORES
+            case "requestPreservesOriginalCommentAndDescription" -> {
+                int id = newIncident(service);
+                service.addComment(id, CREATOR, "Contexto previo");
+                service.requestIncidentDetails(id, ASSIGNEE, "Donde sucede?");
+                assertEquals(ORIGINAL, description(db, id));
+                assertEquals(List.of("Contexto previo", "Donde sucede?"),
+                        comments(db, id).stream().map(row -> (String) row[3]).toList());
+                assertEquals(3, history(db, id).size());
+                assertEquals("PENDING_REPLY", status(db, id));
+            }
+
+            // CERRAR DEBE AÑADIR SU RESOLUCION SIN BORRAR LA CONVERSACION
+            case "closePreservesPreviousComments" -> {
+                int id = newIncident(service);
+                service.addComment(id, CREATOR, "Contexto");
+                service.closeIncident(id, ASSIGNEE, "Reparacion completada");
+                assertEquals(List.of("Contexto", "Reparacion completada"),
+                        comments(db, id).stream().map(row -> (String) row[3]).toList());
+                assertEquals(ORIGINAL, description(db, id));
+                assertEquals("CLOSED", status(db, id));
+            }
+
+            // CADA ASIGNADO SOLO GESTIONA SUS PROPIAS INCIDENCIAS
+            case "twoAssigneesCannotActOnEachOthersCases" -> {
+                int first = newIncident(service);
+                int second = service.createIncident(CREATOR, 2, IncidentType.PLATFORM, "Segunda");
+                assertEquals(ASSIGNEE, assignee(db, first));
+                assertEquals(CREATOR, assignee(db, second));
+                assertRejectedUnchanged(db, first, IllegalArgumentException.class,
+                        () -> service.closeIncident(first, CREATOR, "No es mia"));
+                assertRejectedUnchanged(db, second, IllegalArgumentException.class,
+                        () -> service.requestIncidentDetails(second, ASSIGNEE, "No es mia"));
+                service.closeIncident(first, ASSIGNEE, "Resuelta");
+                service.requestIncidentDetails(second, CREATOR, "Pregunta valida");
+                assertEquals("CLOSED", status(db, first));
+                assertEquals("PENDING_REPLY", status(db, second));
+            }
+
+            // LECTURAS RECHAZADAS NUNCA DEBEN MODIFICAR EL ESTADO DE LA BD
+            case "invalidReadDoesNotChangeDatabase" -> {
+                int id = newIncident(service);
+                int oldIncidents = count(db, "incident");
+                int oldComments = count(db, "incident_comment");
+                int oldHistory = count(db, "incident_history");
+                assertThrows(IllegalArgumentException.class,
+                        () -> service.findIncidentComments(id, OUTSIDER));
+                assertThrows(IllegalArgumentException.class,
+                        () -> service.findIncidentHistory(id, OUTSIDER));
+                assertThrows(IllegalArgumentException.class,
+                        () -> service.findIncidentsAssignedTo(4));
+                assertEquals(oldIncidents, count(db, "incident"));
+                assertEquals(oldComments, count(db, "incident_comment"));
+                assertEquals(oldHistory, count(db, "incident_history"));
+                assertEquals(ORIGINAL, description(db, id));
+                assertEquals("ASSIGNED", status(db, id));
+            }
+
             default -> throw new IllegalArgumentException(
                     "Escenario desconocido: " + args[0]);
         }
@@ -577,14 +748,15 @@ public class TestHU34905 {
                 + "thursday_start,friday_start,saturday_start,sunday_start) "
                 + "VALUES (?,DATEADD('DAY',-7,CURRENT_DATE),"
                 + "DATEADD('DAY',30,CURRENT_DATE),'MORNING',"
-                + "'00:00:00','00:00:00','00:00:00','00:00:00',"
-                + "'00:00:00','00:00:00','00:00:00')", employeeId);
+                + "'08:00:00','08:00:00','08:00:00','08:00:00',"
+                + "'08:00:00','08:00:00','08:00:00')", employeeId);
     }
 
     private static void update(AppDatabase db, String sql, Object... values)
             throws SQLException {
         try (Connection conn = db.getConnection()) {
             new QueryRunner().update(conn, sql, values);
+            conn.commit();
         }
     }
 
