@@ -4,11 +4,13 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.PersistenceException;
 import ips.clubmanagement.db.PropertiesUtil;
 import ips.clubmanagement.db.tdg.FacilityGateway;
+import java.util.Map;
 
 import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.stream.Collectors;
 
 public class FacilityGatewayImpl implements FacilityGateway {
 
@@ -72,5 +74,13 @@ public class FacilityGatewayImpl implements FacilityGateway {
     public List<FacilityDto> findWithoutTeam(Connection conn) throws PersistenceException {
         String query = QUERIES.getProperty("facility.findWithoutTeam");
         return AppDatabase.executeQueryPojo(FacilityDto.class, query, conn);
+    }
+
+    @Override
+    public Map<Integer, List<FacilityDto>> facilitiesByTeam(Connection conn) throws PersistenceException {
+        List<FacilityDto> allDtos = this.findAll(conn);
+        var dtosByTeamId = allDtos.stream()
+        .collect(Collectors.groupingBy(FacilityDto::teamId));
+        return dtosByTeamId;
     }
 }

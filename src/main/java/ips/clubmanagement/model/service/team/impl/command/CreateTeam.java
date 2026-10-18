@@ -1,11 +1,16 @@
 package ips.clubmanagement.model.service.team.impl.command;
 
 import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.tdg.EmployeeGateway;
+import ips.clubmanagement.db.tdg.FacilityGateway;
+import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.db.tdg.ScheduleGateway;
 import ips.clubmanagement.db.tdg.TeamGateway;
 import ips.clubmanagement.db.tdg.builder.TeamDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
@@ -15,30 +20,50 @@ import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class CreateTeam implements Command<Team> {
 
     private final ScheduleGateway schGtw = Factories.persistence.createScheduleGateway();
     private final TeamGateway teamGtw = Factories.persistence.createTeamGateway();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();
+    private final EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
+    private final FacilityGateway facilityGateway = Factories.persistence.createFacilityGateway();
 
 
     private final String teamName;
     private final List<Integer> employeeIds;
-    private final List<Integer> facilityIds;
+    private final List<Facility> facilities;
 
-    public CreateTeam(String teamName, List<Integer> employeeIds, List<Integer> facilityIds) {
+    public CreateTeam(String teamName, List<Integer> employeeIds, List<Facility> facilities) {
         if(teamName.isBlank()) throw new BusinessException("El nombre de equipo no puede estar en blanco");
         if(employeeIds.size() < 2) throw new BusinessException("Un equipo debe contener al menos 2 empleados");
-        if(facilityIds.isEmpty()) throw new BusinessException("Un equipo debe gestionar al menos una instalación");
+        if(facilities.isEmpty()) throw new BusinessException("Un equipo debe gestionar al menos una instalación");
 
         this.teamName = teamName;
         this.employeeIds = employeeIds;
-        this.facilityIds = facilityIds;
+        this.facilities = facilities;
+    }
+
+    private void checkEmployeesAreTeamless(Connection conn) throws PersistenceException {
+        var allTeamlessIds = this.employeeGateway
+            .findWithoutTeam(true, conn)
+            .stream()
+            .map(EmployeeDto::teamId)
+            .toList();
+        for(var empId : this.employeeIds) {
+            if(!allTeamlessIds.contains(empId))
+                throw new BusinessException(
+            "Solo puede formarse un equipo a partir" +
+            " de empleados sin equipo asignado");
+        }
     }
 
     @Override
     public Team execute(Connection conn) throws PersistenceException {
+        checkEmployeesAreTeamless(conn);
+        checkFacilityLimit(conn);
+
         List<Schedule> teamSchedule = schGtw
                 .findByEmployeeIds(employeeIds, conn)
                 .stream().map(
@@ -48,12 +73,22 @@ public class CreateTeam implements Command<Team> {
         scheduleService.checkWorkCoverage(teamSchedule);
 
         // TODO mirar si los empleados y las instalaciones están sin equipo
-
+        var facilityIds = this.facilities.stream().map(Facility::getId).toList();
         int teamId = teamGtw.insert(new TeamDtoBuilder().withName(teamName).build(), conn);
         if(!teamGtw.updateEmployees(teamId, employeeIds, conn))
             throw new BusinessException("No se pudieron actualizar los empleados del equipo");
         if(!teamGtw.updateFacilities(teamId, facilityIds, conn))
             throw new BusinessException("No se pudieron actualizar las instalaciones del equipo");
         return new TeamBuilder().withName(teamName).withId(teamId).build();
+    }
+
+    private void checkFacilityLimit(Connection conn) throws PersistenceException {
+        var dtosByTeam = this.facilityGateway.facilitiesByTeam(conn);
+        var selectedByTeam = this.facilities
+            .stream()
+            .collect(Collectors.groupingBy(f -> f.getTeam().getId()));
+        for(var entry : selectedByTeam.entrySet()) {
+
+        }
     }
 }
