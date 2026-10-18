@@ -31,6 +31,19 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     private TeamSelectedPane<Facility> facilitiesSelect;
     private JTextField teamNameField;
 
+    private enum TabView {
+        EMPLOYEES("Empleados sin equipo", "Mostrar empleados que no tengan equipo asignado"),
+        FACILITIES("Instalaciones", "Desvincular instalaciones de su equipo");
+
+        final String title;
+        final String tooltip;
+
+        TabView(String title, String tooltip) {
+            this.title = title;
+            this.tooltip = tooltip;
+        }
+    }
+
 
     public CreateTeamScreen(ParentScreen parent) {
         super(parent);
@@ -55,7 +68,6 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         JLabel labelName = new JLabel("Nombre del equipo:");
         labelName.setAlignmentX(JLabel.LEADING);
         labelName.setBackground(Color.WHITE);
-        labelName.setBorder(new LineBorder(Color.black, 3));
         center.add(labelName);
         center.add(getTeamNameField());
         panel.add(center, GbcUtil.hSplit(.6,0,1));
@@ -83,11 +95,21 @@ public class CreateTeamScreen extends AbstractReturnScreen {
         return panel;
     }
 
-    private JPanel getMembersPanel() {
-        JPanel panel = PanelUtil.panelBoxY();
-        panel.add(getEmployeesSelect());
-        panel.add(getFacilitiesSelect());
-        return panel;
+    private JTabbedPane getMembersPanel() {
+        JTabbedPane pane = new JTabbedPane();
+        pane.addTab(
+                TabView.EMPLOYEES.title,
+                null,
+                getEmployeesSelect(),
+                TabView.EMPLOYEES.tooltip
+        );
+        pane.addTab(
+                TabView.FACILITIES.title,
+                null,
+                getFacilitiesSelect(),
+                TabView.FACILITIES.tooltip
+        );
+        return pane;
     }
 
     private TeamSelectedPane<Employee> getEmployeesSelect() {
