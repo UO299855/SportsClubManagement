@@ -17,7 +17,6 @@ public interface EmployeeService {
     Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork);
     void addEmployee(Employee employee, Schedule schedule);
     void deleteEmployee(Employee employee);
-    void deleteSchedule(Schedule schedule);
     void modificateEmployeeAndSchedule(Employee employee, Schedule schedule);
     List<Employee> employeesWithoutTeam();
     List<Employee> employeesWithoutTeam(boolean leaveAdminsOut);

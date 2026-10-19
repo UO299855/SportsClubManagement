@@ -42,11 +42,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public void deleteSchedule(Schedule schedule) {
-        CommandExecutor.execute(new DeleteSchedule(schedule));
-    }
-
-    @Override
     public void modificateEmployeeAndSchedule(Employee employee, Schedule schedule) {
         if (employee == null && schedule == null) {
             throw new BusinessException("Debes proporcionar o datos personales o una jornada para modificar.");
