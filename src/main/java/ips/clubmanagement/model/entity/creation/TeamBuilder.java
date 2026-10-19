@@ -17,12 +17,12 @@ public class TeamBuilder {
 
     public static Team fromFacility(FacilityGateway.FacilityDto dto) {
         if(dto.teamId() == null) return null;
-        return new TeamBuilder().withId(dto.id()).withName(dto.teamName()).build();
+        return new TeamBuilder().withId(dto.teamId()).withName(dto.teamName()).build();
     }
 
     public static Team fromEmployee(EmployeeGateway.EmployeeDto dto) {
         if(dto.teamId() == null) return null;
-        return new TeamBuilder().withId(dto.id()).withName(dto.teamName()).build();
+        return new TeamBuilder().withId(dto.teamId()).withName(dto.teamName()).build();
     }
 
     private String name;
