@@ -16,9 +16,11 @@ import ips.clubmanagement.model.service.ScheduleService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.text.DateFormat;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class ScheduleServiceImpl implements ScheduleService {
@@ -98,7 +100,9 @@ public class ScheduleServiceImpl implements ScheduleService {
         for(LocalDate date = today; date.isBefore(endDateLimit); date = date.plusDays(1)) {
             if(date.getDayOfWeek() == DayOfWeek.SUNDAY) continue;
             if (!isDayCovered(date, relevantSchedules)) {
-                throw new BusinessException("El día " + date + " no queda cubierto por la configuración de horarios");
+                throw new BusinessException("El día "
+                        + date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        + " no queda cubierto por la configuración de horarios");
             }
         }
     }

@@ -16,6 +16,7 @@ public class ComboUtil {
      */
     public static <T> void setComboBoxDisplay(JComboBox<T> comboBox, Function<T, String> displayFunction) {
         comboBox.setRenderer(new DefaultListCellRenderer() {
+            @SuppressWarnings("unchecked")
             @Override
             public Component getListCellRendererComponent(JList<?> list,
                 Object value, int index, boolean isSelected, boolean cellHasFocus) {
