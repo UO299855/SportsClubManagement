@@ -58,8 +58,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
                     + "Se ha abierto una incidencia de piscina.";
     private static final String NO_INCIDENCE_MESSAGE =
             "Los valores de la piscina son correctos.";
-    private static final String INCIDENCE_TITLE = "Incidencia abierta";
-    private static final String NO_INCIDENCE_TITLE = "Valores correctos";
 
     private static final String NO_SENSE_MESSAGE =
             "Los valores introducidos no tienen sentido. Por favor, revise los datos.";
@@ -261,9 +259,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
-        if (!checkTeamMembership(selectedEmployee)) {
-            return;
-        }
         resetComponents();
         employee = selectedEmployee;
         loadPools();
