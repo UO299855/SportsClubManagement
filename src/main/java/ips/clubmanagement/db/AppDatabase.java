@@ -3,7 +3,6 @@ package ips.clubmanagement.db;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.apache.commons.dbutils.DbUtils;
-import org.apache.ibatis.session.SqlSessionException;
 
 import java.sql.Connection;
 import java.sql.SQLException;

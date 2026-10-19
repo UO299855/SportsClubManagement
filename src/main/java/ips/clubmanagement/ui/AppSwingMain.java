@@ -67,7 +67,7 @@ public class AppSwingMain {
         JButton button = new JButton("Lanzar la aplicación");
         button.addActionListener((event) -> {
             ClubManagementWindow window = new ClubManagementWindow();
-            //DialogUtil.setDefaultParent(window);
+            DialogUtil.setDefaultParent(window);
             window.setVisible(true);
         });
         return button;

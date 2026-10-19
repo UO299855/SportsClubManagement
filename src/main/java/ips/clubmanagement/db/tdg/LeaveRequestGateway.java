@@ -19,11 +19,9 @@ public interface LeaveRequestGateway {
             String status
     ) {}
 
-    Optional<LeaveRequestDto> findById(int id, Connection conn)
-            throws PersistenceException;
+    Optional<LeaveRequestDto> findById(int id, Connection conn) throws PersistenceException;
 
-    List<LeaveRequestDto> findByEmployeeId(int employeeId, Connection conn)
-            throws PersistenceException;
+    List<LeaveRequestDto> findByEmployeeId(int employeeId, Connection conn) throws PersistenceException;
 
     List<LeaveRequestDto> findOverlappingByEmployeeId(
             int employeeId,
@@ -39,9 +37,11 @@ public interface LeaveRequestGateway {
             Connection conn
     ) throws PersistenceException;
 
-    int insert(LeaveRequestDto request, Connection conn)
-            throws PersistenceException;
+    int insert(LeaveRequestDto request, Connection conn) throws PersistenceException;
 
-    boolean updateStatus(int id, String status, Connection conn)
-            throws PersistenceException;
+    boolean updateStatus(int id, String status, Connection conn) throws PersistenceException;
+
+    List<LeaveRequestDto> findPendingByTeamId(int teamId, Connection conn) throws PersistenceException;
+
+    List<LeaveRequestDto> findAllPending(Connection conn) throws PersistenceException;
 }

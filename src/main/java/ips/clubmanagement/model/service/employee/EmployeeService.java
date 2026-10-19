@@ -20,4 +20,5 @@ public interface EmployeeService {
     void modificateEmployeeAndSchedule(Employee employee, Schedule schedule);
     List<Employee> employeesWithoutTeam();
     List<Employee> employeesWithoutTeam(boolean leaveAdminsOut);
+    Optional<Employee> findById(int employeeId);
 }

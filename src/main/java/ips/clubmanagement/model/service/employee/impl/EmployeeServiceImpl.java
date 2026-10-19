@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service.employee.impl;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
@@ -60,6 +61,11 @@ public class EmployeeServiceImpl implements EmployeeService {
             }
             return null;
         });
+    }
+
+    @Override
+    public Optional<Employee> findById(int employeeId) {
+        return new FindEmployeeById(employeeId).execute();
     }
 
     @Override

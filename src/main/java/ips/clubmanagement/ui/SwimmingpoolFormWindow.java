@@ -58,8 +58,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
                     + "Se ha abierto una incidencia de piscina.";
     private static final String NO_INCIDENCE_MESSAGE =
             "Los valores de la piscina son correctos.";
-    private static final String INCIDENCE_TITLE = "Incidencia abierta";
-    private static final String NO_INCIDENCE_TITLE = "Valores correctos";
 
     private static final String NO_SENSE_MESSAGE =
             "Los valores introducidos no tienen sentido. Por favor, revise los datos.";
@@ -81,11 +79,10 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     public SwimmingpoolFormWindow(ParentScreen parent) {
         super(parent);
-        loadPools();
     }
 
     private void loadPools() {
-        List<Facility> facilities = service.findAllSwimmingPools();
+        List<Facility> facilities = employee.getTeam() != null ? service.findSwimmingPools(employee.getTeam()) : List.of();
         ComboUtil.resetComboValues(cmbFacility, facilities);
     }
 
@@ -187,25 +184,16 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
             );
             return;
         }
-
-        boolean valuesValid = service.checkPoolValues(measurement);
-        service.addWaterMeasurement(measurement);
-
+        boolean valuesValid = service.recordMeasurement(measurement);
         if (!valuesValid) {
-            service.openPoolIncidence(measurement);
-
             JOptionPane.showMessageDialog(
                     this,
-                    INCIDENCE_MESSAGE,
-                    INCIDENCE_TITLE,
-                    JOptionPane.WARNING_MESSAGE
+                    INCIDENCE_MESSAGE
             );
         } else {
             JOptionPane.showMessageDialog(
                     this,
-                    NO_INCIDENCE_MESSAGE,
-                    NO_INCIDENCE_TITLE,
-                    JOptionPane.INFORMATION_MESSAGE
+                    NO_INCIDENCE_MESSAGE
             );
         }
     }
@@ -271,9 +259,34 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
+        if (!checkTeamMembership(selectedEmployee)) {
+            return;
+        }
         resetComponents();
         employee = selectedEmployee;
         loadPools();
+    }
+
+    private boolean checkTeamMembership(Employee selectedEmployee) {
+        if (selectedEmployee.getTeam() == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No perteneces a ningún equipo.",
+                    "Empleado sin equipo",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+        if (service.findSwimmingPools(selectedEmployee.getTeam()).isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Tu equipo no tiene piscinas asignadas.",
+                    "Equipo sin piscinas",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+        return true;
     }
 
     private void resetComponents() {
@@ -282,5 +295,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
         txtAlkalinity.setText("");
         txtCyanuricAcid.setText("");
         txtCalciumHardness.setText("");
+        cmbFacility.setSelectedIndex(-1);
     }
 }

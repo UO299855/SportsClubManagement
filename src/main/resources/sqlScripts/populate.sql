@@ -416,7 +416,7 @@ VALUES (
            DATEADD('DAY', 30, CURRENT_DATE),
            DATEADD('DAY', 34, CURRENT_DATE),
            'VACATION',
-           'PENDING'
+           'REJECTED'
        );
 
 

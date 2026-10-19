@@ -4,6 +4,7 @@ import ips.clubmanagement.db.PersistenceException;
 
 import java.sql.Connection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface FacilityGateway {
@@ -24,4 +25,5 @@ public interface FacilityGateway {
     boolean update(FacilityDto facility, Connection conn) throws PersistenceException;
     boolean delete(int id, Connection conn) throws PersistenceException;
     List<FacilityDto> findWithoutTeam(Connection conn) throws PersistenceException;
+    Map<Integer, List<FacilityDto>> facilitiesByTeam(Connection conn) throws PersistenceException;
 }
