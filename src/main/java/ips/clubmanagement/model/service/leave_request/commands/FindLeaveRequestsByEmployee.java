@@ -1,15 +1,11 @@
 
 package ips.clubmanagement.model.service.leave_request.commands;
 
-import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
-import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.LeaveRequestGateway;
-import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.LeaveRequest;
 import ips.clubmanagement.model.entity.creation.EmployeeBuilder;
@@ -17,7 +13,6 @@ import ips.clubmanagement.model.entity.creation.LeaveRequestCreator;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

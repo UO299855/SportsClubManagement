@@ -1,7 +1,7 @@
 package ips.clubmanagement.ui.admin;
 
 import ips.clubmanagement.ui.ClubManagementWindow;
-import ips.clubmanagement.ui.ManageLeaveRequestsPanel;
+import ips.clubmanagement.ui.employee.leave_request.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.employee.AddEmployeePanel;
 import ips.clubmanagement.ui.admin.schedule.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.admin.employee.ManageEmployeesPanel;

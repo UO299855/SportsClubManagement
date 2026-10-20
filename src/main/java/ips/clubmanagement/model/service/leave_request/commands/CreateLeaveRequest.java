@@ -1,8 +1,8 @@
 package ips.clubmanagement.model.service.leave_request.commands;
 
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.LeaveRequestGateway;
-import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.LeaveStatus;

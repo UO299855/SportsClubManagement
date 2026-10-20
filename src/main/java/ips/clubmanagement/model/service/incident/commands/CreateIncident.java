@@ -1,17 +1,16 @@
 package ips.clubmanagement.model.service.incident.commands;
 
-import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.IncidentChangeType;
 import ips.clubmanagement.model.entity.IncidentStatus;
 import ips.clubmanagement.model.entity.IncidentType;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.FacilityGateway;
-import ips.clubmanagement.db.tdg.IncidentGateway;
-import ips.clubmanagement.db.tdg.IncidentCommentGateway;
-import ips.clubmanagement.db.tdg.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.model.service.command.Command;
-import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.exception.PersistenceException;
 
 import java.sql.Connection;
 

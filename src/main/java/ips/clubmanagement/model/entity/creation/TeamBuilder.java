@@ -1,8 +1,8 @@
 package ips.clubmanagement.model.entity.creation;
 
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.FacilityGateway;
-import ips.clubmanagement.db.tdg.TeamGateway.TeamDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.team.TeamGateway.TeamDto;
 import ips.clubmanagement.model.entity.Team;
 
 

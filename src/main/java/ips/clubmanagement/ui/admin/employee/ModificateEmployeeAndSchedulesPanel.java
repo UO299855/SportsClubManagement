@@ -3,7 +3,7 @@ package ips.clubmanagement.ui.admin.employee;
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.service.ScheduleService;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;

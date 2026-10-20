@@ -1,8 +1,8 @@
 package ips.clubmanagement.model.service.employee.commands;
 
-import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;

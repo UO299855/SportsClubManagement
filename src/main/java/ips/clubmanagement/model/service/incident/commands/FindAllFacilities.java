@@ -1,10 +1,10 @@
 package ips.clubmanagement.model.service.incident.commands;
 
-import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
-import ips.clubmanagement.db.tdg.FacilityGateway;
-import ips.clubmanagement.db.tdg.FacilityGateway.FacilityDto;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway.FacilityDto;
 import ips.clubmanagement.model.entity.creation.FacilityCreator;
 import ips.clubmanagement.model.service.command.Command;
 

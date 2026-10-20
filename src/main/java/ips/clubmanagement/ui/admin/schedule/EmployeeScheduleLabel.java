@@ -2,8 +2,8 @@ package ips.clubmanagement.ui.admin.schedule;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
-import ips.clubmanagement.model.service.ScheduleService;
-import ips.clubmanagement.model.service.ScheduleService.TimeInterval;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.model.service.schedule.ScheduleService.TimeInterval;
 import ips.clubmanagement.ui.util.DateUtil;
 import ips.clubmanagement.ui.util.LabelUtil;
 

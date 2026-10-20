@@ -4,7 +4,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.FacilityService;
+import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
