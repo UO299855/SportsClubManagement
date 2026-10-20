@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.service.employee.validators;
 
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;

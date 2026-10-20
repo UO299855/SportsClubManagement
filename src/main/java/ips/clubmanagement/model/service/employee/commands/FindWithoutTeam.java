@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.service.employee.commands;
 
-import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;

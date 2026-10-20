@@ -1,12 +1,12 @@
 package ips.clubmanagement.model.service.team.impl.command;
 
-import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.FacilityGateway;
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.ScheduleGateway;
-import ips.clubmanagement.db.tdg.TeamGateway;
-import ips.clubmanagement.db.tdg.builder.TeamDtoBuilder;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
+import ips.clubmanagement.db.tdg.team.TeamGateway;
+import ips.clubmanagement.db.tdg.team.TeamDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Facility;
@@ -14,7 +14,7 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.entity.creation.TeamBuilder;
-import ips.clubmanagement.model.service.ScheduleService;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;

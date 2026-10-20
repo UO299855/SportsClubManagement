@@ -1,9 +1,9 @@
 package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
-import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
-import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.FacilityType;

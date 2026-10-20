@@ -1,9 +1,9 @@
 package ips.clubmanagement.model.service.incident.commands;
 
-import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.IncidentGateway;
-import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.command.Command;
 

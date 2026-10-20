@@ -1,9 +1,9 @@
 package ips.clubmanagement.model.service.employee.commands;
 
 import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
-import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.EmployeeGateway;
+import ips.clubmanagement.db.exception.AppDbSetupException;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
@@ -11,7 +11,6 @@ import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.List;
 import java.util.Optional;
 
 public class FindEmployeeById {

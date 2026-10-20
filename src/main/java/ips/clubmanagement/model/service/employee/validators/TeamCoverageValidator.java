@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.service.employee.validators;
 
-import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.entity.Schedule;

@@ -1,7 +1,7 @@
 package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.model.service.incident.IncidentService;

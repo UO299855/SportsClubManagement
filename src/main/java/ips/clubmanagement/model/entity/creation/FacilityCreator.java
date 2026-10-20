@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.entity.creation;
 
-import ips.clubmanagement.db.tdg.FacilityGateway.FacilityDto;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway.FacilityDto;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.FacilityType;
 import ips.clubmanagement.model.entity.Team;
