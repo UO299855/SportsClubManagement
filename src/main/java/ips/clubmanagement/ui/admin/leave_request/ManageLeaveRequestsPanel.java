@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.employee.leave_request;
+package ips.clubmanagement.ui.admin.leave_request;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
