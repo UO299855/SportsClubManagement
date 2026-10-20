@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service.employee.impl;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
@@ -39,11 +40,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public void deleteEmployee(Employee employee) {
         CommandExecutor.execute(new DeleteEmployee(employee));
-    }
-
-    @Override
-    public void deleteSchedule(Schedule schedule) {
-        CommandExecutor.execute(new DeleteSchedule(schedule));
     }
 
     @Override
