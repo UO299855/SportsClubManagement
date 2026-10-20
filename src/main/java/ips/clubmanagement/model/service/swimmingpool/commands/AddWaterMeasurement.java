@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.service.swimmingpool.commands;
 
-import ips.clubmanagement.db.tdg.WaterMeasurementGateway;
+import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.command.Command;

@@ -1,9 +1,11 @@
 package ips.clubmanagement.model.service.impl;
 
-import ips.clubmanagement.model.service.*;
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.model.service.FacilityService;
+import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
+import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
 import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;

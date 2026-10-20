@@ -1,8 +1,8 @@
 package ips.clubmanagement.model.service.command;
 
 import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.AppDbSetupException;
-import ips.clubmanagement.db.PersistenceException;
+import ips.clubmanagement.db.exception.AppDbSetupException;
+import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.model.BusinessException;
 
 import java.sql.Connection;

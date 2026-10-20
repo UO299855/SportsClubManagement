@@ -2,9 +2,9 @@ package ips.clubmanagement.model.service.incident.impl;
 
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
-import ips.clubmanagement.db.tdg.IncidentCommentGateway.IncidentCommentDto;
-import ips.clubmanagement.db.tdg.IncidentHistoryGateway.IncidentHistoryDto;
-import ips.clubmanagement.db.tdg.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;

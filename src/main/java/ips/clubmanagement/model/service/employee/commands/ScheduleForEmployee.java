@@ -1,8 +1,8 @@
 package ips.clubmanagement.model.service.employee.commands;
 
-import ips.clubmanagement.db.PersistenceException;
-import ips.clubmanagement.db.tdg.ScheduleGateway;
-import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway.ScheduleDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;

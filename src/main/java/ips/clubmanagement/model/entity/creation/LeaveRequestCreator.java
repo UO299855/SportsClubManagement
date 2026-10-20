@@ -1,7 +1,7 @@
 
 package ips.clubmanagement.model.entity.creation;
 
-import ips.clubmanagement.db.tdg.LeaveRequestGateway.LeaveRequestDto;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.LeaveRequest;
 import ips.clubmanagement.model.entity.LeaveStatus;

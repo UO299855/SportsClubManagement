@@ -1,8 +1,8 @@
 package ips.clubmanagement.ui.admin.employee;
 
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
-import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway.ScheduleDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
