@@ -7,6 +7,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
+import ips.clubmanagement.ui.util.ColorUtil;
 import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
@@ -42,7 +43,8 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
     protected JPanel getCenterPanel() {
         JPanel panel = new JPanel();
         panel.setLayout(new BorderLayout(10, 10));
-        panel.setBackground(new Color(245, 247, 250));
+        panel.setBackground(ColorUtil.getFromLaf("Panel.background",
+                new Color(245, 247, 250)));
         panel.setBorder(new EmptyBorder(18, 24, 18, 24));
         initComponents(panel);
         return panel;
@@ -55,14 +57,18 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
     }
 
     private void initComponents(JPanel panel){
-        Color primary = new Color(40, 91, 160);
-        Color textColor = new Color(45, 55, 72);
-        Color borderColor = new Color(220, 226, 234);
+        Color primary = ColorUtil.getFromLaf(
+                "Button.default.background",new Color(40, 91, 160));
+        Color textColor = ColorUtil.getFromLaf("Label.foreground",
+                new Color(45, 55, 72));
+        Color borderColor = ColorUtil.getFromLaf("Component.borderColor",
+                new Color(220, 226, 234));
 
         JPanel formPanel = new JPanel(
                 new GridBagLayout()
         );
-        formPanel.setBackground(Color.WHITE);
+        formPanel.setBackground(ColorUtil.getFromLaf("TextField.background",
+                Color.WHITE));
         formPanel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(borderColor),
                 new EmptyBorder(24, 28, 24, 28)
@@ -80,7 +86,8 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
         cbFacility = new JComboBox<Facility>();
         ComboUtil.setComboBoxDisplay(cbFacility, Facility::getName);
         cbFacility.setPreferredSize(new Dimension(300, 36));
-        cbFacility.setBackground(Color.WHITE);
+        cbFacility.setBackground(ColorUtil.getFromLaf("TextField.background",
+                Color.WHITE));
 
         JLabel lblType = new JLabel("Tipo:");
         lblType.setForeground(textColor);
@@ -89,7 +96,8 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
         cbType = new JComboBox<>(IncidentType.values());
         ComboUtil.setComboBoxDisplay(cbType, type -> type.displayName);
         cbType.setPreferredSize(new Dimension(300, 36));
-        cbType.setBackground(Color.WHITE);
+        cbType.setBackground(ColorUtil.getFromLaf("TextField.background",
+                Color.WHITE));
 
         JLabel lblDescription = new JLabel("Descripción:");
         lblDescription.setForeground(textColor);
@@ -139,7 +147,9 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
         );
 
         btnCreate.setBackground(primary);
-        btnCreate.setForeground(Color.WHITE);
+        btnCreate.setForeground(ColorUtil.getFromLaf(
+                "Button.default.foreground",
+                Color.WHITE));
         btnCreate.setFont(btnCreate.getFont().deriveFont(Font.BOLD, 13f));
         btnCreate.setFocusPainted(false);
         btnCreate.setOpaque(true);

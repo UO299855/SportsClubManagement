@@ -25,6 +25,10 @@ public interface ScheduleService {
             return !time.isBefore(startTime) || !time.isAfter(endTime);
         }
 
+        public boolean containsNotLast(LocalTime time) {
+            return this.contains(time) && !time.equals(this.endTime);
+        }
+
         @Override
         public int compareTo(TimeInterval o) {
             return this.startTime.compareTo(o.startTime);

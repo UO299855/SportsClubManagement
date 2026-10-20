@@ -13,6 +13,7 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -21,12 +22,14 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.EnumMap;
 import java.util.Map;
 
 public class AddEmployeePanel extends AbstractReturnScreen {
 
+    private final Role DEFAULT_ROLE = Role.EMPLOYEE;
     private static final String SCREEN_TITLE = "Añadir empleado";
     private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
@@ -34,7 +37,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
     private final JTextField nameField = new JTextField(20);
     private final JComboBox<Role> roleComboBox =
-            new JComboBox<>(Role.values());
+            ComboUtil.comboFromValues(Arrays.stream(Role.values()).toList(), DEFAULT_ROLE);
     private final JSpinner vacationDaysSpinner =
             new JSpinner(new SpinnerNumberModel(22, 0, 365, 1));
     private final JSpinner personalLeaveDaysSpinner =
@@ -65,6 +68,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
     public AddEmployeePanel(ParentScreen parent) {
         super(parent);
+        ComboUtil.setComboBoxDisplay(this.roleComboBox, role -> role.name);
 
         ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
@@ -342,7 +346,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
     private void clearForm() {
         nameField.setText("");
-        roleComboBox.setSelectedIndex(0);
+        roleComboBox.setSelectedItem(DEFAULT_ROLE);
         vacationDaysSpinner.setValue(22);
         personalLeaveDaysSpinner.setValue(11);
         shiftTypeComboBox.setSelectedItem(ShiftType.FULL_TIME);

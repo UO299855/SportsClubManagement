@@ -5,10 +5,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.schedule.ScheduleService.TimeInterval;
-import ips.clubmanagement.ui.util.DateUtil;
-import ips.clubmanagement.ui.util.GbcUtil;
-import ips.clubmanagement.ui.util.LabelUtil;
-import ips.clubmanagement.ui.util.PanelUtil;
+import ips.clubmanagement.ui.util.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -176,22 +173,30 @@ public class EmployeeScheduleDetails  extends JPanel {
                 int xFill = leftPadding + 30;
                 int filledWidth = lineWidth - 60;
 
-                // Gradient from top to bottom
+                Color accent = ColorUtil.accent(new Color(70, 130, 180));
+                Color background = UIManager.getColor("Panel.background");
+                if (background == null) background = Color.WHITE;
+
+                // Lower corner
+                Color top = ColorUtil.withAlpha(accent, 220);
+                Color bottom = ColorUtil.withAlpha(
+                        ColorUtil.blend(accent, background, 0.35f), 220);
+
                 GradientPaint gradient = new GradientPaint(
-                        0, (int) yStart, new Color(70, 130, 180, 220),
-                        0, (int) (yStart + shadowHeight), new Color(100, 149, 237, 220)
+                        0, (int) yStart, top,
+                        0, (int) (yStart + shadowHeight), bottom
                 );
                 g2d.setPaint(gradient);
                 g2d.fillRoundRect(xFill, (int) yStart, filledWidth, (int) shadowHeight, 15, 15);
 
-                // Border around the schedule
-                g2d.setColor(new Color(70, 130, 180, 255));
+                // Border
+                g2d.setColor(ColorUtil.withAlpha(accent, 255));
                 g2d.setStroke(new BasicStroke(2));
                 g2d.drawRoundRect(xFill, (int) yStart, filledWidth, (int) shadowHeight, 15, 15);
             }
 
             // Dividers and time labels
-            g2d.setColor(Color.DARK_GRAY);
+            g2d.setColor(ColorUtil.getFromLaf("Label.disabledForeground", Color.DARK_GRAY));
             g2d.setFont(new Font("Sans Seriff", Font.PLAIN, 14));
             g2d.setStroke(new BasicStroke(1));
             for (int i = 0; i <= totalHoras; i++) {

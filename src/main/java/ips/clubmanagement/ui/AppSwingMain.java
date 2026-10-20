@@ -1,41 +1,109 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
+import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
+import java.io.InputStream;
+import java.net.URL;
 
 public class AppSwingMain {
+
+    private static final String THEMES_FOLDER = "/themes/";
+    private static final String DEFAULT_THEME = "islands-dark.theme.json";
 
     private final JFrame frame;
 
     public static void main(String[] args) {
-        IntelliJTheme.setup(AppSwingMain.class.getResourceAsStream(
-                "/themes/vscode_light.theme.json"));
-        EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                try {
-                    AppSwingMain window = new AppSwingMain();
-                    window.frame.setVisible(true);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+        // Load default theme on startup
+        applyTheme(DEFAULT_THEME);
+
+        EventQueue.invokeLater(() -> {
+            try {
+                AppSwingMain window = new AppSwingMain();
+                window.frame.setVisible(true);
+            } catch (Exception e) {
+                e.printStackTrace();
             }
         });
     }
 
     public AppSwingMain() {
         this.frame = new JFrame();
-        this.frame.setMinimumSize(new Dimension(500,200));
+        this.frame.setMinimumSize(new Dimension(500, 250));
         this.frame.setLocationRelativeTo(null);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setTitle("App management window");
+        this.frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        this.frame.setTitle("App management window");
+        this.frame.setLayout(new BorderLayout(10, 10));
 
-        JPanel panel = new JPanel(new GridLayout(3, 1));
-        frame.add(panel);
-        addButtons(panel);
+        // Create North panel for theme selection
+        JPanel northPanel = createThemeSelectionPanel();
+        this.frame.add(northPanel, BorderLayout.NORTH);
+
+        // Center panel containing existing action buttons
+        JPanel centerPanel = new JPanel(new GridLayout(3, 1, 5, 5));
+        addButtons(centerPanel);
+        this.frame.add(centerPanel, BorderLayout.CENTER);
+    }
+
+    private JPanel createThemeSelectionPanel() {
+        JPanel themePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        themePanel.add(new JLabel("Tema:"));
+
+        JComboBox<String> themeComboBox = new JComboBox<>();
+        populateThemeComboBox(themeComboBox);
+
+        // Select default theme in the combo box without triggering listener
+        themeComboBox.setSelectedItem(DEFAULT_THEME);
+
+        // Switch FlatLaf theme dynamically when user selects a new item
+        themeComboBox.addActionListener(e -> {
+            String selectedTheme = (String) themeComboBox.getSelectedItem();
+            if (selectedTheme != null) {
+                applyTheme(selectedTheme);
+            }
+        });
+
+        themePanel.add(themeComboBox);
+        return themePanel;
+    }
+
+    private void populateThemeComboBox(JComboBox<String> comboBox) {
+        try {
+            URL themesUrl = getClass().getResource(THEMES_FOLDER);
+            if (themesUrl != null) {
+                File themesDir = new File(themesUrl.toURI());
+                if (themesDir.isDirectory()) {
+                    File[] themeFiles = themesDir.listFiles((dir, name) -> name.endsWith(".json"));
+                    if (themeFiles != null) {
+                        for (File themeFile : themeFiles) {
+                            comboBox.addItem(themeFile.getName());
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to scan themes directory: " + e.getMessage());
+            // Fallback in case directory scanning fails
+            comboBox.addItem(DEFAULT_THEME);
+        }
+    }
+
+    private static void applyTheme(String themeFileName) {
+        try (InputStream stream = AppSwingMain.class.getResourceAsStream(THEMES_FOLDER + themeFileName)) {
+            if (stream != null) {
+                IntelliJTheme.setup(stream);
+                FlatLaf.updateUI();
+            } else {
+                System.err.println("Theme file not found: " + themeFileName);
+            }
+        } catch (Exception e) {
+            System.err.println("Error applying theme '" + themeFileName + "': " + e.getMessage());
+        }
     }
 
     private void addButtons(JPanel panel) {
@@ -46,8 +114,8 @@ public class AppSwingMain {
 
     private JButton getResetDbButton() {
         JButton button = new JButton("Resetear la BBDD");
-        button.addActionListener((event) -> {
-            AppDatabase db=new AppDatabase();
+        button.addActionListener(event -> {
+            AppDatabase db = new AppDatabase();
             db.createDatabase(false);
         });
         return button;
@@ -55,8 +123,8 @@ public class AppSwingMain {
 
     private JButton getPopulateDb() {
         JButton button = new JButton("Rellenar la BBDD");
-        button.addActionListener((event) -> {
-            AppDatabase db=new AppDatabase();
+        button.addActionListener(event -> {
+            AppDatabase db = new AppDatabase();
             db.createDatabase(false);
             db.populateDatabase();
         });
@@ -65,7 +133,7 @@ public class AppSwingMain {
 
     private JButton getLaunchApp() {
         JButton button = new JButton("Lanzar la aplicación");
-        button.addActionListener((event) -> {
+        button.addActionListener(event -> {
             ClubManagementWindow window = new ClubManagementWindow();
             DialogUtil.setDefaultParent(window);
             window.setVisible(true);

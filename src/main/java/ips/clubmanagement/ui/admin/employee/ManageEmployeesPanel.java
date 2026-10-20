@@ -22,7 +22,7 @@ public class ManageEmployeesPanel extends AbstractIntermediateScreen {
         menuScreens = new ArrayList<>();
 
         menuScreens.add(new AddEmployeePanel(this));
-        menuScreens.add(new ModificateEmployeeAndSchedulesPanel(this));
+        menuScreens.add(new ModifyEmployeeAndSchedulesPanel(this));
         menuScreens.add(new DeleteEmployeePanel(this));
         return menuScreens;
     }

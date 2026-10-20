@@ -10,6 +10,7 @@ import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.employee.commands.DeleteEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModificateEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModificateSchedule;
+import ips.clubmanagement.ui.admin.employee.ModifyEmployeeAndSchedulesPanel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -424,7 +425,7 @@ class TestHU34902 extends EmployeeTestDatabase {
     @Test
     void selectorPermiteNuevaJornadaYRestableceElFormulario() throws Exception {
         javax.swing.SwingUtilities.invokeAndWait(() -> {
-            var panel = new ips.clubmanagement.ui.admin.employee.ModificateEmployeeAndSchedulesPanel(
+            var panel = new ModifyEmployeeAndSchedulesPanel(
                     new ips.clubmanagement.ui.contract.ParentScreen() {
                         public void backToParent() {}
                         public void registerScreen(ips.clubmanagement.ui.contract.AbstractReturnScreen screen) {}

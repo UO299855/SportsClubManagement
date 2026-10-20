@@ -1,4 +1,3 @@
-
 package ips.clubmanagement.ui.employee.incident;
 
 import ips.clubmanagement.factory.Factories;
@@ -9,6 +8,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
+import ips.clubmanagement.ui.util.ColorUtil;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -59,11 +59,13 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
     }
 
     private void initComponents(JPanel panel) {
-
-        Color background = new Color(245, 247, 250);
-        Color primary = new Color(40, 91, 160);
-        Color textColor = new Color(45, 55, 72);
-        Color borderColor = new Color(220, 226, 234);
+        Color background = ColorUtil.getFromLaf(
+                "Panel.background", new Color(245, 247, 250));
+        Color primary = ColorUtil.accent(new Color(40, 91, 160));
+        Color textColor = ColorUtil.getFromLaf(
+                "Label.foreground", new Color(45, 55, 72));
+        Color borderColor = ColorUtil.getFromLaf(
+                "Component.borderColor", new Color(220, 226, 234));
 
         panel.setBackground(background);
         panel.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
@@ -86,8 +88,10 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         tableIncidents.setRowHeight(30);
         tableIncidents.setShowVerticalLines(false);
         tableIncidents.setShowHorizontalLines(true);
-        tableIncidents.setGridColor(new Color(235, 238, 242));
-        tableIncidents.setSelectionBackground(new Color(220, 234, 251));
+        tableIncidents.setGridColor(ColorUtil.getFromLaf(
+                "Table.gridColor", new Color(235, 238, 242)));
+        tableIncidents.setSelectionBackground(ColorUtil.getFromLaf(
+                "Table.selectionBackground", new Color(220, 234, 251)));
         tableIncidents.setSelectionForeground(textColor);
         tableIncidents.setForeground(textColor);
         tableIncidents.setFont(tableIncidents.getFont().deriveFont(13f));
@@ -95,7 +99,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         tableIncidents.setFillsViewportHeight(true);
 
         tableIncidents.getTableHeader().setPreferredSize(new Dimension(0, 36));
-        tableIncidents.getTableHeader().setBackground(new Color(235, 240, 247));
+        tableIncidents.getTableHeader().setBackground(ColorUtil.getFromLaf(
+                "TableHeader.background", new Color(235, 240, 247)));
         tableIncidents.getTableHeader().setForeground(textColor);
         tableIncidents.getTableHeader().setFont(
                 tableIncidents.getTableHeader().getFont().deriveFont(Font.BOLD, 12f)
@@ -112,8 +117,10 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         JScrollPane scrollIncidents = new JScrollPane(tableIncidents);
 
         scrollIncidents.setBorder(BorderFactory.createTitledBorder("Mis incidencias"));
-        scrollIncidents.getViewport().setBackground(Color.WHITE);
-        scrollIncidents.setBackground(Color.WHITE);
+        scrollIncidents.getViewport().setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
+        scrollIncidents.setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
 
         // Comments and history
         txtActivity = new JTextArea();
@@ -123,7 +130,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
         txtActivity.setFont(txtActivity.getFont().deriveFont(13f));
         txtActivity.setForeground(textColor);
-        txtActivity.setBackground(Color.WHITE);
+        txtActivity.setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
         txtActivity.setMargin(new Insets(12, 14, 12, 14));
 
         JScrollPane scrollActivity = new JScrollPane(txtActivity);
@@ -151,7 +159,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
                 BorderFactory.createTitledBorder("Nuevo comentario"),
                 BorderFactory.createEmptyBorder(6, 10, 10, 10)
         ));
-        commentPanel.setBackground(Color.WHITE);
+        commentPanel.setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
 
         txtComment = new JTextArea(3, 30);
         txtComment.setLineWrap(true);
@@ -164,7 +173,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         btnAddComment.setEnabled(false);
         btnAddComment.addActionListener(e -> addComment());
         btnAddComment.setBackground(primary);
-        btnAddComment.setForeground(Color.WHITE);
+        btnAddComment.setForeground(ColorUtil.getFromLaf(
+                "Button.default.foreground", Color.WHITE));
         btnAddComment.setFocusPainted(false);
         btnAddComment.setOpaque(true);
         btnAddComment.setBorder(BorderFactory.createEmptyBorder(9, 18, 9, 18));
@@ -173,7 +183,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         JButton btnRefresh = new JButton("Actualizar");
         btnRefresh.addActionListener(e -> loadIncidents());
         btnRefresh.setFocusPainted(false);
-        btnRefresh.setBackground(new Color(242, 245, 249));
+        btnRefresh.setBackground(ColorUtil.getFromLaf(
+                "Button.background", new Color(242, 245, 249)));
         btnRefresh.setForeground(textColor);
         btnRefresh.setOpaque(true);
         btnRefresh.setBorder(BorderFactory.createCompoundBorder(
@@ -183,7 +194,8 @@ public class MyIncidentsPanel extends AbstractReturnScreen {
         btnRefresh.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
-        buttons.setBackground(Color.WHITE);
+        buttons.setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
 
         buttons.add(btnRefresh);
         buttons.add(btnAddComment);

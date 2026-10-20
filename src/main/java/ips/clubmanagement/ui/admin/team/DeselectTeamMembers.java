@@ -11,6 +11,7 @@ import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
+import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -28,6 +29,7 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
     private final ParentScreen parentScreen;
     private TabView lastView;
 
+    private JTabbedPane tabbedPane;
 
     private final TeamMemberGrouping<Employee> employeeTeamMemberGrouping =
             new TeamMemberGrouping<>(
@@ -97,11 +99,12 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
 
 
     private JTabbedPane getTabbedPane() {
-        JTabbedPane pane = new JTabbedPane();
-        pane.addTab(
+        if(this.tabbedPane != null) return this.tabbedPane;
+        this.tabbedPane = new JTabbedPane();
+        tabbedPane.addTab(
                 TabView.EMPLOYEES.title,
                 null,
-                this.employeeTeamMemberGrouping,
+                PanelUtil.scrollFromSpeed(this.employeeTeamMemberGrouping, 16),
                 TabView.EMPLOYEES.tooltip
         );
 //        pane.addTab(
@@ -110,13 +113,13 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
 //                this.facilityTeamMemberGrouping,
 //                TabView.FACILITIES.tooltip
 //        );
-        pane.addChangeListener(e -> {
-            int selectedIndex = pane.getSelectedIndex();
+        tabbedPane.addChangeListener(e -> {
+            int selectedIndex = tabbedPane.getSelectedIndex();
             if (selectedIndex >= 0 && selectedIndex < TabView.values().length) {
                 this.lastView = TabView.values()[selectedIndex];
             }
         });
-        return pane;
+        return tabbedPane;
     }
 
     @Override
@@ -134,7 +137,7 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
             this.minLeftOut = minLeftOut;
             this.namer = namer;
             this.categoryName = categoryName;
-            setPreferredSize(new Dimension(200,200));
+            //setPreferredSize(new Dimension(200,200));
 
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         }
