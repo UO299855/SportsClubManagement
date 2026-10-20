@@ -3,7 +3,7 @@ package ips.clubmanagement.db;
 /**
  * For ordinary DB usage
  */
-public class PersistenceException extends Exception{
+public class PersistenceException extends RuntimeException{
 
     public PersistenceException(String cause){
         super(cause);

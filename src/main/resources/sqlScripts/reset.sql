@@ -19,7 +19,7 @@ CREATE TABLE employee (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     role VARCHAR(20) NOT NULL, -- 'ADMIN' or 'EMPLOYEE'  //Para mi no es necesario
-    is_active BOOLEAN DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     vacation_days INT DEFAULT 22,
     personal_leave_days INT DEFAULT 11,
     team_id INT, -- Nullable, as an employee might not be assigned to a team yet

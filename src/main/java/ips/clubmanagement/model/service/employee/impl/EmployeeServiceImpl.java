@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service.employee.impl;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
@@ -42,11 +43,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public void deleteSchedule(Schedule schedule) {
-        CommandExecutor.execute(new DeleteSchedule(schedule));
-    }
-
-    @Override
     public void modificateEmployeeAndSchedule(Employee employee, Schedule schedule) {
         if (employee == null && schedule == null) {
             throw new BusinessException("Debes proporcionar o datos personales o una jornada para modificar.");
@@ -65,6 +61,11 @@ public class EmployeeServiceImpl implements EmployeeService {
             }
             return null;
         });
+    }
+
+    @Override
+    public Optional<Employee> findById(int employeeId) {
+        return new FindEmployeeById(employeeId).execute();
     }
 
     @Override
