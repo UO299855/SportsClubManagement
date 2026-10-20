@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface IncidentCommentGateway {
 
+    // Importante
     record IncidentCommentDto(Integer id, Integer authorId, String authorName, String content, Timestamp createdAt) {}
 
     void add(int incidentId, int authorId, String content, Connection conn) throws PersistenceException;
