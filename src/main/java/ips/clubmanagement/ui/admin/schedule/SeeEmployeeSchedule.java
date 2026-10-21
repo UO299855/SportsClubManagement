@@ -11,6 +11,7 @@ import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.ui.admin.AdminPanel;
+import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -131,7 +132,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen {
 
         DatePickerSettings settings = new DatePickerSettings();
         settings.setFormatForDatesCommonEra("dd/MM/yyyy");
-        this.datePicker = new DatePicker(settings);
+        this.datePicker = new ThemeAwareDatePicker(settings);
         datePicker.setDate(LocalDate.now());
 
         // Only allow dates for today or later

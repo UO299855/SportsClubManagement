@@ -18,17 +18,18 @@ import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class CreateTeam implements Command<Team> {
 
-    private final ScheduleGateway schGtw = Factories.persistence.createScheduleGateway();
-    private final TeamGateway teamGtw = Factories.persistence.createTeamGateway();
-    private final ScheduleService scheduleService = Factories.service.createScheduleService();
-    private final EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
-    private final FacilityGateway facilityGateway = Factories.persistence.createFacilityGateway();
+    private ScheduleGateway schGtw = Factories.persistence.createScheduleGateway();
+    private TeamGateway teamGtw = Factories.persistence.createTeamGateway();
+    private ScheduleService scheduleService = Factories.service.createScheduleService();
+    private EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
+    private FacilityGateway facilityGateway = Factories.persistence.createFacilityGateway();
 
 
     private final String teamName;
@@ -36,13 +37,36 @@ public class CreateTeam implements Command<Team> {
     private final List<Facility> facilities;
 
     public CreateTeam(String teamName, List<Integer> employeeIds, List<Facility> facilities) {
+        this(teamName, employeeIds, facilities,
+                Factories.persistence.createScheduleGateway(),
+                Factories.persistence.createTeamGateway(),
+                Factories.service.createScheduleService(),
+                Factories.persistence.createEmployeeGateway(),
+                Factories.persistence.createFacilityGateway());
+    }
+
+    // For testing...
+    protected CreateTeam(String teamName, List<Integer> employeeIds, List<Facility> facilities,
+                         ScheduleGateway schGtw, TeamGateway teamGtw, ScheduleService scheduleService,
+                         EmployeeGateway employeeGateway, FacilityGateway facilityGateway) {
+
+        var facilitiesUnique = new HashSet<>(facilities).stream().toList();
+        var employeeIdsUnique = new HashSet<>(employeeIds).stream().toList();
+
         if(teamName.isBlank()) throw new BusinessException("El nombre de equipo no puede estar en blanco");
-        if(employeeIds.size() < 2) throw new BusinessException("Un equipo debe contener al menos 2 empleados");
-        if(facilities.isEmpty()) throw new BusinessException("Un equipo debe gestionar al menos una instalación");
+        if(employeeIdsUnique.size() < Team.MIN_EMPLOYEES)
+            throw new BusinessException("Un equipo debe contener al menos " +Team.MIN_EMPLOYEES + " empleados");
+        if(facilitiesUnique.size() < Team.MIN_FACILITIES)
+            throw new BusinessException("Un equipo debe gestionar al menos " + Team.MIN_FACILITIES + " instalaciones");
 
         this.teamName = teamName;
-        this.employeeIds = employeeIds;
-        this.facilities = facilities;
+        this.employeeIds = employeeIdsUnique;
+        this.facilities = facilitiesUnique;
+        this.schGtw = schGtw;
+        this.teamGtw = teamGtw;
+        this.scheduleService = scheduleService;
+        this.employeeGateway = employeeGateway;
+        this.facilityGateway = facilityGateway;
     }
 
     private void checkEmployeesAreTeamless(Connection conn) throws PersistenceException {

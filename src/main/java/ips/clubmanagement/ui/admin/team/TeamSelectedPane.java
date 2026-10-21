@@ -3,6 +3,7 @@ package ips.clubmanagement.ui.admin.team;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,18 +22,22 @@ public class TeamSelectedPane<T> extends JPanel {
     private JLabel titleLabel;
 
     public TeamSelectedPane(String title) {
+        this(title,true);
+    }
+
+    public TeamSelectedPane(String title, boolean scroll) {
         this.baseTitle = title;
         this.selectedChoices = new ArrayList<>();
 
         setLayout(new BorderLayout());
-        initComponents();
+        initComponents(scroll);
         updateTitle();
     }
 
-    private void initComponents() {
+    private void initComponents(boolean scroll) {
         // Header expand/collapse button
         JPanel headerPanel = new JPanel(new BorderLayout(8, 0));
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(12, 8, 8, 8));
 
         toggleButton = new JButton("▼");
         toggleButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -48,13 +53,19 @@ public class TeamSelectedPane<T> extends JPanel {
 
         // Content
         contentPanel = PanelUtil.panelBoxY();
+        contentPanel.setBorder(new EmptyBorder(0,20,10,0));
 
-        scrollPane = new JScrollPane(contentPanel);
-        scrollPane.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
-                UIManager.getColor("Component.borderColor")));
+        if(scroll) {
+            scrollPane = new JScrollPane(contentPanel);
+            scrollPane.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
+                    UIManager.getColor("Component.borderColor")));
+            add(scrollPane, BorderLayout.CENTER);
+        } else {
+            scrollPane = new JScrollPane();
+            add(contentPanel, BorderLayout.CENTER);
+        }
 
         add(headerPanel, BorderLayout.NORTH);
-        add(scrollPane, BorderLayout.CENTER);
     }
 
     private void toggleCollapsed() {
@@ -106,6 +117,7 @@ public class TeamSelectedPane<T> extends JPanel {
     public void setCollapsed(boolean collapsed) {
         this.collapsed = collapsed;
         scrollPane.setVisible(!collapsed);
+        contentPanel.setVisible(!collapsed);
         toggleButton.setText(collapsed ? "▶" : "▼");
         revalidate();
         repaint();

@@ -259,9 +259,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
-        if (!checkTeamMembership(selectedEmployee)) {
-            return;
-        }
+        checkTeamMembership(selectedEmployee);
         resetComponents();
         employee = selectedEmployee;
         loadPools();

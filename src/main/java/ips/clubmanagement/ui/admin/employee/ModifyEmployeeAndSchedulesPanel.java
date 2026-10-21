@@ -5,6 +5,7 @@ import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.model.entity.Employee;
@@ -12,6 +13,7 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.ui.util.ComboUtil;
+import ips.clubmanagement.ui.util.PanelUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -30,7 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
+public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen {
 
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
@@ -55,7 +57,7 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
             //Usada unicamente para mostrar todos los schedules del empleado
     private Map<Employee, List<Schedule>> schedulesByEmployee = Map.of();
 
-    public ModificateEmployeeAndSchedulesPanel(ParentScreen parent) {
+    public ModifyEmployeeAndSchedulesPanel(ParentScreen parent) {
         super(parent);
         initializePanel(parent);
     }
@@ -82,7 +84,8 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
         resetPersonalDataButton.addActionListener(event -> resetPersonalData());
         addRow(personalData, 4, "", resetPersonalDataButton);
         tabs.addTab("Datos personales", personalData);
-        tabs.addTab("Jornadas laborales", new JScrollPane(createSchedulePanel()));
+        tabs.addTab("Jornadas laborales",
+                PanelUtil.scrollFromSpeed(createSchedulePanel(),16));
         panel.add(tabs, BorderLayout.CENTER);
 
         saveButton.setEnabled(false);
@@ -113,8 +116,7 @@ public class ModificateEmployeeAndSchedulesPanel extends AbstractReturnScreen {
     private DatePicker createDatePicker() {
         DatePickerSettings settings = new DatePickerSettings(Locale.forLanguageTag("es"));
         settings.setFormatForDatesCommonEra("dd/MM/yyyy");
-        DatePicker picker = new DatePicker(settings);
-        return picker;
+        return new ThemeAwareDatePicker(settings);
     }
 
     private JPanel createSchedulePanel() {

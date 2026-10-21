@@ -121,7 +121,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
     private void showSelectedEmployee() {
         Employee employee = (Employee) employeeComboBox.getSelectedItem();
         nameField.setText(employee == null ? "" : employee.getName());
-        roleField.setText(employee == null ? "" : String.valueOf(employee.getRole()));
+        roleField.setText(employee == null ? "" : employee.getRole().name);
         statusField.setText(employee == null ? "" : employee.isActive() ? "Activo" : "Inactivo");
         deleteButton.setEnabled(employee != null && employee.isActive());
     }
