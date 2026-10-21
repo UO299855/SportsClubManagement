@@ -186,7 +186,7 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
         }
 
         try {
-            int incidentId = service.createIncident(
+            IncidentService.IncidentCreationResult result = service.createIncidentDetailed(
                     selectedEmployee.getId(),
                     facility.getId(),
                     type,
@@ -194,8 +194,12 @@ public class CreateIncidentPanel extends AbstractReturnScreen {
             );
             JOptionPane.showMessageDialog(
                     this,
-                    "Incidencia registrada correctamente.\n"
-                            + "Referencia: " + incidentId,
+                    result.duplicate()
+                            ? "Esta incidencia ya estaba registrada.\n"
+                            + "Hemos añadido tu información a la incidencia #" + result.id() + ".\n"
+                            + "Ahora puedes verla y aportar comentarios desde Mis incidencias."
+                            : "Incidencia registrada correctamente.\n"
+                            + "Referencia: " + result.id(),
                     "Incidencia",
                     JOptionPane.INFORMATION_MESSAGE
             );

@@ -12,6 +12,8 @@ import java.util.List;
 public interface IncidentService {
 
     int createIncident(int creatorId, int facilityId, IncidentType type, String description);
+    record IncidentCreationResult(int id, boolean duplicate) {}
+    IncidentCreationResult createIncidentDetailed(int creatorId, int facilityId, IncidentType type, String description);
     void addComment(int incidentId, int employeeId, String comment);
 
     List<IncidentDto> findIncidentsCreatedBy(int employeeId);

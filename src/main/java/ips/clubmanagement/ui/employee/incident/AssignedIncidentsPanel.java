@@ -28,6 +28,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
     private JTable tableIncidents;
     private DefaultTableModel tableModel;
     private JTextArea txtActivity;
+    private JTextArea txtRequestDetails;
 
     private JButton btnClose;
     private JButton btnRequestDetails;
@@ -168,6 +169,19 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         splitPane.setDividerSize(8);
         splitPane.setBackground(background);
 
+        // Request details
+        txtRequestDetails = new JTextArea(3, 30);
+        txtRequestDetails.setLineWrap(true);
+        txtRequestDetails.setWrapStyleWord(true);
+        txtRequestDetails.setFont(txtActivity.getFont());
+        txtRequestDetails.setMargin(new Insets(8, 10, 8, 10));
+        txtRequestDetails.setEnabled(false);
+
+        JPanel detailsPanel = new JPanel(new BorderLayout(10, 10));
+        detailsPanel.setBorder(BorderFactory.createTitledBorder("Solicitar más información"));
+        detailsPanel.setBackground(background);
+        detailsPanel.add(new JScrollPane(txtRequestDetails), BorderLayout.CENTER);
+
         // Buttons
         btnClose = new JButton("Cerrar incidencia");
         btnRequestDetails = new JButton("Solicitar detalles");
@@ -230,8 +244,13 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         buttonsPanel.add(btnHistory);
         buttonsPanel.add(btnRefresh);
 
+        JPanel southPanel = new JPanel(new BorderLayout(0, 4));
+        southPanel.setBackground(background);
+        southPanel.add(detailsPanel, BorderLayout.CENTER);
+        southPanel.add(buttonsPanel, BorderLayout.SOUTH);
+
         panel.add(splitPane, BorderLayout.CENTER);
-        panel.add(buttonsPanel, BorderLayout.SOUTH);
+        panel.add(southPanel, BorderLayout.SOUTH);
 
         updateButtons();
     }
@@ -336,6 +355,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
         btnClose.setEnabled(assigned);
         btnRequestDetails.setEnabled(assigned);
+        txtRequestDetails.setEnabled(assigned);
         btnHistory.setEnabled(selected);
     }
 
@@ -563,24 +583,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
             return;
         }
 
-        JTextArea messageArea = new JTextArea(5, 30);
-
-        messageArea.setLineWrap(true);
-        messageArea.setWrapStyleWord(true);
-
-        int option = JOptionPane.showConfirmDialog(
-                this,
-                new JScrollPane(messageArea),
-                "Solicitar más información",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.QUESTION_MESSAGE
-        );
-
-        if (option != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        String message = messageArea.getText();
+        String message = txtRequestDetails.getText();
 
         if (message.isBlank()) {
             showError("Debe introducir un mensaje");
@@ -595,12 +598,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
                     message
             );
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Solicitud enviada correctamente",
-                    "Incidencia",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            txtRequestDetails.setText("");
 
             loadIncidents();
 
