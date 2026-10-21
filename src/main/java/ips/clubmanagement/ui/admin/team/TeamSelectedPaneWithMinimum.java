@@ -11,12 +11,16 @@ import java.util.function.Function;
 public class TeamSelectedPaneWithMinimum<T> extends TeamSelectedPane<T> {
     private final int minLeftOut;
 
-    public TeamSelectedPaneWithMinimum(String title, int minLeftOut) {
-        super(title);
+    public TeamSelectedPaneWithMinimum(String title, boolean scroll, int minLeftOut) {
+        super(title, scroll);
         if (minLeftOut < 0) {
             throw new IllegalArgumentException("minLeftOut cannot be negative");
         }
         this.minLeftOut = minLeftOut;
+    }
+
+    public TeamSelectedPaneWithMinimum(String title, int minLeftOut) {
+        this(title, false, minLeftOut);
     }
 
     @Override

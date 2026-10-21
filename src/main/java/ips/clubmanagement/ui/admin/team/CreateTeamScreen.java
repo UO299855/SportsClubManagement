@@ -169,7 +169,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
             this.namer = namer;
             this.categoryName = categoryName;
 
-            setPreferredSize(new Dimension(200,200));
+            //setPreferredSize(new Dimension(200,200));
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         }
 
@@ -180,7 +180,9 @@ public class CreateTeamScreen extends AbstractReturnScreen {
             for(Map.Entry<Team, List<T>> entry : map.entrySet()) {
                 if(entry.getValue().size() <= this.minLeftOut) continue;
                 TeamSelectedPaneWithMinimum<T> selectedPane =
-                        new TeamSelectedPaneWithMinimum<>(entry.getKey().getName(), this.minLeftOut);
+                        new TeamSelectedPaneWithMinimum<>(
+                                entry.getKey().getName(),
+                                this.minLeftOut);
                 this.selectedPaneList.add(selectedPane);
                 selectedPane.fill(entry.getValue(), namer);
                 this.add(selectedPane);

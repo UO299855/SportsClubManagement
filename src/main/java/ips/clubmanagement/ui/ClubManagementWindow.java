@@ -13,7 +13,9 @@ import ips.clubmanagement.factory.Factories;
 
 import javax.swing.*;
 import java.awt.*;
+import java.text.Collator;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -143,7 +145,16 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
         getLoginCombo().setEnabled(false);
         getLoginButton().setEnabled(false);
         this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
-        ComboUtil.resetComboValues(getLoginCombo(),this.employeeService.findAllEmployees());
+        Collator collator = Collator.getInstance(Locale.forLanguageTag("es-ES"));
+        ComboUtil.resetComboValues(getLoginCombo(),
+            this.employeeService.findAllEmployees()
+                    .stream()
+                    .sorted((a, b) -> {
+                        int byRole = a.getRole().compareTo(b.getRole());
+                        return byRole != 0 ? byRole : collator.compare(a.getName(), b.getName());
+                    })
+                    .toList()
+        );
         getLoginCombo().setEnabled(true);
         this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
     }

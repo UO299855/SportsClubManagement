@@ -8,6 +8,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
+import ips.clubmanagement.ui.util.ColorUtil;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -51,7 +52,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
     @Override
     protected JPanel getCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBackground(new Color(245, 247, 250));
+        panel.setBackground(ColorUtil.getFromLaf(
+                "Panel.background", new Color(245, 247, 250)));
         panel.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
 
         initComponents(panel);
@@ -67,10 +69,13 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
 
     private void initComponents(JPanel panel) {
 
-        Color background = new Color(245, 247, 250);
-        Color primary = new Color(40, 91, 160);
-        Color textColor = new Color(45, 55, 72);
-        Color borderColor = new Color(220, 226, 234);
+        Color background = ColorUtil.getFromLaf(
+                "Panel.background", new Color(245, 247, 250));
+        Color primary = ColorUtil.accent(new Color(40, 91, 160));
+        Color textColor = ColorUtil.getFromLaf(
+                "Label.foreground", new Color(45, 55, 72));
+        Color borderColor = ColorUtil.getFromLaf(
+                "Component.borderColor", new Color(220, 226, 234));
 
         String[] columns = {
                 "ID",
@@ -95,8 +100,10 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         tableIncidents.setRowHeight(30);
         tableIncidents.setShowVerticalLines(false);
         tableIncidents.setShowHorizontalLines(true);
-        tableIncidents.setGridColor(new Color(235, 238, 242));
-        tableIncidents.setSelectionBackground(new Color(220, 234, 251));
+        tableIncidents.setGridColor(ColorUtil.getFromLaf(
+                "Table.gridColor", new Color(235, 238, 242)));
+        tableIncidents.setSelectionBackground(ColorUtil.getFromLaf(
+                "Table.selectionBackground", new Color(220, 234, 251)));
         tableIncidents.setSelectionForeground(textColor);
         tableIncidents.setForeground(textColor);
         tableIncidents.setFont(tableIncidents.getFont().deriveFont(13f));
@@ -104,7 +111,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         tableIncidents.setFillsViewportHeight(true);
 
         tableIncidents.getTableHeader().setPreferredSize(new Dimension(0, 36));
-        tableIncidents.getTableHeader().setBackground(new Color(235, 240, 247));
+        tableIncidents.getTableHeader().setBackground(ColorUtil.getFromLaf(
+                "TableHeader.background", new Color(235, 240, 247)));
         tableIncidents.getTableHeader().setForeground(textColor);
         tableIncidents.getTableHeader().setFont(
                 tableIncidents.getTableHeader().getFont().deriveFont(Font.BOLD, 12f)
@@ -121,8 +129,10 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         JScrollPane incidentsScroll = new JScrollPane(tableIncidents);
 
         incidentsScroll.setBorder(BorderFactory.createTitledBorder("Incidencias asignadas"));
-        incidentsScroll.getViewport().setBackground(Color.WHITE);
-        incidentsScroll.setBackground(Color.WHITE);
+        incidentsScroll.getViewport().setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
+        incidentsScroll.setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
 
         // Comments and history
         txtActivity = new JTextArea();
@@ -131,7 +141,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         txtActivity.setWrapStyleWord(true);
         txtActivity.setFont(txtActivity.getFont().deriveFont(13f));
         txtActivity.setForeground(textColor);
-        txtActivity.setBackground(Color.WHITE);
+        txtActivity.setBackground(ColorUtil.getFromLaf(
+                "TextField.background", Color.WHITE));
         txtActivity.setMargin(new Insets(12, 14, 12, 14));
 
         txtActivity.setText("Selecciona una incidencia para ver sus comentarios e historial.");
@@ -172,19 +183,22 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
         btnRefresh.addActionListener(e -> loadIncidents());
 
         btnClose.setBackground(primary);
-        btnClose.setForeground(Color.WHITE);
+        btnClose.setForeground(ColorUtil.getFromLaf(
+                "Button.default.foreground", Color.WHITE));
         btnClose.setFont(btnClose.getFont().deriveFont(Font.BOLD, 12f));
         btnClose.setFocusPainted(false);
         btnClose.setOpaque(true);
         btnClose.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
 
-        btnRequestDetails.setBackground(new Color(232, 240, 251));
+        btnRequestDetails.setBackground(ColorUtil.getFromLaf(
+                "Button.background", new Color(232, 240, 251)));
         btnRequestDetails.setForeground(primary);
         btnRequestDetails.setFocusPainted(false);
         btnRequestDetails.setOpaque(true);
         btnRequestDetails.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
 
-        btnHistory.setBackground(Color.WHITE);
+        btnHistory.setBackground(ColorUtil.getFromLaf(
+                "Button.background", Color.WHITE));
         btnHistory.setForeground(textColor);
         btnHistory.setFocusPainted(false);
         btnHistory.setOpaque(true);
@@ -193,7 +207,8 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen {
                 BorderFactory.createEmptyBorder(9, 15, 9, 15)
         ));
 
-        btnRefresh.setBackground(Color.WHITE);
+        btnRefresh.setBackground(ColorUtil.getFromLaf(
+                "Button.background", Color.WHITE));
         btnRefresh.setForeground(textColor);
         btnRefresh.setFocusPainted(false);
         btnRefresh.setOpaque(true);
