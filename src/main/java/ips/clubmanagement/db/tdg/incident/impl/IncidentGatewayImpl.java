@@ -70,6 +70,16 @@ public class IncidentGatewayImpl implements IncidentGateway {
 
 
     @Override
+    public void addReporter(int incidentId, int employeeId, Connection conn) throws PersistenceException {
+        AppDatabase.executeUpdate(
+                QUERIES.getProperty("incidentReporter.insert"),
+                conn,
+                incidentId,
+                employeeId
+        );
+    }
+
+    @Override
     public void assign(
             int incidentId,
             int employeeId,
@@ -106,7 +116,7 @@ public class IncidentGatewayImpl implements IncidentGateway {
                 IncidentDto.class,
                 QUERIES.getProperty("incident.findByCreator"),
                 conn,
-                employeeId
+                employeeId, employeeId
         );
     }
 
@@ -125,7 +135,7 @@ public class IncidentGatewayImpl implements IncidentGateway {
                     QUERIES.getProperty("incident.findStatusIfCreator"),
                     new ArrayListHandler(),
                     incidentId,
-                    employeeId
+                    employeeId, employeeId
             );
 
             if (result.isEmpty()) {

@@ -25,6 +25,8 @@ public interface IncidentGateway {
             Connection conn
     ) throws PersistenceException;
 
+    void addReporter(int incidentId, int employeeId, Connection conn) throws PersistenceException;
+
     void assign(
             int incidentId,
             int employeeId,

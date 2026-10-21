@@ -20,6 +20,7 @@ public class CreateIncident implements Command<Integer> {
     private final int facilityId;
     private final IncidentType type;
     private final String description;
+    private boolean duplicate;
 
     // Gateways
     private final EmployeeGateway employees =
@@ -38,8 +39,8 @@ public class CreateIncident implements Command<Integer> {
             Factories.persistence.createIncidentHistoryGateway();
 
     public CreateIncident(int creatorId, int facilityId,
-                IncidentType type,
-                String description) {
+                          IncidentType type,
+                          String description) {
 
         this.creatorId = creatorId;
         this.facilityId = facilityId;
@@ -66,7 +67,9 @@ public class CreateIncident implements Command<Integer> {
         Integer existingId = incidents.findExisting(facilityId, type, conn);
 
         if (existingId != null) {
+            incidents.addReporter(existingId, creatorId, conn);
             comments.add(existingId, creatorId, description, conn);
+            duplicate = true;
             return existingId;
         }
 
@@ -85,6 +88,10 @@ public class CreateIncident implements Command<Integer> {
                 conn);
 
         return incidentId;
+    }
+
+    public boolean wasDuplicate() {
+        return duplicate;
     }
 
     private void checkParams(){

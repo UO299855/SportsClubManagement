@@ -15,7 +15,14 @@ public class IncidentServiceImpl implements IncidentService {
 
     @Override
     public int createIncident(int creatorId, int facilityId, IncidentType type, String description) {
-        return CommandExecutor.execute(new CreateIncident(creatorId, facilityId, type, description));
+        return createIncidentDetailed(creatorId, facilityId, type, description).id();
+    }
+
+    @Override
+    public IncidentCreationResult createIncidentDetailed(int creatorId, int facilityId, IncidentType type, String description) {
+        CreateIncident command = new CreateIncident(creatorId, facilityId, type, description);
+        int id = CommandExecutor.execute(command);
+        return new IncidentCreationResult(id, command.wasDuplicate());
     }
 
     @Override
