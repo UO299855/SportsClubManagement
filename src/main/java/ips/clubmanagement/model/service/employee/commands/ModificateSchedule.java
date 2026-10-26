@@ -49,7 +49,6 @@ public class ModificateSchedule implements Command<Void> {
         ScheduleGateway schedules = Factories.persistence.createScheduleGateway();
         EmployeeDto storedEmployee = employees.findById(employeeId, conn)
                 .orElseThrow(() -> new BusinessException("El empleado no existe."));
-        EmployeeValidator.validateNonAdminRole(storedEmployee.role());
         ScheduleDto previous = validateStoredSchedule(employeeId, schedules, conn);
         if (schedule.getId() == null) {
             schedules.insert(createScheduleDto(employeeId), conn);

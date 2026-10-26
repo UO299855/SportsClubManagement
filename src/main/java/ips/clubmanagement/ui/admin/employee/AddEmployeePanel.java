@@ -37,8 +37,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
     private final JTextField nameField = new JTextField(20);
     private final JComboBox<Role> roleComboBox =
-            ComboUtil.comboFromValues(Arrays.stream(Role.values())
-                    .filter(role -> role != Role.ADMIN).toList(), DEFAULT_ROLE);
+            ComboUtil.comboFromValues(Arrays.stream(Role.values()).toList(), DEFAULT_ROLE);
     private final JSpinner vacationDaysSpinner =
             new JSpinner(new SpinnerNumberModel(22, 0, 365, 1));
     private final JSpinner personalLeaveDaysSpinner =

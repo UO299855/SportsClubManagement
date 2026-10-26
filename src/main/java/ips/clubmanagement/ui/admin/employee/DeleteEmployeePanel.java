@@ -5,7 +5,6 @@ import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
@@ -114,8 +113,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
 
     /** Supplies display data without loading or changing employees in this view. */
     public void setEmployees(List<Employee> employees) {
-        ComboUtil.resetComboValues(employeeComboBox, employees.stream()
-                .filter(employee -> employee.getRole() != Role.ADMIN).toList());
+        ComboUtil.resetComboValues(employeeComboBox, employees);
         employeeComboBox.setSelectedIndex(-1);
         showSelectedEmployee();
     }

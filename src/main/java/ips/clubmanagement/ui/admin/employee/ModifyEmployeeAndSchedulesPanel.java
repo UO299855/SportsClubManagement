@@ -26,7 +26,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.Comparator;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,8 +37,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen {
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
     private final JTextField nameField = new JTextField(25);
-    private final JComboBox<Role> roleComboBox = new JComboBox<>(Arrays.stream(Role.values())
-            .filter(role -> role != Role.ADMIN).toArray(Role[]::new));
+    private final JComboBox<Role> roleComboBox = new JComboBox<>(Role.values());
     private final JSpinner vacationDaysSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 365, 1));
     private final JSpinner personalLeaveDaysSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 365, 1));
     private final JComboBox<Schedule> scheduleComboBox = new JComboBox<>();
@@ -182,8 +180,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen {
 
     /** Actualiza el selector con los empleados recuperados del servicio. */
     public void setEmployees(List<Employee> employees) {
-        ComboUtil.resetComboValues(employeeComboBox, employees.stream()
-                .filter(employee -> employee.getRole() != Role.ADMIN).toList());
+        ComboUtil.resetComboValues(employeeComboBox, employees);
         employeeComboBox.setSelectedIndex(-1);
         showSelectedEmployee();
     }

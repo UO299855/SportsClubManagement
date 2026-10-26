@@ -9,6 +9,7 @@ import ips.clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
@@ -43,9 +44,11 @@ public class DeleteEmployee implements Command<Void> {
             throw new BusinessException("El empleado no existe.");
         }
         EmployeeDto employeeDto = result.get();
-        EmployeeValidator.validateNonAdminRole(employeeDto.role());
         if (!employeeDto.isActive()) {
             throw new BusinessException("El empleado ya está desactivado.");
+        }
+        if (Role.ADMIN.name().equals(employeeDto.role())) {
+            EmployeeValidator.validateAnotherActiveAdmin(employeeDto.id(), employeeGateway.findAll(conn));
         }
         if (employeeDto.teamId() != null) {
             validateTeamCoverage(employeeDto, employeeGateway,
