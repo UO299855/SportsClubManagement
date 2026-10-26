@@ -1,6 +1,5 @@
 package ips.clubmanagement.model.service.employee.validators;
 
-import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
@@ -9,17 +8,12 @@ import ips.clubmanagement.model.entity.Schedule;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Map;
-import java.util.List;
 
 public class EmployeeValidator {
 
-    public static void validateAnotherActiveAdmin(Integer employeeId, List<EmployeeDto> employees) {
-        boolean anotherActiveAdmin = employees.stream().anyMatch(other ->
-                !employeeId.equals(other.id())
-                        && Boolean.TRUE.equals(other.isActive())
-                        && Role.ADMIN.name().equals(other.role()));
-        if (!anotherActiveAdmin) {
-            throw new BusinessException("No se puede desactivar ni cambiar el rol del último administrador activo.");
+    public static void validateNonAdminRole(String role) {
+        if (Role.ADMIN.name().equals(role)) {
+            throw new BusinessException("No se pueden crear, editar ni eliminar administradores.");
         }
     }
 
@@ -30,6 +24,7 @@ public class EmployeeValidator {
         if (employee.getRole() == null) {
             throw new BusinessException("Debes seleccionar el rol del empleado.");
         }
+        validateNonAdminRole(employee.getRole().name());
         if (employee.getVacationDays() < 0 || employee.getPersonalLeaveDays() < 0) {
             throw new BusinessException("Los días de vacaciones y asuntos propios no pueden ser negativos.");
         }
