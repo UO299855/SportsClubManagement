@@ -1,31 +1,44 @@
 package ips.clubmanagement.model.service.impl;
 
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.model.service.FacilityService;
+import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.TeamService;
+import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
+import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.model.service.ScheduleService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
+import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
+import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
+import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
+import ips.clubmanagement.model.service.swimmingpool.impl.PoolMonitorServiceImpl;
+import ips.clubmanagement.model.service.team.impl.TeamServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
 
     private static final ServiceFactory INSTANCE =
             new ServiceFactoryImpl();
 
+    private final ScheduleService scheduleService;
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
     private final IncidentService incidentService;
-    private final ScheduleService scheduleService;
+    private final PoolMonitorService poolMonitorService;
+    private final LeaveRequestService leaveRequestService;
 
     private ServiceFactoryImpl() {
+
         this.employeeService =
                 new EmployeeServiceImpl();
 
         this.facilityService =
                 new FacilityServiceImpl();
+
+        this.scheduleService =
+                new ScheduleServiceImpl();
 
         this.teamService =
                 new TeamServiceImpl();
@@ -33,8 +46,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
         this.incidentService =
                 new IncidentServiceImpl();
 
-        this.scheduleService =
-                new ScheduleServiceImpl();
+        this.poolMonitorService =
+                new PoolMonitorServiceImpl();
+
+        this.leaveRequestService =
+                new LeaveRequestServiceImpl();
     }
 
     public static ServiceFactory getInstance() {
@@ -45,6 +61,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     public EmployeeService createEmployeeService() {
         return this.employeeService;
     }
+
+    @Override
+    public PoolMonitorService createPoolMonitor() { return this.poolMonitorService; }
 
     @Override
     public FacilityService createFacilityService() {
@@ -60,6 +79,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     public ScheduleService createScheduleService() {
         return this.scheduleService;
     }
+
+    @Override
+    public LeaveRequestService createLeaveRequestService() { return this.leaveRequestService; }
 
     @Override
     public IncidentService forIncident() {

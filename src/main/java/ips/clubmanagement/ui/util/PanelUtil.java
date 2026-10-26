@@ -6,14 +6,22 @@ public class PanelUtil {
 
     public static JPanel panelBoxX() {
         JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.X_AXIS));
+        setBoxX(panel);
         return panel;
     }
 
     public static JPanel panelBoxY() {
         JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        setBoxY(panel);
         return panel;
+    }
+
+    public static void setBoxX(JPanel panel) {
+        panel.setLayout(new BoxLayout(panel, BoxLayout.X_AXIS));
+    }
+
+    public static void setBoxY(JPanel panel) {
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
     }
 
     public static JScrollPane scrollFromSpeed(JPanel content, int verticalSpeed) {

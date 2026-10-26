@@ -3,15 +3,26 @@ package ips.clubmanagement.model.service.incident;
 
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 
 import java.util.List;
 
 public interface IncidentService {
 
     int createIncident(int creatorId, int facilityId, IncidentType type, String description);
+    record IncidentCreationResult(int id, boolean duplicate) {}
+    IncidentCreationResult createIncidentDetailed(int creatorId, int facilityId, IncidentType type, String description);
     void addComment(int incidentId, int employeeId, String comment);
 
-    List<Object[]> findIncidentsCreatedBy(int employeeId);
+    List<IncidentDto> findIncidentsCreatedBy(int employeeId);
 
     List<Facility> findAllFacilities();
+
+    List<IncidentDto> findIncidentsAssignedTo(int employeeId);
+    void closeIncident(int incidentId, int employeeId, String resolution);
+    void requestIncidentDetails(int incidentId, int employeeId, String message);
+    List<IncidentHistoryDto> findIncidentHistory(int incidentId, int employeeId);
+    List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId);
 }

@@ -1,6 +1,24 @@
 package ips.clubmanagement.db.tdg.impl;
 
 import ips.clubmanagement.db.tdg.*;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.facility.impl.FacilityGatewayImpl;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.incident.impl.IncidentCommentGatewayImpl;
+import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
+import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.leave_request.impl.LeaveRequestGatewayImpl;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
+import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
+import ips.clubmanagement.db.tdg.team.TeamGateway;
+import ips.clubmanagement.db.tdg.team.impl.TeamGatewayImpl;
+import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
+import ips.clubmanagement.db.tdg.water_measurement.impl.WaterMeasurementGatewayImpl;
 
 public class GatewayFactoryImpl implements GatewayFactory {
 
@@ -12,6 +30,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final IncidentGateway incidentGateway;
     private final IncidentCommentGateway incidentCommentGateway;
     private final IncidentHistoryGateway incidentHistoryGateway;
+    private final WaterMeasurementGateway waterMeasurementGateway;
+    private final LeaveRequestGateway leaveRequestGateway;
 
     private GatewayFactoryImpl(){
         this.teamGateway = new TeamGatewayImpl();
@@ -21,6 +41,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.incidentGateway = new IncidentGatewayImpl();
         this.incidentCommentGateway = new IncidentCommentGatewayImpl();
         this.incidentHistoryGateway = new IncidentHistoryGatewayImpl();
+        this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
+        this.leaveRequestGateway = new LeaveRequestGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -60,5 +82,15 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public IncidentHistoryGateway createIncidentHistoryGateway() {
         return this.incidentHistoryGateway;
+    }
+
+    @Override
+    public WaterMeasurementGateway createWaterMeasurementGateway() {
+        return this.waterMeasurementGateway;
+    }
+
+    @Override
+    public LeaveRequestGateway createLeaveRequestGateway() {
+        return this.leaveRequestGateway;
     }
 }

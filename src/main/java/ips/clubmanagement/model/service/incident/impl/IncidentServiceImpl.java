@@ -2,11 +2,12 @@ package ips.clubmanagement.model.service.incident.impl;
 
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.model.service.incident.commands.AddComment;
-import ips.clubmanagement.model.service.incident.commands.CreateIncident;
-import ips.clubmanagement.model.service.incident.commands.FindAllFacilities;
-import ips.clubmanagement.model.service.incident.commands.FindIncidentsCreatedBy;
+import ips.clubmanagement.model.service.incident.commands.*;
 
 import java.util.List;
 
@@ -14,21 +15,53 @@ public class IncidentServiceImpl implements IncidentService {
 
     @Override
     public int createIncident(int creatorId, int facilityId, IncidentType type, String description) {
-        return new CreateIncident(creatorId, facilityId, type, description).execute();
+        return createIncidentDetailed(creatorId, facilityId, type, description).id();
+    }
+
+    @Override
+    public IncidentCreationResult createIncidentDetailed(int creatorId, int facilityId, IncidentType type, String description) {
+        CreateIncident command = new CreateIncident(creatorId, facilityId, type, description);
+        int id = CommandExecutor.execute(command);
+        return new IncidentCreationResult(id, command.wasDuplicate());
     }
 
     @Override
     public void addComment(int incidentId, int employeeId, String comment) {
-        new AddComment(incidentId, employeeId, comment).execute();
+        CommandExecutor.execute(new AddComment(incidentId, employeeId, comment));
     }
 
     @Override
-    public List<Object[]> findIncidentsCreatedBy(int employeeId) {
-        return new FindIncidentsCreatedBy(employeeId).execute();
+    public List<IncidentDto> findIncidentsCreatedBy(int employeeId) {
+        return CommandExecutor.execute(new FindIncidentsCreatedBy(employeeId));
     }
 
     @Override
     public List<Facility> findAllFacilities() {
-        return new FindAllFacilities().execute();
+        return CommandExecutor.execute(new FindAllFacilities());
+    }
+
+    @Override
+    public List<IncidentDto> findIncidentsAssignedTo(int employeeId) {
+        return CommandExecutor.execute(new FindIncidentsAssignedTo(employeeId));
+    }
+
+    @Override
+    public void closeIncident(int incidentId, int employeeId, String resolution) {
+        CommandExecutor.execute(new CloseIncident(incidentId, employeeId, resolution));
+    }
+
+    @Override
+    public void requestIncidentDetails(int incidentId, int employeeId, String message) {
+        CommandExecutor.execute(new RequestIncidentDetails(incidentId, employeeId, message));
+    }
+
+    @Override
+    public List<IncidentHistoryDto> findIncidentHistory(int incidentId, int employeeId) {
+        return CommandExecutor.execute(new FindIncidentHistory(incidentId, employeeId));
+    }
+
+    @Override
+    public List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId) {
+        return CommandExecutor.execute(new FindIncidentComments(incidentId, employeeId));
     }
 }

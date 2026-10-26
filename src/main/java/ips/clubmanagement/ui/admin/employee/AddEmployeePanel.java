@@ -1,8 +1,8 @@
 package ips.clubmanagement.ui.admin.employee;
 
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
-import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
-import ips.clubmanagement.db.tdg.builder.EmployeeDtoBuilder;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway.ScheduleDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
@@ -10,8 +10,10 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
-import ips.clubmanagement.ui.admin.AdminPanel;
+import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -20,21 +22,22 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.EnumMap;
 import java.util.Map;
 
 public class AddEmployeePanel extends AbstractReturnScreen {
 
+    private final Role DEFAULT_ROLE = Role.EMPLOYEE;
     private static final String SCREEN_TITLE = "Añadir empleado";
     private static final LocalTime CLOSING_TIME = Schedule.CLOSING_TIME;
 
-    private final AdminPanel adminPanel;
     private JPanel centerPanel;
 
     private final JTextField nameField = new JTextField(20);
     private final JComboBox<Role> roleComboBox =
-            new JComboBox<>(Role.values());
+            ComboUtil.comboFromValues(Arrays.stream(Role.values()).toList(), DEFAULT_ROLE);
     private final JSpinner vacationDaysSpinner =
             new JSpinner(new SpinnerNumberModel(22, 0, 365, 1));
     private final JSpinner personalLeaveDaysSpinner =
@@ -59,26 +62,35 @@ public class AddEmployeePanel extends AbstractReturnScreen {
             new EnumMap<>(DayOfWeek.class);
 
     private final JButton acceptButton = new JButton("Aceptar");
+    private Dimension lastWindowSize;
 
 
 
-    public AddEmployeePanel(AdminPanel adminPanel) {
-        super(adminPanel);
+    public AddEmployeePanel(ParentScreen parent) {
+        super(parent);
+        ComboUtil.setComboBoxDisplay(this.roleComboBox, role -> role.name);
 
-        this.adminPanel = adminPanel;
         ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
         ((JSpinner.NumberEditor) personalLeaveDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
         configureShiftTypeComboBox();
         configureScheduleFields();
-        initializePanel();
+        initializePanel(parent);
     }
 
     @Override
     public void onShow(Employee employee) {
         Window window = SwingUtilities.getWindowAncestor(this);
+        this.lastWindowSize = window.getSize();
         window.setMinimumSize(new Dimension(850, 650));
+    }
+
+    @Override
+    public void onLeave() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        window.setMinimumSize(ClubManagementWindow.DEFAULT_MIN_SIZE);
+        window.setSize(this.lastWindowSize);
     }
 
     @Override
@@ -94,7 +106,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         return SCREEN_TITLE;
     }
 
-    private void initializePanel() {
+    private void initializePanel(ParentScreen parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -102,7 +114,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         panel.add(createFormPanel(), BorderLayout.CENTER);
         panel.add(createButtonPanel(), BorderLayout.SOUTH);
 
-        acceptButton.addActionListener(event -> addEmployee());
+        acceptButton.addActionListener(event -> addEmployee(parent));
         shiftTypeComboBox.addActionListener(event -> updateAvailableStartTimes());
     }
 
@@ -289,7 +301,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         }
     }
 
-    private void addEmployee() {
+    private void addEmployee(ParentScreen parent) {
         try {
             startDateSpinner.commitEdit();
             endDateSpinner.commitEdit();
@@ -310,7 +322,8 @@ public class AddEmployeePanel extends AbstractReturnScreen {
                     JOptionPane.INFORMATION_MESSAGE
             );
             clearForm();
-            adminPanel.backToParent();
+            onLeave();
+            parent.backToParent();
 
         } catch (java.text.ParseException exception) {
             showError("Debes introducir fechas válidas con formato dd/MM/yyyy.");
@@ -333,7 +346,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
     private void clearForm() {
         nameField.setText("");
-        roleComboBox.setSelectedIndex(0);
+        roleComboBox.setSelectedItem(DEFAULT_ROLE);
         vacationDaysSpinner.setValue(22);
         personalLeaveDaysSpinner.setValue(11);
         shiftTypeComboBox.setSelectedItem(ShiftType.FULL_TIME);

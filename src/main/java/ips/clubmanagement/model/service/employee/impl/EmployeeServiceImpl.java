@@ -1,38 +1,87 @@
 package ips.clubmanagement.model.service.employee.impl;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
+import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.model.service.employee.commands.AddEmployee;
-import ips.clubmanagement.model.service.employee.commands.FindAllEmployees;
-import ips.clubmanagement.model.service.employee.commands.GetEmployeesByTeam;
-import ips.clubmanagement.model.service.employee.commands.ScheduleForEmployee;
+import ips.clubmanagement.model.service.employee.commands.*;
 
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
 
 public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public List<Employee> findAllEmployees() {
-        return new FindAllEmployees().execute();
+        return CommandExecutor.execute(new FindAllEmployees());
     }
 
     @Override
     public void addEmployee(Employee employee, Schedule schedule) {
-        new AddEmployee(employee, schedule).execute();
+        CommandExecutor.execute(new AddEmployee(employee, schedule));
+    }
+
+    @Override
+    public List<Employee> employeesWithoutTeam() {
+        return employeesWithoutTeam(true);
+    }
+
+    @Override
+    public List<Employee> employeesWithoutTeam(boolean leaveAdminsOut) {
+        return CommandExecutor.execute(new FindWithoutTeam(leaveAdminsOut));
+    }
+
+    @Override
+    public void deleteEmployee(Employee employee) {
+        CommandExecutor.execute(new DeleteEmployee(employee));
+    }
+
+    @Override
+    public void modificateEmployeeAndSchedule(Employee employee, Schedule schedule) {
+        if (employee == null && schedule == null) {
+            throw new BusinessException("Debes proporcionar o datos personales o una jornada para modificar.");
+        }
+        if (employee != null && schedule != null && schedule.getEmployee() != null
+                && !Objects.equals(employee.getId(), schedule.getEmployee().getId())) {
+            throw new BusinessException("La jornada no pertenece al empleado seleccionado.");
+        }
+
+        CommandExecutor.execute(conn -> {
+            if (employee != null) {
+                new ModificateEmployee(employee).execute(conn);
+            }
+            if (schedule != null) {
+                new ModificateSchedule(schedule).execute(conn);
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public Optional<Employee> findById(int employeeId) {
+        return new FindEmployeeById(employeeId).execute();
     }
 
     @Override
     public Optional<Schedule> scheduleForEmployee(Employee employee, Date dateOfWork) {
-        return new ScheduleForEmployee(employee, dateOfWork).execute();
+        return CommandExecutor.execute(new ScheduleForEmployee(employee, dateOfWork));
     }
 
     @Override
     public Map<Team, List<Employee>> getEmployeesByTeam() {
-        return new GetEmployeesByTeam().execute();
+        return CommandExecutor.execute(new GetEmployeesByTeam(true,false));
     }
+
+    @Override
+    public Map<Team, List<Employee>> getEmployeesByTeam(boolean keepAdmins, boolean keepNulls) {
+        return CommandExecutor.execute(new GetEmployeesByTeam(keepAdmins,keepNulls));
+    }
+
+
 }

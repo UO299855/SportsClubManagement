@@ -1,5 +1,15 @@
 package ips.clubmanagement.db.tdg;
 
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway;
+import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
+import ips.clubmanagement.db.tdg.team.TeamGateway;
+import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
+
 public interface GatewayFactory {
 
     EmployeeGateway createEmployeeGateway();
@@ -9,4 +19,6 @@ public interface GatewayFactory {
     IncidentGateway createIncidentGateway();
     IncidentCommentGateway createIncidentCommentGateway();
     IncidentHistoryGateway createIncidentHistoryGateway();
+    WaterMeasurementGateway createWaterMeasurementGateway();
+    LeaveRequestGateway createLeaveRequestGateway();
 }

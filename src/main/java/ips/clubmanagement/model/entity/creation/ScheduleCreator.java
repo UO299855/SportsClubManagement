@@ -1,6 +1,6 @@
 package ips.clubmanagement.model.entity.creation;
 
-import ips.clubmanagement.db.tdg.ScheduleGateway.ScheduleDto;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway.ScheduleDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;

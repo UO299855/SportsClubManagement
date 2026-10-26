@@ -2,8 +2,11 @@ package ips.clubmanagement.ui.admin.schedule;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
-import ips.clubmanagement.model.service.ScheduleService;
-import ips.clubmanagement.model.service.ScheduleService.TimeInterval;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.model.service.schedule.ScheduleService.TimeInterval;
+import ips.clubmanagement.ui.util.ColorUtil;
+import ips.clubmanagement.ui.util.DateUtil;
+import ips.clubmanagement.ui.util.LabelUtil;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -13,12 +16,12 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 
 public class EmployeeScheduleLabel extends JLabel {
 
     private static final Color COLOR_RED = new Color(154, 10, 10);
     private static final Color COLOR_GREEN = new Color(36, 131, 23);
-    private static final Color COLOR_UNDETERMINED = new Color(90, 95, 105);
 
     private static final Border LABEL_BORDER = new EmptyBorder(3, 6, 3, 0);
 
@@ -38,7 +41,8 @@ public class EmployeeScheduleLabel extends JLabel {
     private TimeInterval cachedInterval;
 
     public EmployeeScheduleLabel(Employee employee, List<Schedule> scheduleList,
-                                 ScheduleService scheduleService) {
+                                 ScheduleService scheduleService,
+                                 BiConsumer<Employee, List<Schedule>> action) {
         this.employee = employee;
         this.scheduleList = scheduleList;
         this.scheduleService = scheduleService;
@@ -52,6 +56,15 @@ public class EmployeeScheduleLabel extends JLabel {
         setFont(getFont().deriveFont(12.5f));
         setBorder(LABEL_BORDER);
         updateVisualState();
+
+        LabelUtil.registerOnClick(this, () -> action.accept(employee, scheduleList));
+    }
+
+    private static Color colorUndetermined() {
+        return ColorUtil.getFromLaf(
+                "Label.foreground",
+                new Color(90, 95, 105)
+        );
     }
 
     public void onDateChange(LocalDate date) {
@@ -89,7 +102,7 @@ public class EmployeeScheduleLabel extends JLabel {
      */
     private void updateVisualState() {
         if (selectedDate == null) {
-            applyStyle(textUndetermined, COLOR_UNDETERMINED);
+            applyStyle(textUndetermined, colorUndetermined());
             return;
         }
 
@@ -101,8 +114,8 @@ public class EmployeeScheduleLabel extends JLabel {
 
         // Employee works on this date; status depends on selectedTime
         if (selectedTime == null) {
-            applyStyle(textUndetermined, COLOR_UNDETERMINED);
-        } else if (cachedInterval.contains(selectedTime)) {
+            applyStyle(textUndetermined, colorUndetermined());
+        } else if (cachedInterval.containsNotLast(selectedTime)) {
             applyStyle(textAvailable, COLOR_GREEN);
         } else {
             applyStyle(textUnavailable, COLOR_RED);
@@ -114,9 +127,10 @@ public class EmployeeScheduleLabel extends JLabel {
      */
     private void updateToolTipText(LocalDate date, TimeInterval interval) {
         if (interval == null) {
-            setToolTipText("Employee " + employee.getName() + " is not available for day " + date);
+            setToolTipText(employee.getName() + " no está disponible el día " + date);
         } else {
-            setToolTipText("Available " + interval.startTime() + "-" + interval.endTime() + " on " + date);
+            setToolTipText("Disponible " + interval.startTime() + "-" + interval.endTime()
+                    + " el día " + date.format(DateUtil.SPAIN_DATE));
         }
     }
 

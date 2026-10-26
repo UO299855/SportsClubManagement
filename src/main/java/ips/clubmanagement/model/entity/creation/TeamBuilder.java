@@ -1,9 +1,8 @@
 package ips.clubmanagement.model.entity.creation;
 
-import ips.clubmanagement.db.tdg.EmployeeGateway;
-import ips.clubmanagement.db.tdg.FacilityGateway;
-import ips.clubmanagement.db.tdg.TeamGateway.TeamDto;
-import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway;
+import ips.clubmanagement.db.tdg.team.TeamGateway.TeamDto;
 import ips.clubmanagement.model.entity.Team;
 
 
@@ -18,12 +17,12 @@ public class TeamBuilder {
 
     public static Team fromFacility(FacilityGateway.FacilityDto dto) {
         if(dto.teamId() == null) return null;
-        return new TeamBuilder().withId(dto.id()).withName(dto.teamName()).build();
+        return new TeamBuilder().withId(dto.teamId()).withName(dto.teamName()).build();
     }
 
     public static Team fromEmployee(EmployeeGateway.EmployeeDto dto) {
         if(dto.teamId() == null) return null;
-        return new TeamBuilder().withId(dto.id()).withName(dto.teamName()).build();
+        return new TeamBuilder().withId(dto.teamId()).withName(dto.teamName()).build();
     }
 
     private String name;

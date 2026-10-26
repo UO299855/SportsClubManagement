@@ -3,7 +3,6 @@ package ips.clubmanagement.ui.util;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Collection;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -17,6 +16,7 @@ public class ComboUtil {
      */
     public static <T> void setComboBoxDisplay(JComboBox<T> comboBox, Function<T, String> displayFunction) {
         comboBox.setRenderer(new DefaultListCellRenderer() {
+            @SuppressWarnings("unchecked")
             @Override
             public Component getListCellRendererComponent(JList<?> list,
                 Object value, int index, boolean isSelected, boolean cellHasFocus) {
@@ -71,12 +71,28 @@ public class ComboUtil {
     }
 
     public static <T> void onSelect(JComboBox<T> combo, Consumer<T> action) {
-        combo.addActionListener((event) -> {
-            action.accept(getSelected(combo));
-        });
+        combo.addActionListener((event) ->
+            action.accept(getSelected(combo))
+        );
     }
 
     public static void deselectCombo(JComboBox<?> combo) {
         combo.setSelectedIndex(-1);
+    }
+
+    public static <T> void selectCombo(JComboBox<T> combo, T choice) {
+        if (choice == null) {
+            combo.setSelectedIndex(-1);
+            return;
+        }
+
+        ComboBoxModel<T> model = combo.getModel();
+        for (int i = 0; i < model.getSize(); i++) {
+            T item = model.getElementAt(i);
+            if (choice.equals(item)) {
+                combo.setSelectedIndex(i);
+                return;
+            }
+        }
     }
 }

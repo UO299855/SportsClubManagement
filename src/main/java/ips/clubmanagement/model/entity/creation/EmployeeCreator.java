@@ -1,11 +1,10 @@
 package ips.clubmanagement.model.entity.creation;
 
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.db.tdg.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Team;
 
-import java.util.*;
 
 public class EmployeeCreator {
 
