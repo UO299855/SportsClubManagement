@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": 1,
+        "nombre": "Pista de Pádel 1",
+        "fillColor": "#2ecc71"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-5.8499, 43.3621],
+          [-5.8493, 43.3623],
+          [-5.8491, 43.3619],
+          [-5.8497, 43.3617],
+          [-5.8499, 43.3621]
+        ]]
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "plot-polygon-1793130282329",
+        "type": "PlotPolygon",
+        "drawType": "Polygon"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -5.8707512,
+              43.3530780
+            ],
+            [
+              -5.8706472,
+              43.3531202
+            ],
+            [
+              -5.8705088,
+              43.3529583
+            ],
+            [
+              -5.8706266,
+              43.3529171
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
