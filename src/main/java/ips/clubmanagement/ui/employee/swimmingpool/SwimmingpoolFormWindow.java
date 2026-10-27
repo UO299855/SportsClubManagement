@@ -259,32 +259,17 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
-        checkTeamMembership(selectedEmployee);
         resetComponents();
         employee = selectedEmployee;
         loadPools();
     }
 
-    private boolean checkTeamMembership(Employee selectedEmployee) {
+    @Override
+    public boolean isAvailable(Employee selectedEmployee) {
         if (selectedEmployee.getTeam() == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "No perteneces a ningún equipo.",
-                    "Empleado sin equipo",
-                    JOptionPane.WARNING_MESSAGE
-            );
             return false;
         }
-        if (service.findSwimmingPools(selectedEmployee.getTeam()).isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Tu equipo no tiene piscinas asignadas.",
-                    "Equipo sin piscinas",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            return false;
-        }
-        return true;
+        return !service.findSwimmingPools(selectedEmployee.getTeam()).isEmpty();
     }
 
     private void resetComponents() {
