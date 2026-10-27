@@ -3,6 +3,7 @@ package ips.clubmanagement.ui.member.map;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.util.DialogUtil;
 import javafx.application.Platform;
 import javafx.concurrent.Worker;
 import javafx.embed.swing.JFXPanel;
@@ -54,7 +55,10 @@ public class MapScreen extends AbstractReturnScreen {
 
         mainPanel.add(fxPanel, BorderLayout.CENTER);
         JButton button = new JButton("Cargar instalaciones");
-        button.addActionListener(e -> recargarMapaInstalaciones());
+        button.addActionListener(e -> {
+            String fileName = DialogUtil.readString("Instalación a cargar");
+            recargarMapaInstalaciones(fileName);
+        });
         mainPanel.add(button, BorderLayout.SOUTH);
         return mainPanel;
     }
@@ -67,9 +71,10 @@ public class MapScreen extends AbstractReturnScreen {
     /**
      * Carga el archivo GeoJSON y se lo envía a JavaScript
      */
-    public void recargarMapaInstalaciones() {
+    public void recargarMapaInstalaciones(String fileName) {
         // Leer el archivo .geojson desde el classpath o generarlo por código
-        String geoJsonContent = leerArchivoGeoJson("/ui/member/map/instalaciones.geojson");
+        String geoJsonContent = leerArchivoGeoJson(
+                "/ui/member/map/" + fileName + ".geojson");
 
         if (geoJsonContent == null || geoJsonContent.isBlank()) {
             return;
