@@ -19,6 +19,11 @@ public abstract class AbstractReturnScreen extends JPanel implements ChildScreen
     public void onShow(Employee employee) {}
 
     @Override
+    public boolean isAvailable(Employee selected) {
+        return true;
+    }
+
+    @Override
     public void onLeave(){}
 
     public AbstractReturnScreen(ParentScreen parent, boolean delayedInit) {
