@@ -12,6 +12,7 @@ import org.apache.commons.dbutils.handlers.ArrayListHandler;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 public class IncidentGatewayImpl implements IncidentGateway {
@@ -183,5 +184,15 @@ public class IncidentGatewayImpl implements IncidentGateway {
         } catch (SQLException e){
             throw new PersistenceException(e);
         }
+    }
+
+    @Override
+    public Optional<IncidentRecord> findById(int incidentId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findById");
+        List<IncidentRecord> incidents = AppDatabase.executeQueryPojo(IncidentRecord.class, sql, conn, incidentId);
+        if (incidents.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(incidents.get(0));
     }
 }

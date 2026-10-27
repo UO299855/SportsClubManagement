@@ -47,8 +47,6 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen {
             "¿Quieres enviar esta solicitud de ausencia?";
     private static final String MESSAGE_PENDING =
             "La solicitud se ha registrado y está pendiente de aprobación por el administrador.";
-    private static final String MESSAGE_REJECTED =
-            "La solicitud ha sido rechazada automáticamente por incumplir las reglas de negocio.";
     private static final String MESSAGE_ERROR =
             "No se ha podido crear la solicitud.";
 
@@ -227,9 +225,9 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen {
 
             String message;
 
-            if ("REJECTED".equalsIgnoreCase(result.getStatus())) {
-                message = MESSAGE_REJECTED;
-            } else if ("PENDING".equalsIgnoreCase(result.getStatus())) {
+            if ("REJECTED".equalsIgnoreCase(result.status())) {
+                message = result.message();
+            } else if ("PENDING".equalsIgnoreCase(result.status())) {
                 message = MESSAGE_PENDING;
             } else {
                 showError(MESSAGE_ERROR);
@@ -238,7 +236,7 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen {
 
             JOptionPane.showMessageDialog(
                     this,
-                    message + "\nReferencia: " + result.getRequestId(),
+                    message + "\nReferencia: " + result.requestId(),
                     TITLE,
                     JOptionPane.INFORMATION_MESSAGE
             );

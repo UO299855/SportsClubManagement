@@ -99,12 +99,12 @@ class TestLeaveRequests {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(1, BASE, BASE.plusDays(1), LeaveType.VACATION).execute(conn);
 
-        assertTrue(result.getRequestId() > 0);
-        assertEquals("PENDING", result.getStatus());
+        assertTrue(result.requestId() > 0);
+        assertEquals("PENDING", result.status());
 
         Object[] row = single(
                 "SELECT employee_id, start_date, end_date, type, status FROM leave_request WHERE id=?",
-                result.getRequestId());
+                result.requestId());
         assertEquals(1, number(row[0]));
         assertEquals(BASE, ((Date) row[1]).toLocalDate());
         assertEquals(BASE.plusDays(1), ((Date) row[2]).toLocalDate());
@@ -126,7 +126,7 @@ class TestLeaveRequests {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(1, BASE, BASE, LeaveType.VACATION).execute(conn);
 
-        assertEquals("REJECTED", result.getStatus());
+        assertEquals("REJECTED", result.status());
         assertEquals(1L, value("SELECT COUNT(*) FROM leave_request WHERE employee_id=1"));
         assertEquals("REJECTED", value("SELECT status FROM leave_request WHERE employee_id=1"));
     }
@@ -135,14 +135,14 @@ class TestLeaveRequests {
     void noCompruebaLaCoberturaSiElEquipoNoTieneInstalaciones() throws Exception {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(5, BASE, BASE, LeaveType.VACATION).execute(conn);
-        assertEquals("PENDING", result.getStatus());
+        assertEquals("PENDING", result.status());
     }
 
     @Test
     void noCompruebaLaCoberturaSiElEmpleadoNoTieneEquipo() throws Exception {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(6, BASE, BASE, LeaveType.VACATION).execute(conn);
-        assertEquals("PENDING", result.getStatus());
+        assertEquals("PENDING", result.status());
     }
 
     // ------------------------------------------------------------------------------------
@@ -155,12 +155,12 @@ class TestLeaveRequests {
 
         CreateLeaveRequestResult overlap =
                 new CreateLeaveRequest(1, BASE, BASE.plusDays(1), LeaveType.VACATION).execute(conn);
-        assertEquals("REJECTED", overlap.getStatus());
+        assertEquals("REJECTED", overlap.status());
 
         CreateLeaveRequestResult adjacent =
                 new CreateLeaveRequest(1, BASE.plusDays(1), BASE.plusDays(2), LeaveType.VACATION)
                         .execute(conn);
-        assertEquals("PENDING", adjacent.getStatus());
+        assertEquals("PENDING", adjacent.status());
 
         assertEquals(3L, value("SELECT COUNT(*) FROM leave_request WHERE employee_id=1"));
     }
@@ -172,7 +172,7 @@ class TestLeaveRequests {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(1, BASE, BASE, LeaveType.VACATION).execute(conn);
 
-        assertEquals("PENDING", result.getStatus());
+        assertEquals("PENDING", result.status());
     }
 
     // ------------------------------------------------------------------------------------
@@ -187,12 +187,12 @@ class TestLeaveRequests {
         CreateLeaveRequestResult upToLimit =
                 new CreateLeaveRequest(1, BASE.plusWeeks(3), BASE.plusWeeks(3).plusDays(3),
                         LeaveType.VACATION).execute(conn);
-        assertEquals("PENDING", upToLimit.getStatus());
+        assertEquals("PENDING", upToLimit.status());
 
         CreateLeaveRequestResult aboveLimit =
                 new CreateLeaveRequest(1, BASE.plusWeeks(4), BASE.plusWeeks(4).plusDays(4),
                         LeaveType.VACATION).execute(conn);
-        assertEquals("REJECTED", aboveLimit.getStatus());
+        assertEquals("REJECTED", aboveLimit.status());
     }
 
     @Test
@@ -203,18 +203,18 @@ class TestLeaveRequests {
         CreateLeaveRequestResult upToLimit =
                 new CreateLeaveRequest(1, BASE.plusWeeks(2), BASE.plusWeeks(2),
                         LeaveType.PERSONAL_LEAVE).execute(conn);
-        assertEquals("PENDING", upToLimit.getStatus());
+        assertEquals("PENDING", upToLimit.status());
 
         CreateLeaveRequestResult aboveLimit =
                 new CreateLeaveRequest(1, BASE.plusWeeks(3), BASE.plusWeeks(3).plusDays(1),
                         LeaveType.PERSONAL_LEAVE).execute(conn);
-        assertEquals("REJECTED", aboveLimit.getStatus());
+        assertEquals("REJECTED", aboveLimit.status());
 
         // Las vacaciones se computan aparte de los permisos.
         CreateLeaveRequestResult vacation =
                 new CreateLeaveRequest(1, BASE.plusWeeks(4), BASE.plusWeeks(4).plusDays(1),
                         LeaveType.VACATION).execute(conn);
-        assertEquals("PENDING", vacation.getStatus());
+        assertEquals("PENDING", vacation.status());
     }
 
     @Test
@@ -228,7 +228,7 @@ class TestLeaveRequests {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(1, BASE, BASE.plusDays(24), LeaveType.VACATION).execute(conn);
 
-        assertEquals("PENDING", result.getStatus());
+        assertEquals("PENDING", result.status());
     }
 
     @Test
@@ -236,12 +236,12 @@ class TestLeaveRequests {
         CreateLeaveRequestResult aboveLimit =
                 new CreateLeaveRequest(8, BASE.plusWeeks(2), BASE.plusWeeks(2).plusDays(2),
                         LeaveType.VACATION).execute(conn);
-        assertEquals("REJECTED", aboveLimit.getStatus());
+        assertEquals("REJECTED", aboveLimit.status());
 
         CreateLeaveRequestResult upToLimit =
                 new CreateLeaveRequest(8, BASE.plusWeeks(3), BASE.plusWeeks(3).plusDays(1),
                         LeaveType.VACATION).execute(conn);
-        assertEquals("PENDING", upToLimit.getStatus());
+        assertEquals("PENDING", upToLimit.status());
     }
 
     @Test
@@ -251,7 +251,7 @@ class TestLeaveRequests {
         CreateLeaveRequestResult result =
                 new CreateLeaveRequest(1, sunday, sunday, LeaveType.VACATION).execute(conn);
 
-        assertEquals("REJECTED", result.getStatus());
+        assertEquals("REJECTED", result.status());
     }
 
     // ------------------------------------------------------------------------------------
@@ -371,7 +371,7 @@ class TestLeaveRequests {
     private int request(int employeeId, LocalDate date) throws Exception {
         return new CreateLeaveRequest(employeeId, date, date, LeaveType.VACATION)
                 .execute(conn)
-                .getRequestId();
+                .requestId();
     }
 
     private static LocalDate periodStart(LocalDate date) {
