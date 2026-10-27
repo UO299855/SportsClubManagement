@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Leaflet</title>
+
+    <!-- CSS de Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- JS de Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Coordenadas iniciales (ejemplo: Oviedo, España)
+    var lat = 43.3619;
+    var lng = -5.8494;
+    var zoom = 13;
+
+    var map = L.map('map', {
+        zoomAnimation: false,        // Desactiva la animación al hacer zoom (clave)
+        fadeAnimation: false,        // Desactiva el desvanecimiento de tiles
+        markerZoomAnimation: false,  // Desactiva animación en marcadores
+        zoomSnap: 1,                 // Fuerza saltos de zoom enteros
+        wheelDebounceTime: 200,      // Agrupa los eventos del scroll
+        preferCanvas: true           // Renderiza capas usando Canvas en vez de SVG
+    }).setView([43.3619, -5.8494], 13);
+
+    // Configuración de tiles más liviana
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        updateWhenIdle: true,        // Espera a que termine el movimiento para cargar tiles (evita congelación)
+        updateWhenZooming: false,     // No carga imágenes a mitad de la animación de zoom
+        keepBuffer: 2,               // Mantiene 2 filas de tiles en memoria para acelerar la navegación
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Redibujar el mapa si la ventana cambia de tamaño o pierde foco
+    window.addEventListener('resize', function() {
+        map.invalidateSize();
+    });
+
+    // Capa de mapas de OpenStreetMap
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    // Marcador de prueba
+    L.marker([lat, lng]).addTo(map)
+        .bindPopup('¡Hola desde Swing y Leaflet!')
+        .openPopup();
+
+    function notifyJavaRepaint() {
+        if (window.javaBridge && typeof window.javaBridge.requestRepaint === 'function') {
+            window.javaBridge.requestRepaint();
+        }
+    }
+
+    // Variable de control para evitar bucles infitos
+    var isFixingRender = false;
+
+    function forceTileRefresh() {
+        if (isFixingRender) return;
+        isFixingRender = true;
+
+        // 1. Forzar recálculo interno del contenedor en Leaflet
+        map.invalidateSize({ animate: false });
+
+        // 2. Simular un micro-drag: mover 1px a la derecha y devolverlo a su sitio
+        // Esto fuerza a WebKit/Prism a emitir un comando de repintado de capa
+        requestAnimationFrame(function() {
+            map.panBy([1, 0], { animate: false });
+            requestAnimationFrame(function() {
+                map.panBy([-1, 0], { animate: false });
+                isFixingRender = false;
+            });
+        });
+    }
+
+    // Disparar la corrección al terminar de hacer zoom o mover el mapa
+    map.on('zoomend', function() {
+        forceTileRefresh();
+    });
+
+    // Opcional: si la rueda provoca varios micro-eventos rápidos,
+    // aplicar un pequeño temporizador anti-rebote (debounce)
+    var scrollTimeout;
+    map.on('zoomlevelschange moveend', function() {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(forceTileRefresh, 100);
+    });
+</script>
+</body>
+</html>

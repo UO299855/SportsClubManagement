@@ -19,6 +19,7 @@ public class AppSwingMain {
     private final JFrame frame;
 
     public static void main(String[] args) {
+        System.setProperty("prism.order", "sw");
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
 

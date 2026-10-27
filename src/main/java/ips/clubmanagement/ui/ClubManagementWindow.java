@@ -7,6 +7,7 @@ import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
+import ips.clubmanagement.ui.member.MemberPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 import ips.clubmanagement.factory.Factories;
@@ -47,6 +48,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
         // Add the admin and employee panels
         this.registerScreen(new AdminPanel(this));
         this.registerScreen(new EmployeePanel(this));
+        this.registerScreen(new MemberPanel(this));
 
         // Ensures that the login screen is the first screen we see
         backToParent();
@@ -121,6 +123,8 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
                     case EMPLOYEE -> EmployeePanel.SCREEN_NAME;
                     default -> LOGIN_SCREEN_NAME;
                 };
+                // TODO delete
+                screenToShow = MemberPanel.SCREEN_NAME;
                 switchScreen(screenToShow);
             }
         });
