@@ -14,7 +14,7 @@ import java.net.URL;
 public class AppSwingMain {
 
     private static final String THEMES_FOLDER = "/themes/";
-    private static final String DEFAULT_THEME = "islands-dark.theme.json";
+    private static final String DEFAULT_THEME = "light.theme.json";
 
     private final JFrame frame;
 

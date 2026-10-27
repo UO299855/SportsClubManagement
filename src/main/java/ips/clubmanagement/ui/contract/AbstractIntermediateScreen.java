@@ -1,16 +1,19 @@
 package ips.clubmanagement.ui.contract;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public abstract class AbstractIntermediateScreen extends AbstractReturnScreen implements ParentScreen {
 
     private final ClubManagementWindow managementWindow;
     private JPanel centerPanel;
-
+    private final Map<ChildScreen, JButton> screenJButtonMap = new HashMap<>();
 
     public AbstractIntermediateScreen(ClubManagementWindow window) {
         super(window);
@@ -34,7 +37,9 @@ public abstract class AbstractIntermediateScreen extends AbstractReturnScreen im
         List<ChildScreen> menuScreens = getMenuScreens();
         JPanel buttonsPanel = new JPanel(new GridLayout(0, 1, 0, 10));
         for (ChildScreen screen : menuScreens) {
-            buttonsPanel.add(screenAccessButton(screen));
+            var button = screenAccessButton(screen);
+            this.screenJButtonMap.put(screen, button);
+            buttonsPanel.add(button);
         }
         return buttonsPanel;
     }
@@ -64,5 +69,12 @@ public abstract class AbstractIntermediateScreen extends AbstractReturnScreen im
     @Override
     public void registerScreen(AbstractReturnScreen screen) {
         this.managementWindow.registerScreen(screen);
+    }
+
+    @Override
+    public void onShow(Employee selected) {
+        for(var entry : this.screenJButtonMap.entrySet()) {
+            entry.getValue().setEnabled(entry.getKey().isAvailable(selected));
+        }
     }
 }
