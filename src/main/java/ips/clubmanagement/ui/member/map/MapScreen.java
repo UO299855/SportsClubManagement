@@ -9,6 +9,7 @@ import javafx.application.Platform;
 import javafx.concurrent.Worker;
 import javafx.embed.swing.JFXPanel;
 import javafx.scene.Scene;
+import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import netscape.javascript.JSObject;
 
@@ -46,7 +47,6 @@ public class MapScreen extends AbstractReturnScreen {
             this.javaBridge.highlight(name);
         });
         mainPanel.add(button, BorderLayout.SOUTH);
-        this.javaBridge.jsMapLoadFacilities();
         return mainPanel;
     }
 
@@ -85,22 +85,38 @@ public class MapScreen extends AbstractReturnScreen {
     }
 
 
-
-// String script = String.format("cargarInstalaciones(%s);", geoJsonContent);
-    private class JavaBridge {
+    public class JavaBridge {
 
         private final ObjectMapper objectMapper = new ObjectMapper();
         private final GeoJsonFetcher geoJsonFetcher = new GeoJsonFetcher();
 
+        private JSObject jsWindow;
+        private WebEngine webEngine;
+
+        public void onFacilityClick(String facilityAlias) {
+            System.out.println("Click en: " + facilityAlias);
+        }
+
+        public void requestRepaint() {
+            if (fxPanel != null) {
+                fxPanel.repaint();
+            }
+        }
+
         private void executeScript(String script) {
             Platform.runLater(() -> {
                 if (webView != null && webView.getEngine().getLoadWorker().getState() == Worker.State.SUCCEEDED) {
-                    // Pasamos el contenido JSON a la función JS expuesta por map.js
-                    // Usar JSON.parse evita problemas con caracteres especiales o saltos de línea
-                    JSObject window = (JSObject) webView.getEngine().executeScript("window");
-                    webView.getEngine().executeScript(script);
+                    getWebEngine().executeScript(script);
                 }
             });
+        }
+
+        private WebEngine getWebEngine() {
+            if(this.webEngine != null) return this.webEngine;
+            webEngine = webView.getEngine();
+            JSObject window = (JSObject) webEngine.executeScript("window");
+            window.setMember("javaBridge", this);
+            return webEngine;
         }
 
         private String mapToJson(Map<?,?> map) {

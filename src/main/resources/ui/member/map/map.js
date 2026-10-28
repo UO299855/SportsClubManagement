@@ -113,13 +113,16 @@ class FacilityMapManager {
         if (!layer) return;
 
         this.map.fitBounds(layer.getBounds());
-        layer.setStyle({
-            color: '#e74c3c',
-            weight: 4,
-            fillOpacity: 0.7
-        });
 
         layer.bringToFront();
+        setTimeout(() => {
+            layer.setStyle({
+                color: '#e74c3c',
+                weight: 4,
+                fillOpacity: 0.7
+            })
+        }, 500);
+
 
         // Reset to normal after a bit
         setTimeout(() => {
@@ -128,7 +131,7 @@ class FacilityMapManager {
                     subLayer.setStyle(this.getPolygonStyle(subLayer.feature));
                 }
             });
-        }, 500);
+        }, 800);
     }
 
 
@@ -205,11 +208,8 @@ class FacilityMapManager {
             mouseout: (e) => {
                 const name = this.featuresToFacilities.get(e.target);
                 const facilityGroup = this.facilities.get(name);
-
                 if (facilityGroup) {
-                    // Restauramos el estilo individual de cada feature dentro del grupo
                     facilityGroup.resetStyle();
-                    // O si resetStyle no mantiene los colores por propiedades, usamos:
                     facilityGroup.eachLayer((layer) => {
                         if (layer.feature) {
                             layer.setStyle(this.getPolygonStyle(layer.feature));
@@ -217,10 +217,9 @@ class FacilityMapManager {
                     });
                 }
             },
-            click: () => {
-                if (feature.properties && feature.properties.id) {
-                    JavaBridgeNotifier.notifyFacilityClick(feature.properties.id);
-                }
+            click: (e) => {
+                const alias = this.featuresToFacilities.get(e.target);
+                JavaBridgeNotifier.notifyFacilityClick(alias);
             }
         });
     }
