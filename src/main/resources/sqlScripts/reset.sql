@@ -161,3 +161,16 @@ CREATE TABLE water_measurement (
                                    FOREIGN KEY (facility_id) REFERENCES facility(id),
                                    FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
+
+-- Receipts
+CREATE TABLE receipt (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         course_id INT NOT NULL,
+                         client_id INT NOT NULL,
+                         measured_at DATETIME NOT NULL,
+                         valueDate DATE NOT NULL,
+                         amount DECIMAL(10,2) NOT NULL,
+                         status VARCHAR(20) NOT NULL, -- 'GENERATED', 'ISSUED', 'ACCEPTED', 'RETURNED'
+                            FOREIGN KEY (course_id) REFERENCES course(id),
+                            FOREIGN KEY (client_id) REFERENCES client(id)
+);
