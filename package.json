@@ -1,0 +1,17 @@
+{
+  "name": "ips2026-pl42",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UO299855/IPS2026-PL42.git"
+  },
+  "private": true,
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  }
+}

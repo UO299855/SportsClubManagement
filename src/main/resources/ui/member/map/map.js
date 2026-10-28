@@ -56,6 +56,8 @@ class FacilityMapManager {
         this.initialCoords = initialCoords;
         this.initialZoom = initialZoom;
 
+        this.facilities = new Map();
+
         this.map = null;
         this.renderFixer = null;
         this.layerInstalaciones = null;
@@ -105,25 +107,57 @@ class FacilityMapManager {
         });
     }
 
-    addInitialMarker() {
-        L.marker(this.initialCoords)
-            .addTo(this.map)
-            .bindPopup('¡Hola desde Swing y Leaflet!')
-            .openPopup();
+    highlightFigure(nombre) {
+        const layer = this.facilities.get(nombre);
+
+        if (!layer) {
+            console.warn(`No existe la instalación: ${nombre}`);
+            return;
+        }
+
+        layer.setStyle({
+            color: '#e74c3c',
+            weight: 4,
+            fillOpacity: 0.7
+        });
+
+        layer.bringToFront();
     }
 
-    loadFacilitiesGeoJSON(geoJsonData) {
+
+    loadFacilities(facilitiesData) {
         if (this.layerInstalaciones) {
             this.map.removeLayer(this.layerInstalaciones);
         }
 
-        this.layerInstalaciones = L.geoJSON(geoJsonData, {
-            style: (feature) => this.getPolygonStyle(feature),
-            onEachFeature: (feature, layer) => this.setupFeatureInteractions(feature, layer)
-        }).addTo(this.map);
+        this.facilities.clear();
+        const bounds = L.latLngBounds([]);
 
-        if (this.layerInstalaciones.getBounds().isValid()) {
-            this.map.fitBounds(this.layerInstalaciones.getBounds());
+        for (const [nombre, geoJsonString] of Object.entries(facilitiesData)) {
+            try {
+                const geoJson = typeof geoJsonString === 'string'
+                    ? JSON.parse(geoJsonString)
+                    : geoJsonString;
+
+                const layer = L.geoJSON(geoJson, {
+                    style: (feature) => this.getPolygonStyle(feature),
+                    onEachFeature: (feature, featureLayer) => {
+                        this.setupFeatureInteractions(feature, featureLayer);
+                    }
+                }).addTo(this.map);
+
+                // Register in the facilityMap
+                this.facilities.set(nombre, layer);
+
+                if (layer.getBounds().isValid()) {
+                    bounds.extend(layer.getBounds());
+                }
+            } catch (error) {
+                console.error(`Error cargando el GeoJSON de "${nombre}":`, error);
+            }
+        }
+        if (bounds.isValid()) {
+            this.map.fitBounds(bounds);
         }
     }
 
@@ -174,12 +208,17 @@ class FacilityMapManager {
 let mapManager;
 document.addEventListener('DOMContentLoaded', () => {
     mapManager = new FacilityMapManager('map');
-    mapManager.addInitialMarker();
 });
 
-// Función expuesta globalmente para recibir invocaciones desde Java (executeScript)
-function cargarInstalaciones(geoJsonData) {
+// Exposed functions for the bridge
+function loadFacilities(data) {
     if (mapManager) {
-        mapManager.loadFacilitiesGeoJSON(geoJsonData);
+        mapManager.loadFacilities(data);
+    }
+}
+
+function highlight(name) {
+    if(mapManager) {
+        mapManager.highlightFigure(name);
     }
 }
