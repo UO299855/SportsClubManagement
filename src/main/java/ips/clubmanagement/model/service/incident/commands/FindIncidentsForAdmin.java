@@ -6,6 +6,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.AdminIncidentDto;
 
@@ -43,8 +44,53 @@ public class FindIncidentsForAdmin implements Command<List<AdminIncidentDto>> {
     }
 
 
+
     @Override
-    public List<AdminIncidentDto> execute(Connection conn) throws PersistenceException, BusinessException {
-        return List.of();
+    public List<AdminIncidentDto> execute(Connection conn)
+            throws PersistenceException {
+
+        checkParams();
+
+        // Comprobar que existe y está activo
+        var admin = employees.findById(adminId, conn);
+
+        if (admin.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Administrator does not exist or is inactive");
+        }
+
+        // Comprobar que es administrador
+        if (!Role.ADMIN.name().equals(admin.get().role())) {
+            throw new IllegalArgumentException(
+                    "Employee is not an administrator");
+        }
+
+        // Recuperar las incidencias
+        return incidents.findForAdmin(
+                date,
+                type,
+                creatorId,
+                assigneeId,
+                conn
+        );
     }
+
+    private void checkParams() {
+
+        if (adminId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid administrator id");
+        }
+
+        if (creatorId != null && creatorId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid creator id");
+        }
+
+        if (assigneeId != null && assigneeId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid assignee id");
+        }
+    }
+
 }

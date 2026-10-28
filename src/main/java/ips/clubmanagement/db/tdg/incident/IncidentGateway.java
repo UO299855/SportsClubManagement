@@ -5,6 +5,7 @@ import ips.clubmanagement.model.entity.IncidentType;
 
 import java.sql.Connection;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -66,4 +67,29 @@ public interface IncidentGateway {
             throws PersistenceException;
 
     Optional<IncidentRecord> findById(int incidentId, Connection conn) throws PersistenceException;
+
+
+    record AdminIncidentDto(
+            Integer id,
+            String facilityName,
+            String type,
+            String status,
+            String description,
+            Timestamp createdAt,
+            Integer creatorId,
+            String creatorName,
+            Integer assigneeId,
+            String assigneeName,
+            Integer teamId
+    ) {}
+
+    List<AdminIncidentDto> findForAdmin(
+            LocalDate date,
+            IncidentType type,
+            Integer creatorId,
+            Integer assigneeId,
+            Connection conn
+    ) throws PersistenceException;
+
+
 }
