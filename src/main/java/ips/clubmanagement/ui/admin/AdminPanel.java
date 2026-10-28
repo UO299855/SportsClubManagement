@@ -2,6 +2,7 @@ package ips.clubmanagement.ui.admin;
 
 import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
+import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.schedule.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.admin.employee.ManageEmployeesPanel;
@@ -16,6 +17,7 @@ import java.util.List;
 public class AdminPanel extends AbstractIntermediateScreen {
 
     public static final String SCREEN_NAME = "Panel de administrador";
+
     private List<ChildScreen> menuScreens;
 
     public AdminPanel(ClubManagementWindow window) {
@@ -24,14 +26,21 @@ public class AdminPanel extends AbstractIntermediateScreen {
 
     @Override
     protected List<ChildScreen> getMenuScreens() {
-        if (this.menuScreens != null) return this.menuScreens;
+
+        if (this.menuScreens != null) {
+            return this.menuScreens;
+        }
+
         menuScreens = new ArrayList<>();
+
         menuScreens.add(new SeeEmployeeSchedule(this));
         menuScreens.add(new DeselectTeamMembers(this));
         menuScreens.add(new ManageEmployeesPanel(this));
+        menuScreens.add(new ManageCoursesPanel(this));
         menuScreens.add(new CreateTeamScreen(this));
         menuScreens.add(new ManageLeaveRequestsPanel(this));
         menuScreens.add(new ManageIncidentsPanel(this));
+
         return menuScreens;
     }
 

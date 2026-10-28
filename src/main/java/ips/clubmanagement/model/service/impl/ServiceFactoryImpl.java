@@ -1,6 +1,8 @@
 package ips.clubmanagement.model.service.impl;
 
 import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.course.CourseService;
+import ips.clubmanagement.model.service.course.impl.CourseServiceImpl;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
 import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
@@ -24,6 +26,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
             new ServiceFactoryImpl();
 
     private final ScheduleService scheduleService;
+    private final CourseService courseService;
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
@@ -33,6 +36,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final NotificationService notificationService;
 
     private ServiceFactoryImpl() {
+        this.courseService = new CourseServiceImpl();
 
         this.employeeService =
                 new EmployeeServiceImpl();
@@ -60,6 +64,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
     public static ServiceFactory getInstance() {
         return INSTANCE;
+    }
+
+    @Override
+    public CourseService createCourseService() {
+        return this.courseService;
     }
 
     @Override

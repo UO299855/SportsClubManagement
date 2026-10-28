@@ -218,7 +218,7 @@ class TestPoolWaterMonitoring {
 
     @Test
     void guardaLaMedicionSinAbrirIncidenciaCuandoTodoEstaCorrecto() throws Exception {
-        assertTrue(new RecordWaterMeasurement(validMeasurement()).execute(conn));
+        assertNull(new RecordWaterMeasurement(validMeasurement()).execute(conn));
 
         assertEquals(1L, value("SELECT COUNT(*) FROM water_measurement"));
         assertEquals(0L, value("SELECT COUNT(*) FROM incident"));
@@ -235,7 +235,7 @@ class TestPoolWaterMonitoring {
         WaterMeasurement measurement = validMeasurement();
         measurement.setPh(new BigDecimal("9.5"));
 
-        assertFalse(new RecordWaterMeasurement(measurement).execute(conn));
+        assertNotNull(new RecordWaterMeasurement(measurement).execute(conn));
 
         assertEquals(1L, value("SELECT COUNT(*) FROM water_measurement"));
         assertEquals(1L, value("SELECT COUNT(*) FROM incident"));
@@ -264,7 +264,7 @@ class TestPoolWaterMonitoring {
             throws Exception {
         WaterMeasurement measurement = measurement("5.5", "0", "39.99", "75", "900");
 
-        assertFalse(new RecordWaterMeasurement(measurement).execute(conn));
+        assertNotNull(new RecordWaterMeasurement(measurement).execute(conn));
 
         assertEquals(1L, value("SELECT COUNT(*) FROM incident"));
         String description = (String) value("SELECT description FROM incident");
@@ -279,11 +279,11 @@ class TestPoolWaterMonitoring {
     void noDuplicaLosAvisosDeLaMismaPiscinaDuranteElMismoDia() throws Exception {
         WaterMeasurement first = validMeasurement();
         first.setPh(new BigDecimal("9.5"));
-        assertFalse(new RecordWaterMeasurement(first).execute(conn));
+        assertNotNull(new RecordWaterMeasurement(first).execute(conn));
 
         WaterMeasurement second = validMeasurement();
         second.setFreeChlorine(new BigDecimal("0"));
-        assertFalse(new RecordWaterMeasurement(second).execute(conn));
+        assertNotNull(new RecordWaterMeasurement(second).execute(conn));
 
         assertEquals(2L, value("SELECT COUNT(*) FROM water_measurement"));
         assertEquals(1L, value("SELECT COUNT(*) FROM incident"));
