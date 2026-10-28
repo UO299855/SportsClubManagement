@@ -4,29 +4,30 @@
     {
       "type": "Feature",
       "properties": {
-        "id": "plot-polygon-pistaTenis1",
+        "id": "plot-polygon-pistaTenis2",
         "type": "PlotPolygon",
-        "drawType": "Polygon"
+        "drawType": "Polygon",
+        "name" : "Pista de tenis 2"
       },
       "geometry": {
         "type": "Polygon",
         "coordinates": [
           [
             [
-              -5.8706424,
-              43.3531197
+              -5.8704535,
+              43.3531987
             ],
             [
-              -5.8704544,
-              43.3531983
+              -5.8702655,
+              43.3532773
             ],
             [
-              -5.8702443,
-              43.3529263
+              -5.8700554,
+              43.3530053
             ],
             [
-              -5.8704323,
-              43.3528477
+              -5.8702434,
+              43.3529267
             ]
           ]
         ]

@@ -14,11 +14,14 @@ import java.util.stream.Stream;
 
 
 class GeoJsonFetcher {
-    private final String GEO_PATH = "/ui/member/map/";
+    private final String GEO_PATH = "/ui/member/map/facilities/";
+    private Map<String, String> facilities;
 
     Map<String, String> fetchFacilityData() {
+        if(facilities != null) return facilities;
+
         var geoJsonfiles = geoJsonfiles();
-        Map<String, String> map = new HashMap<>();
+        facilities = new HashMap<>();
         for(var file : geoJsonfiles) {
 
             String fileName = file.getFileName().toString();
@@ -28,15 +31,10 @@ class GeoJsonFetcher {
                     GEO_PATH,
                     file.getFileName()
             ));
-            // TODO delete this
-            System.out.println(fileName);
-            //System.out.println(read);
-            //System.out.println();
-
-            map.put(fileName,
+            facilities.put(fileName,
                     read);
         }
-        return map;
+        return facilities;
     }
 
     /**

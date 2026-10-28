@@ -57,10 +57,10 @@ class FacilityMapManager {
         this.initialZoom = initialZoom;
 
         this.facilities = new Map();
+        this.featuresToFacilities = new Map();
 
         this.map = null;
         this.renderFixer = null;
-        this.layerInstalaciones = null;
 
         this.init();
     }
@@ -107,14 +107,12 @@ class FacilityMapManager {
         });
     }
 
-    highlightFigure(nombre) {
-        const layer = this.facilities.get(nombre);
+    highlightFacility(facilityname) {
+        const layer = this.facilities.get(facilityname);
 
-        if (!layer) {
-            console.warn(`No existe la instalación: ${nombre}`);
-            return;
-        }
+        if (!layer) return;
 
+        this.map.fitBounds(layer.getBounds());
         layer.setStyle({
             color: '#e74c3c',
             weight: 4,
@@ -122,38 +120,46 @@ class FacilityMapManager {
         });
 
         layer.bringToFront();
+
+        // Reset to normal after a bit
+        setTimeout(() => {
+            layer.eachLayer((subLayer) => {
+                if (subLayer.feature) {
+                    subLayer.setStyle(this.getPolygonStyle(subLayer.feature));
+                }
+            });
+        }, 500);
     }
 
 
     loadFacilities(facilitiesData) {
-        if (this.layerInstalaciones) {
-            this.map.removeLayer(this.layerInstalaciones);
-        }
 
         this.facilities.clear();
+        this.featuresToFacilities.clear();
         const bounds = L.latLngBounds([]);
 
-        for (const [nombre, geoJsonString] of Object.entries(facilitiesData)) {
+        for (const [facilityName, geoJsonString] of Object.entries(facilitiesData)) {
             try {
                 const geoJson = typeof geoJsonString === 'string'
                     ? JSON.parse(geoJsonString)
                     : geoJsonString;
 
-                const layer = L.geoJSON(geoJson, {
+                const facilityLayer
+                 = L.geoJSON(geoJson, {
                     style: (feature) => this.getPolygonStyle(feature),
                     onEachFeature: (feature, featureLayer) => {
-                        this.setupFeatureInteractions(feature, featureLayer);
+                        this.setupFeatureInteractions(feature, featureLayer, facilityName);
                     }
                 }).addTo(this.map);
 
                 // Register in the facilityMap
-                this.facilities.set(nombre, layer);
+                this.facilities.set(facilityName, facilityLayer);
 
-                if (layer.getBounds().isValid()) {
-                    bounds.extend(layer.getBounds());
+                if (facilityLayer.getBounds().isValid()) {
+                    bounds.extend(facilityLayer.getBounds());
                 }
             } catch (error) {
-                console.error(`Error cargando el GeoJSON de "${nombre}":`, error);
+                console.error(`Error cargando el GeoJSON de "${facilityName}":`, error);
             }
         }
         if (bounds.isValid()) {
@@ -171,28 +177,44 @@ class FacilityMapManager {
         };
     }
 
-    setupFeatureInteractions(feature, layer) {
-        if (feature.properties && feature.properties.nombre) {
-            layer.bindTooltip(feature.properties.nombre, {
+    setupFeatureInteractions(feature, featureLayer, facilityName) {
+        this.featuresToFacilities.set(featureLayer, facilityName);
+
+        if (feature.properties && feature.properties.name) {
+            featureLayer.bindTooltip(feature.properties.name, {
                 permanent: false,
                 direction: 'center',
                 className: 'custom-tooltip'
             });
         }
 
-        layer.on({
+        featureLayer.on({
             mouseover: (e) => {
-                const poly = e.target;
-                poly.setStyle({
-                    fillOpacity: 0.7,
-                    weight: 3,
-                    fillColor: '#e74c3c'
-                });
-                poly.bringToFront();
+                const name = this.featuresToFacilities.get(e.target);
+                const facilityGroup = this.facilities.get(name);
+
+                if (facilityGroup) {
+                    facilityGroup.setStyle({
+                        fillOpacity: 0.7,
+                        weight: 3,
+                        fillColor: '#e74c3c'
+                    });
+                    facilityGroup.bringToFront();
+                }
             },
             mouseout: (e) => {
-                if (this.layerInstalaciones) {
-                    this.layerInstalaciones.resetStyle(e.target);
+                const name = this.featuresToFacilities.get(e.target);
+                const facilityGroup = this.facilities.get(name);
+
+                if (facilityGroup) {
+                    // Restauramos el estilo individual de cada feature dentro del grupo
+                    facilityGroup.resetStyle();
+                    // O si resetStyle no mantiene los colores por propiedades, usamos:
+                    facilityGroup.eachLayer((layer) => {
+                        if (layer.feature) {
+                            layer.setStyle(this.getPolygonStyle(layer.feature));
+                        }
+                    });
                 }
             },
             click: () => {
@@ -219,6 +241,6 @@ function loadFacilities(data) {
 
 function highlight(name) {
     if(mapManager) {
-        mapManager.highlightFigure(name);
+        mapManager.highlightFacility(name);
     }
 }

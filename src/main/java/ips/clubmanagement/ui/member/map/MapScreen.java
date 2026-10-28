@@ -2,7 +2,6 @@ package ips.clubmanagement.ui.member.map;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.DialogUtil;
@@ -57,21 +56,11 @@ public class MapScreen extends AbstractReturnScreen {
 
             var engine = webView.getEngine();
 
-            // Registrar el listener ANTES de cargar el HTML.
+            // Register the listener before loading the html
             engine.getLoadWorker().stateProperty().addListener(
                     (obs, oldState, newState) -> {
                         if (newState == Worker.State.SUCCEEDED) {
-                            System.out.println("HTML del mapa cargado correctamente.");
-
-                            // Ejecutar cuando el documento esté cargado.
                             javaBridge.jsMapLoadFacilities();
-                        } else if (newState == Worker.State.FAILED) {
-                            System.err.println("Error al cargar map.html");
-
-                            if (engine.getLoadWorker().getException() != null) {
-                                engine.getLoadWorker().getException()
-                                        .printStackTrace();
-                            }
                         }
                     }
             );

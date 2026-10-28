@@ -10,6 +10,7 @@
         "fillOpacity": 0.2,
         "strokeColor": "#f59e0b",
         "strokeWidth": 3,
+        "name" : "Piscina exterior",
         "symbol": {
           "polygonFill": "#0ea5e9",
           "polygonOpacity": 0.2,

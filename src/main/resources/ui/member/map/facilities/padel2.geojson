@@ -6,7 +6,8 @@
       "properties": {
         "id": "plot-polygon-pista-2",
         "type": "PlotPolygon",
-        "drawType": "Polygon"
+        "drawType": "Polygon",
+        "name" : "Pista de pádel 2"
       },
       "geometry": {
         "type": "Polygon",
