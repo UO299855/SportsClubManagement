@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS course;
+DROP TABLE IF EXISTS member;
 DROP TABLE IF EXISTS water_measurement;
 DROP TABLE IF EXISTS incident_reporter;
 DROP TABLE IF EXISTS incident_comment;
@@ -19,7 +21,7 @@ CREATE TABLE team (
 CREATE TABLE employee (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
-                          role VARCHAR(20) NOT NULL, -- 'ADMIN' or 'EMPLOYEE'  //Para mi no es necesario
+                          role VARCHAR(20) NOT NULL, -- 'ADMIN', 'EMPLOYEE' or 'TRAINER'
                           is_active BOOLEAN NOT NULL DEFAULT TRUE,
                           vacation_days INT DEFAULT 22,
                           personal_leave_days INT DEFAULT 11,
@@ -33,6 +35,36 @@ CREATE TABLE facility (
                           type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
                           team_id INT NOT NULL,
                           FOREIGN KEY (team_id) REFERENCES team(id)
+);
+
+CREATE TABLE member (
+                          id INT AUTO_INCREMENT PRIMARY KEY,
+                          name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE course (
+                          id INT AUTO_INCREMENT PRIMARY KEY,
+                          name VARCHAR(100) NOT NULL,
+                          description TEXT,
+                          start_date DATE NOT NULL,
+                          end_date DATE NOT NULL,
+                          monday BOOLEAN NOT NULL DEFAULT FALSE,
+                          tuesday BOOLEAN NOT NULL DEFAULT FALSE,
+                          wednesday BOOLEAN NOT NULL DEFAULT FALSE,
+                          thursday BOOLEAN NOT NULL DEFAULT FALSE,
+                          friday BOOLEAN NOT NULL DEFAULT FALSE,
+                          saturday BOOLEAN NOT NULL DEFAULT FALSE,
+                          start_time TIME NOT NULL,
+                          end_time TIME NOT NULL,
+                          max_places INT NOT NULL,
+                          trainer_id INT NOT NULL,
+                          facility_id INT NOT NULL,
+                          CHECK (start_date <= end_date),
+                          CHECK (start_time < end_time),
+                          CHECK (max_places > 0),
+                          CHECK (monday OR tuesday OR wednesday OR thursday OR friday OR saturday),
+                          FOREIGN KEY (trainer_id) REFERENCES employee(id),
+                          FOREIGN KEY (facility_id) REFERENCES facility(id)
 );
 
 -- Weekly schedule patterns (Null means day off)
