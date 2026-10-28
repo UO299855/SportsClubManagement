@@ -262,4 +262,40 @@ public class IncidentGatewayImpl implements IncidentGateway {
     }
 
 
+    @Override
+    public Optional<AdminIncidentDto> findDetailsForAdmin(
+            int incidentId,
+            Connection conn) throws PersistenceException {
+
+        String sql = QUERIES.getProperty("incident.findForAdmin")
+                + " AND i.id = ?";
+
+        List<AdminIncidentDto> result =
+                AppDatabase.executeQueryPojo(
+                        AdminIncidentDto.class,
+                        sql,
+                        conn,
+                        incidentId
+                );
+
+        return result.stream().findFirst();
+    }
+
+
+    @Override
+    public int reassign(int incidentId, int newEmployeeId,
+            Integer previousEmployeeId,
+            Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("incident.reassign"),
+                conn,
+                newEmployeeId,
+                incidentId,
+                previousEmployeeId
+        );
+    }
+
+
+
 }

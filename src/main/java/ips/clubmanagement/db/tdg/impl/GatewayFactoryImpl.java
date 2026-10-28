@@ -13,6 +13,8 @@ import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.leave_request.impl.LeaveRequestGatewayImpl;
+import ips.clubmanagement.db.tdg.notification.NotificationGateway;
+import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
@@ -32,6 +34,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final IncidentHistoryGateway incidentHistoryGateway;
     private final WaterMeasurementGateway waterMeasurementGateway;
     private final LeaveRequestGateway leaveRequestGateway;
+    private final NotificationGateway notificationGateway;
 
     private GatewayFactoryImpl(){
         this.teamGateway = new TeamGatewayImpl();
@@ -43,6 +46,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.incidentHistoryGateway = new IncidentHistoryGatewayImpl();
         this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
         this.leaveRequestGateway = new LeaveRequestGatewayImpl();
+        this.notificationGateway = new NotificationGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -93,4 +97,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
     public LeaveRequestGateway createLeaveRequestGateway() {
         return this.leaveRequestGateway;
     }
+
+    @Override
+    public NotificationGateway createNotificationGateway() {
+        return this.notificationGateway;
+    }
+
 }

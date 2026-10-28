@@ -6,6 +6,7 @@ import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
@@ -72,4 +73,15 @@ public class IncidentServiceImpl implements IncidentService {
                                                                             Integer creatorId, Integer assigneeID) {
         return CommandExecutor.execute(new FindIncidentsForAdmin(adminId, date, type, creatorId, assigneeID));
     }
+
+    @Override
+    public IncidentGateway.AdminIncidentDto findIncidentDetailsForAdmin(int adminId, int incidentId) {
+        return CommandExecutor.execute(new FindIncidentDetailsForAdmin(adminId, incidentId));
+    }
+
+    @Override
+    public void reassignIncident(int adminId, int incidentId, int newEmployeeId) {
+        CommandExecutor.execute(new ReassignIncident(adminId, incidentId, newEmployeeId));
+    }
+
 }

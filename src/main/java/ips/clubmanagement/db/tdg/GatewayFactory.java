@@ -6,6 +6,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
@@ -21,4 +22,5 @@ public interface GatewayFactory {
     IncidentHistoryGateway createIncidentHistoryGateway();
     WaterMeasurementGateway createWaterMeasurementGateway();
     LeaveRequestGateway createLeaveRequestGateway();
+    NotificationGateway createNotificationGateway();
 }

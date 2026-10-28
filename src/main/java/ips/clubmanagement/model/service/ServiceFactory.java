@@ -4,6 +4,7 @@ import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
+import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.team.TeamService;
@@ -23,5 +24,7 @@ public interface ServiceFactory {
     ScheduleService createScheduleService();
 
     LeaveRequestService createLeaveRequestService();
+
+    NotificationService createNotificationService();
 
 }

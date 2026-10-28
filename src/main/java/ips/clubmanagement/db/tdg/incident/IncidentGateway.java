@@ -91,5 +91,14 @@ public interface IncidentGateway {
             Connection conn
     ) throws PersistenceException;
 
+    Optional<AdminIncidentDto> findDetailsForAdmin(
+            int incidentId,
+            Connection conn
+    ) throws PersistenceException;
+
+
+    int reassign(int incidentId, int newEmployeeId, Integer previousEmployeeId, Connection conn) throws PersistenceException;
+
+
 
 }

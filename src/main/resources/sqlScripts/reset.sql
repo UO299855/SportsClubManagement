@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS water_measurement;
 DROP TABLE IF EXISTS incident_reporter;
 DROP TABLE IF EXISTS incident_comment;
@@ -19,21 +20,23 @@ CREATE TABLE team (
 CREATE TABLE employee (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
-                          role VARCHAR(20) NOT NULL, -- 'ADMIN' or 'EMPLOYEE'  //Para mi no es necesario
+                          role VARCHAR(20) NOT NULL,
                           is_active BOOLEAN NOT NULL DEFAULT TRUE,
                           vacation_days INT DEFAULT 22,
                           personal_leave_days INT DEFAULT 11,
-                          team_id INT, -- Nullable, as an employee might not be assigned to a team yet
+                          team_id INT,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
+
 
 CREATE TABLE facility (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
-                          type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
+                          type VARCHAR(50) NOT NULL,
                           team_id INT NOT NULL,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
+
 
 -- Weekly schedule patterns (Null means day off)
 CREATE TABLE schedule (
@@ -52,16 +55,18 @@ CREATE TABLE schedule (
                           FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
+
 -- Leave and vacation requests
 CREATE TABLE leave_request (
                                id INT AUTO_INCREMENT PRIMARY KEY,
                                employee_id INT NOT NULL,
                                start_date DATE NOT NULL,
                                end_date DATE NOT NULL,
-                               type VARCHAR(20) NOT NULL,   -- 'VACATION' or 'PERSONAL_LEAVE'
-                               status VARCHAR(20) NOT NULL, -- 'PENDING', 'APPROVED', 'REJECTED'
+                               type VARCHAR(20) NOT NULL,
+                               status VARCHAR(20) NOT NULL,
                                FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
+
 
 -- Incidents reported by employees
 CREATE TABLE incident (
@@ -79,6 +84,7 @@ CREATE TABLE incident (
                           FOREIGN KEY (assignee_id) REFERENCES employee(id)
 );
 
+
 -- Employees who also reported an existing incident
 CREATE TABLE incident_reporter (
                                    incident_id INT NOT NULL,
@@ -87,6 +93,7 @@ CREATE TABLE incident_reporter (
                                    FOREIGN KEY (incident_id) REFERENCES incident(id),
                                    FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
+
 
 -- Incident history for traceability
 CREATE TABLE incident_history (
@@ -102,15 +109,36 @@ CREATE TABLE incident_history (
                                   FOREIGN KEY (author_id) REFERENCES employee(id)
 );
 
+
+-- Incident comments
 CREATE TABLE incident_comment (
                                   id INT AUTO_INCREMENT PRIMARY KEY,
                                   incident_id INT NOT NULL,
                                   author_id INT NOT NULL,
                                   content TEXT NOT NULL,
                                   created_at DATETIME NOT NULL,
+
                                   FOREIGN KEY (incident_id) REFERENCES incident(id),
                                   FOREIGN KEY (author_id) REFERENCES employee(id)
 );
+
+
+-- Notifications for employees involved in incidents
+CREATE TABLE notification (
+                              id INT AUTO_INCREMENT PRIMARY KEY,
+                              recipient_id INT NOT NULL,
+                              incident_id INT NOT NULL,
+                              actor_id INT,
+                              type VARCHAR(30) NOT NULL,
+                              message VARCHAR(500) NOT NULL,
+                              created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                              read_at DATETIME,
+
+                              FOREIGN KEY (recipient_id) REFERENCES employee(id),
+                              FOREIGN KEY (incident_id) REFERENCES incident(id),
+                              FOREIGN KEY (actor_id) REFERENCES employee(id)
+);
+
 
 -- Pool water measurements
 CREATE TABLE water_measurement (
