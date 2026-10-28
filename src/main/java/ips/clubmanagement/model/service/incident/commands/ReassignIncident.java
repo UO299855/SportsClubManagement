@@ -74,11 +74,13 @@ public class ReassignIncident implements Command<Void> {
         String status = incident.status();
 
         if (!IncidentStatus.OPEN.name().equals(status)
+                && !IncidentStatus.ASSIGNED.name().equals(status)
                 && !IncidentStatus.PENDING_REPLY.name().equals(status)) {
 
             throw new IllegalStateException(
                     "Incident cannot be reassigned in this state");
         }
+
 
         // 4. Comprobar que el nuevo empleado existe y esta activo
         var newEmployee = employees.findById(newEmployeeId, conn)
