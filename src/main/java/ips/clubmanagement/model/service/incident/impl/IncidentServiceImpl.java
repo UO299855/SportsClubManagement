@@ -11,6 +11,7 @@ import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
 
+import java.io.FileDescriptor;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -82,6 +83,11 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public void reassignIncident(int adminId, int incidentId, int newEmployeeId) {
         CommandExecutor.execute(new ReassignIncident(adminId, incidentId, newEmployeeId));
+    }
+
+    @Override
+    public List<IncidentHistoryDto> findReassignmentsForAdmin(int adminId, int incidentId) {
+        return CommandExecutor.execute(new FindReassignmentsForAdmin(adminId, incidentId));
     }
 
 }
