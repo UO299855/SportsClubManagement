@@ -11,10 +11,8 @@ import org.apache.commons.dbutils.handlers.ArrayListHandler;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 public class IncidentGatewayImpl implements IncidentGateway {
@@ -189,53 +187,12 @@ public class IncidentGatewayImpl implements IncidentGateway {
     }
 
     @Override
-    public List<AdminIncidentDto> findForAdmin(LocalDate date, IncidentType type, Integer creatorId,
-                                               Integer assigneeId, Connection conn) throws PersistenceException {
-
-        StringBuilder sql = new StringBuilder(QUERIES.getProperty("incident.findForAdmin"));
-
-        List<Object> params = new ArrayList<>();
-
-        // Filtrar por fecha de creación
-        if(date != null) {
-            sql.append(" AND i.created_at >= ?");
-            sql.append(" AND i.created_at < ?");
-
-            params.add(Timestamp.valueOf(date.atStartOfDay()));
-            params.add(Timestamp.valueOf(
-                    date.plusDays(1).atStartOfDay()));
+    public Optional<IncidentRecord> findById(int incidentId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findById");
+        List<IncidentRecord> incidents = AppDatabase.executeQueryPojo(IncidentRecord.class, sql, conn, incidentId);
+        if (incidents.isEmpty()) {
+            return Optional.empty();
         }
-
-        // Filtrar por incidencia
-        if(type != null) {
-            sql.append("AND i.type = ?");
-            params.add(type.name());
-        }
-
-        // Filtrar por creador
-        if(creatorId != null) {
-            sql.append("AND i.creator_id = ?");
-            params.add(creatorId);
-        }
-
-        // Filtrar por responsable
-        if(assigneeId != null) {
-            sql.append("AND i.assignee_id = ?");
-            params.add(assigneeId);
-        }
-
-        // Ordenamos de más reciente más antigua
-        sql.append("ORDER BY i.created_at DESC, i.id DESC");
-
-        // Sin filtros, mostramos solamente las 10 más recientes
-        if(date == null && type == null && creatorId == null
-                && assigneeId == null) {
-            sql.append("LIMIT 10");
-        }
-
-        return AppDatabase.executeQueryPojo(AdminIncidentDto.class,
-                        sql.toString(),
-                        conn,
-                        params.toArray());
+        return Optional.of(incidents.get(0));
     }
 }
