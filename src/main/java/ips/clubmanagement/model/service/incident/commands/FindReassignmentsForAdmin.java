@@ -65,7 +65,7 @@ public class FindReassignmentsForAdmin
         List<IncidentHistoryDto> changes =
                 history.findByIncidentId(incidentId, conn);
 
-        // Quedarnos solo con las reasignaciones
+        // Una vez obtenido el historial quiero quedarme solo con los cambios en reasignados
         return changes.stream()
                 .filter(h ->
                         IncidentChangeType.REASSIGNMENT
