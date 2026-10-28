@@ -8,6 +8,7 @@ public class Facility {
     private String name;
     private FacilityType type;
     private Team team;
+    private int capacity;
 
     public Facility() {
     }
@@ -42,6 +43,13 @@ public class Facility {
 
     public void setTeam(Team team) {
         this.team = team;
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+    public void setCapacity(int capacity){
+        this.capacity = capacity;
     }
 
     @Override

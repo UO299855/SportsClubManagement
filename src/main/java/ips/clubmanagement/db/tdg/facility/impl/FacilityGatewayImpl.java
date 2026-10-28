@@ -47,7 +47,8 @@ public class FacilityGatewayImpl implements FacilityGateway {
         return AppDatabase.executeInsert(query, conn,
                 facility.name(),
                 facility.type(),
-                facility.teamId()
+                facility.teamId(),
+                facility.capacity()
         );
     }
 
@@ -58,6 +59,7 @@ public class FacilityGatewayImpl implements FacilityGateway {
                 facility.name(),
                 facility.type(),
                 facility.teamId(),
+                facility.capacity(),
                 facility.id() // Filter: WHERE id = ?
         );
         return rowsAffected > 0;
