@@ -5,6 +5,7 @@ import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
+import ips.clubmanagement.model.service.course.commands.CreateCourse;
 import ips.clubmanagement.model.service.course.commands.GetAvailablePlaces;
 
 public class CourseServiceImpl implements CourseService {
@@ -24,5 +25,10 @@ public class CourseServiceImpl implements CourseService {
             throw new InsufficientCourseCapacityException(course.getMaxPlaces(), available);
         }
         return available;
+    }
+
+    @Override
+    public void createCourse(Course course) {
+        CommandExecutor.execute(new CreateCourse(course));
     }
 }

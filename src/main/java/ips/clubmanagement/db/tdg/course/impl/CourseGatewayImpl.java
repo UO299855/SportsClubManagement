@@ -4,7 +4,10 @@ import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.util.PropertiesUtil;
+import org.apache.commons.dbutils.QueryRunner;
+import org.apache.commons.dbutils.handlers.ScalarHandler;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -22,5 +25,42 @@ public class CourseGatewayImpl implements CourseGateway {
         return AppDatabase.executeQueryPojo(CourseCapacityDto.class,
                 QUERIES.getProperty("course.findOverlapping"), conn,
                 facilityId, endDate, startDate, endTime, startTime);
+    }
+
+    @Override
+    public List<CourseCapacityDto> findTrainerOverlapping(int trainerId, LocalDate startDate, LocalDate endDate,
+                                                         LocalTime startTime, LocalTime endTime, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeQueryPojo(CourseCapacityDto.class,
+                QUERIES.getProperty("course.findTrainerOverlapping"), conn,
+                trainerId, endDate, startDate, endTime, startTime);
+    }
+
+    @Override
+    public boolean lockFacility(int facilityId, Connection conn) throws PersistenceException {
+        return lockResource("course.lockFacility", facilityId, conn);
+    }
+
+    @Override
+    public boolean lockTrainer(int trainerId, Connection conn) throws PersistenceException {
+        return lockResource("course.lockTrainer", trainerId, conn);
+    }
+
+    private boolean lockResource(String queryName, int id, Connection conn) throws PersistenceException {
+        try {
+            return new QueryRunner().query(conn, QUERIES.getProperty(queryName),
+                    new ScalarHandler<Integer>(), id) != null;
+        } catch (SQLException exception) {
+            throw new PersistenceException(exception);
+        }
+    }
+
+    @Override
+    public int insert(CourseDto course, Connection conn) throws PersistenceException {
+        return AppDatabase.executeInsert(QUERIES.getProperty("course.insert"), conn,
+                course.name(), course.description(), course.startDate(), course.endDate(),
+                course.startTime(), course.endTime(), course.maxPlaces(), course.trainerId(), course.facilityId(),
+                course.monday(), course.tuesday(), course.wednesday(), course.thursday(),
+                course.friday(), course.saturday());
     }
 }
