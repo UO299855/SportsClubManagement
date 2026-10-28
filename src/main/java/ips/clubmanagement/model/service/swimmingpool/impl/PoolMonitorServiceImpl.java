@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service.swimmingpool.impl;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.WaterMeasurement;
@@ -11,12 +12,10 @@ import java.util.List;
 
 public class PoolMonitorServiceImpl implements PoolMonitorService {
 
-    @Override
     public boolean checkPoolValues(WaterMeasurement measurement) {
         return new CheckPoolValues(measurement).execute();
     }
 
-    @Override
     public void openPoolIncidence(WaterMeasurement measurement) {
         CommandExecutor.execute(new OpenPoolIncidence(measurement));
     }
@@ -25,7 +24,6 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
         return new FindSwimmingpools(team).execute();
     }
 
-    @Override
     public void addWaterMeasurement(WaterMeasurement measurement) {
         CommandExecutor.execute(new AddWaterMeasurement(measurement));
     }
@@ -41,7 +39,7 @@ public class PoolMonitorServiceImpl implements PoolMonitorService {
     }
 
     @Override
-    public boolean recordMeasurement(WaterMeasurement measurement) {
+    public Employee recordMeasurement(WaterMeasurement measurement) {
         return CommandExecutor.execute(new RecordWaterMeasurement(measurement));
     }
 }

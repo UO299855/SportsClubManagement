@@ -8,6 +8,8 @@ public interface ChildScreen {
      */
     String getScreenTitle();
 
+    boolean isAvailable(Employee selected);
+
     /**
      * What we want the screen to do when the logged in employee changes.
      * Can be left blank if no functionality is needed.

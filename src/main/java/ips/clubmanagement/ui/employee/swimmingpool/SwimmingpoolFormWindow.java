@@ -1,3 +1,4 @@
+
 package ips.clubmanagement.ui.employee.swimmingpool;
 
 import ips.clubmanagement.factory.Factories;
@@ -12,6 +13,8 @@ import ips.clubmanagement.ui.util.DecimalDocumentFilter;
 import ips.clubmanagement.ui.util.FieldValidation;
 
 import javax.swing.*;
+import javax.swing.border.Border;
+import javax.swing.border.TitledBorder;
 import javax.swing.text.AbstractDocument;
 import java.awt.*;
 import java.math.BigDecimal;
@@ -22,14 +25,26 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     private static final String SCREEN_TITLE =
             "Formulario de medición de piscina";
 
-    private static final String LABEL_FACILITY = "Piscina:";
-    private static final String LABEL_PH = "pH:";
-    private static final String LABEL_FREE_CHLORINE = "Cloro libre (ppm):";
-    private static final String LABEL_ALKALINITY = "Alcalinidad (ppm):";
-    private static final String LABEL_CYANURIC_ACID = "Ácido cianúrico (ppm):";
-    private static final String LABEL_CALCIUM_HARDNESS = "Dureza cálcica (ppm):";
+    private static final String FORM_TITLE =
+            "Registrar medición del agua";
 
-    private static final String BUTTON_CONFIRM = "Confirmar";
+    private static final String FORM_DESCRIPTION =
+            "Introduce los parámetros del agua de la piscina seleccionada.";
+
+    private static final String SECTION_FACILITY =
+            "1. Selección de piscina";
+
+    private static final String SECTION_PARAMETERS =
+            "2. Parámetros del agua";
+
+    private static final String LABEL_FACILITY = "Piscina";
+    private static final String LABEL_PH = "pH";
+    private static final String LABEL_FREE_CHLORINE = "Cloro libre";
+    private static final String LABEL_ALKALINITY = "Alcalinidad";
+    private static final String LABEL_CYANURIC_ACID = "Ácido cianúrico";
+    private static final String LABEL_CALCIUM_HARDNESS = "Dureza cálcica";
+
+    private static final String BUTTON_CONFIRM = "Confirmar medición";
 
     private static final String MESSAGE_MISSING_DATA =
             "Por favor, complete todos los campos antes de continuar.";
@@ -55,13 +70,22 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     private static final String INCIDENCE_MESSAGE =
             "Los valores de la piscina están fuera de los límites establecidos.\n"
-                    + "Se ha abierto una incidencia de piscina.";
+                    + "Se ha abierto una incidencia de piscina y se ha asignado a %s (ID: %d).";
+
     private static final String NO_INCIDENCE_MESSAGE =
             "Los valores de la piscina son correctos.";
 
     private static final String NO_SENSE_MESSAGE =
             "Los valores introducidos no tienen sentido. Por favor, revise los datos.";
     private static final String NO_SENSE_TITLE = "Datos sin sentido";
+
+    private static final String TITLE_INCIDENCE_OPENED = "Incidencia abierta";
+    private static final String TITLE_MEASUREMENT_RECORDED = "Medición registrada";
+
+    private static final int SECTION_GAP = 16;
+
+    private static final PoolMonitorService service =
+            Factories.service.createPoolMonitor();
 
     private JFormattedTextField txtPh;
     private JFormattedTextField txtFreeChlorine;
@@ -71,9 +95,6 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     private JComboBox<Facility> cmbFacility;
 
-    private static final PoolMonitorService service =
-            Factories.service.createPoolMonitor();
-
     private transient Employee employee;
     private JPanel panel;
 
@@ -82,7 +103,10 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     }
 
     private void loadPools() {
-        List<Facility> facilities = employee.getTeam() != null ? service.findSwimmingPools(employee.getTeam()) : List.of();
+        List<Facility> facilities = employee != null && employee.getTeam() != null
+                ? service.findSwimmingPools(employee.getTeam())
+                : List.of();
+
         ComboUtil.resetComboValues(cmbFacility, facilities);
     }
 
@@ -91,6 +115,11 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
         ((AbstractDocument) field.getDocument())
                 .setDocumentFilter(new DecimalDocumentFilter());
+
+        field.setColumns(12);
+        field.setFont(field.getFont().deriveFont(15f));
+        field.setHorizontalAlignment(JTextField.LEFT);
+        field.setMargin(new Insets(5, 8, 5, 8));
 
         return field;
     }
@@ -184,18 +213,30 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
             );
             return;
         }
-        boolean valuesValid = service.recordMeasurement(measurement);
-        if (!valuesValid) {
+
+        Employee employeeAssigned = service.recordMeasurement(measurement);
+
+        if (employeeAssigned != null) {
             JOptionPane.showMessageDialog(
                     this,
-                    INCIDENCE_MESSAGE
+                    String.format(
+                            INCIDENCE_MESSAGE,
+                            employeeAssigned.getName(),
+                            employeeAssigned.getId()
+                    ),
+                    TITLE_INCIDENCE_OPENED,
+                    JOptionPane.WARNING_MESSAGE
             );
         } else {
             JOptionPane.showMessageDialog(
                     this,
-                    NO_INCIDENCE_MESSAGE
+                    NO_INCIDENCE_MESSAGE,
+                    TITLE_MEASUREMENT_RECORDED,
+                    JOptionPane.INFORMATION_MESSAGE
             );
         }
+
+        resetComponents();
     }
 
     private String getFieldText(JFormattedTextField field) {
@@ -212,44 +253,220 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
     }
 
     private JPanel createCenterPanel() {
-        JPanel p = new JPanel(new GridLayout(7, 2, 10, 10));
-        p.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        JPanel root = new JPanel(new BorderLayout(0, SECTION_GAP));
+        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        p.add(new JLabel(LABEL_FACILITY));
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.weightx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.NORTH;
+        gbc.insets = new Insets(0, 0, SECTION_GAP, 0);
+
+        gbc.gridy = 0;
+        content.add(createHeader(), gbc);
+
+        gbc.gridy = 1;
+        content.add(createFacilitySection(), gbc);
+
+        gbc.gridy = 2;
+        content.add(createParametersSection(), gbc);
+
+        gbc.gridy = 3;
+        gbc.weighty = 1;
+        gbc.fill = GridBagConstraints.BOTH;
+        content.add(Box.createGlue(), gbc);
+
+        JScrollPane scrollPane = new JScrollPane(content);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        scrollPane.setVerticalScrollBarPolicy(
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
+        );
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.setOpaque(false);
+
+        root.add(scrollPane, BorderLayout.CENTER);
+        root.add(createButtonPanel(), BorderLayout.SOUTH);
+
+        return root;
+    }
+
+    private JPanel createHeader() {
+        JPanel header = new JPanel();
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setOpaque(false);
+
+        JLabel title = new JLabel(FORM_TITLE);
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 23f));
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel description = new JLabel(FORM_DESCRIPTION);
+        description.setFont(description.getFont().deriveFont(14f));
+        description.setForeground(
+                UIManager.getColor("Label.disabledForeground")
+        );
+        description.setBorder(
+                BorderFactory.createEmptyBorder(7, 0, 0, 0)
+        );
+        description.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        header.add(title);
+        header.add(description);
+
+        return header;
+    }
+
+    private JPanel createFacilitySection() {
+        JPanel section = createSectionPanel(SECTION_FACILITY);
 
         cmbFacility = new JComboBox<>();
+        cmbFacility.setFont(cmbFacility.getFont().deriveFont(14f));
+
         ComboUtil.setComboBoxDisplay(
                 cmbFacility,
-                facility -> facility.getName() + " (ID: " + facility.getId() + ")"
+                facility -> facility.getName()
+                        + " (ID: " + facility.getId() + ")"
         );
-        p.add(cmbFacility);
 
-        p.add(new JLabel(LABEL_PH));
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridy = 0;
+        gbc.insets = new Insets(4, 0, 4, 12);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        gbc.gridx = 0;
+        gbc.weightx = 0;
+        content.add(createFieldLabel(LABEL_FACILITY), gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        gbc.insets = new Insets(4, 0, 4, 0);
+        content.add(cmbFacility, gbc);
+
+        section.add(content, BorderLayout.CENTER);
+
+        return section;
+    }
+
+    private JPanel createParametersSection() {
+        JPanel section = createSectionPanel(SECTION_PARAMETERS);
+
+        JPanel fields = new JPanel(new GridBagLayout());
+        fields.setOpaque(false);
+
         txtPh = createDecimalField();
-        p.add(txtPh);
-
-        p.add(new JLabel(LABEL_FREE_CHLORINE));
         txtFreeChlorine = createDecimalField();
-        p.add(txtFreeChlorine);
-
-        p.add(new JLabel(LABEL_ALKALINITY));
         txtAlkalinity = createDecimalField();
-        p.add(txtAlkalinity);
-
-        p.add(new JLabel(LABEL_CYANURIC_ACID));
         txtCyanuricAcid = createDecimalField();
-        p.add(txtCyanuricAcid);
-
-        p.add(new JLabel(LABEL_CALCIUM_HARDNESS));
         txtCalciumHardness = createDecimalField();
-        p.add(txtCalciumHardness);
 
-        p.add(new JLabel());
+        addParameterRow(fields, 0, LABEL_PH, txtPh, "");
+        addParameterRow(fields, 1, LABEL_FREE_CHLORINE, txtFreeChlorine, "ppm");
+        addParameterRow(fields, 2, LABEL_ALKALINITY, txtAlkalinity, "ppm");
+        addParameterRow(fields, 3, LABEL_CYANURIC_ACID, txtCyanuricAcid, "ppm");
+        addParameterRow(fields, 4, LABEL_CALCIUM_HARDNESS, txtCalciumHardness, "ppm");
+
+        section.add(fields, BorderLayout.CENTER);
+
+        return section;
+    }
+
+    private void addParameterRow(
+            JPanel fields,
+            int row,
+            String labelText,
+            JFormattedTextField field,
+            String unit) {
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridy = row;
+        gbc.insets = new Insets(6, 0, 6, 12);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        gbc.gridx = 0;
+        gbc.weightx = 0;
+        fields.add(createFieldLabel(labelText), gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        fields.add(field, gbc);
+
+        JLabel unitLabel = new JLabel(unit);
+        unitLabel.setForeground(
+                UIManager.getColor("Label.disabledForeground")
+        );
+        unitLabel.setFont(unitLabel.getFont().deriveFont(13f));
+
+        gbc.gridx = 2;
+        gbc.weightx = 0;
+        gbc.insets = new Insets(6, 8, 6, 0);
+        fields.add(unitLabel, gbc);
+    }
+
+    private JLabel createFieldLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(label.getFont().deriveFont(Font.PLAIN, 14f));
+        return label;
+    }
+
+    private JPanel createSectionPanel(String title) {
+        JPanel section = new JPanel(new BorderLayout(0, 12));
+        section.setBorder(createSectionBorder(title));
+        section.setAlignmentX(Component.LEFT_ALIGNMENT);
+        section.setOpaque(true);
+        section.setBackground(UIManager.getColor("Panel.background"));
+
+        return section;
+    }
+
+    private Border createSectionBorder(String title) {
+        Color borderColor = UIManager.getColor("Component.borderColor");
+
+        if (borderColor == null) {
+            borderColor = UIManager.getColor("Separator.foreground");
+        }
+
+        if (borderColor == null) {
+            borderColor = Color.LIGHT_GRAY;
+        }
+
+        Border lineBorder = BorderFactory.createLineBorder(borderColor);
+        Border padding = BorderFactory.createEmptyBorder(16, 18, 16, 18);
+
+        Border titledBorder = BorderFactory.createTitledBorder(
+                lineBorder,
+                title,
+                TitledBorder.LEADING,
+                TitledBorder.TOP,
+                UIManager.getFont("Label.font").deriveFont(Font.BOLD, 14f),
+                UIManager.getColor("Label.foreground")
+        );
+
+        return BorderFactory.createCompoundBorder(titledBorder, padding);
+    }
+
+    private JPanel createButtonPanel() {
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
+        buttons.setOpaque(false);
+
         JButton btnConfirm = new JButton(BUTTON_CONFIRM);
-        btnConfirm.addActionListener(e -> confirmValues());
-        p.add(btnConfirm);
+        btnConfirm.setFont(btnConfirm.getFont().deriveFont(Font.BOLD, 14f));
+        btnConfirm.addActionListener(event -> confirmValues());
 
-        return p;
+        buttons.add(btnConfirm);
+
+        return buttons;
     }
 
     @Override
@@ -259,40 +476,33 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen {
 
     @Override
     public void onShow(Employee selectedEmployee) {
-        checkTeamMembership(selectedEmployee);
-        resetComponents();
         employee = selectedEmployee;
+        resetComponents();
         loadPools();
     }
 
-    private boolean checkTeamMembership(Employee selectedEmployee) {
-        if (selectedEmployee.getTeam() == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "No perteneces a ningún equipo.",
-                    "Empleado sin equipo",
-                    JOptionPane.WARNING_MESSAGE
-            );
+    @Override
+    public boolean isAvailable(Employee selectedEmployee) {
+        if (selectedEmployee == null || selectedEmployee.getTeam() == null) {
             return false;
         }
-        if (service.findSwimmingPools(selectedEmployee.getTeam()).isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Tu equipo no tiene piscinas asignadas.",
-                    "Equipo sin piscinas",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            return false;
-        }
-        return true;
+
+        return !service.findSwimmingPools(selectedEmployee.getTeam()).isEmpty();
     }
 
     private void resetComponents() {
+        if (txtPh == null) {
+            return;
+        }
+
         txtPh.setText("");
         txtFreeChlorine.setText("");
         txtAlkalinity.setText("");
         txtCyanuricAcid.setText("");
         txtCalciumHardness.setText("");
-        cmbFacility.setSelectedIndex(-1);
+
+        if (cmbFacility != null) {
+            cmbFacility.setSelectedIndex(-1);
+        }
     }
 }
