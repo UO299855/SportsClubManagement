@@ -1,6 +1,8 @@
 package ips.clubmanagement.db.tdg.impl;
 
 import ips.clubmanagement.db.tdg.*;
+import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
@@ -24,6 +26,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     private final static GatewayFactory INSTANCE = new GatewayFactoryImpl();
     private final TeamGateway teamGateway;
+    private final CourseGateway courseGateway;
     private final EmployeeGateway employeeGateway;
     private final ScheduleGateway scheduleGateway;
     private final FacilityGateway facilityGateway;
@@ -34,6 +37,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final LeaveRequestGateway leaveRequestGateway;
 
     private GatewayFactoryImpl(){
+        this.courseGateway = new CourseGatewayImpl();
         this.teamGateway = new TeamGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
         this.scheduleGateway = new ScheduleGatewayImpl();
@@ -47,6 +51,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     public static GatewayFactory getInstance() {
         return INSTANCE;
+    }
+
+    @Override
+    public CourseGateway createCourseGateway() {
+        return this.courseGateway;
     }
 
     @Override
