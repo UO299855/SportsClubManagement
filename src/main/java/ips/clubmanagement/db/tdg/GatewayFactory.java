@@ -11,11 +11,10 @@ import ips.clubmanagement.db.tdg.member.MemberGateway;
 import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
-import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
-import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
-
+import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
+import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 
 public interface GatewayFactory {
 
@@ -41,6 +40,8 @@ public interface GatewayFactory {
 
     NotificationGateway createNotificationGateway();
 
+    // HU 35924 - Compra de bonos
+
     MemberGateway createMemberGateway();
 
     VoucherTypeGateway createVoucherTypeGateway();
@@ -48,5 +49,4 @@ public interface GatewayFactory {
     VoucherPurchaseGateway createVoucherPurchaseGateway();
 
     VoucherGateway createVoucherGateway();
-
 }

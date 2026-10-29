@@ -51,6 +51,7 @@ public class FindReassignmentsForAdmin
 
         if (!Boolean.TRUE.equals(admin.isActive())
                 || !Role.ADMIN.name().equals(admin.role())) {
+
             throw new IllegalArgumentException(
                     "Employee is not an active administrator");
         }
@@ -61,11 +62,12 @@ public class FindReassignmentsForAdmin
                     "Incident does not exist");
         }
 
-        // Recuperar el historial que ya existe
+        // Recuperar el historial existente
         List<IncidentHistoryDto> changes =
                 history.findByIncidentId(incidentId, conn);
 
-        // Una vez obtenido el historial quiero quedarme solo con los cambios en reasignados
+        // Filtrar únicamente las reasignaciones
+        // y ordenarlas de más reciente a más antigua
         return changes.stream()
                 .filter(h ->
                         IncidentChangeType.REASSIGNMENT

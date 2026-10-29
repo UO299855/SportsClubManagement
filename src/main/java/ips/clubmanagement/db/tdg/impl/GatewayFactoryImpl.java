@@ -152,9 +152,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         return this.notificationGateway;
     }
 
-    // =====================================
     // HU 35924 - COMPRAR BONOS
-    // =====================================
 
     @Override
     public MemberGateway createMemberGateway() {
