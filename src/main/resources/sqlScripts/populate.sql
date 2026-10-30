@@ -104,8 +104,8 @@ VALUES
 INSERT INTO facility (name, type, team_id)
 VALUES ('Piscina Interior', 'POOL', 1);
 
-INSERT INTO facility (name, type, team_id)
-VALUES ('Piscina Exterior', 'POOL', 1);
+INSERT INTO facility (name, type, alias, team_id)
+VALUES ('Piscina Exterior', 'POOL', 'piscinaExterior', 1);
 
 INSERT INTO facility (name, type, team_id)
 VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1);
@@ -116,8 +116,8 @@ VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1);
 INSERT INTO facility (name, type, team_id)
 VALUES ('Gimnasio Principal', 'GYM', 2);
 
-INSERT INTO facility (name, type, team_id)
-VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 2);
+INSERT INTO facility (name, type, alias, team_id)
+VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2);
 
 INSERT INTO facility (name, type, team_id)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2);

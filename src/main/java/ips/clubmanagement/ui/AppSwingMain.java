@@ -4,9 +4,12 @@ import ips.clubmanagement.db.AppDatabase;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
+import javafx.application.Platform;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
@@ -20,6 +23,8 @@ public class AppSwingMain {
 
     public static void main(String[] args) {
         System.setProperty("prism.order", "sw");
+        // To ensure proper javaFx behaviour
+        Platform.setImplicitExit(false);
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
 
@@ -37,7 +42,7 @@ public class AppSwingMain {
         this.frame = new JFrame();
         this.frame.setMinimumSize(new Dimension(500, 250));
         this.frame.setLocationRelativeTo(null);
-        this.frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        this.frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         this.frame.setTitle("App management window");
         this.frame.setLayout(new BorderLayout(10, 10));
 
@@ -49,6 +54,8 @@ public class AppSwingMain {
         JPanel centerPanel = new JPanel(new GridLayout(3, 1, 5, 5));
         addButtons(centerPanel);
         this.frame.add(centerPanel, BorderLayout.CENTER);
+
+        registerFxExitListener(this.frame);
     }
 
     private JPanel createThemeSelectionPanel() {
@@ -140,5 +147,17 @@ public class AppSwingMain {
             window.setVisible(true);
         });
         return button;
+    }
+
+    private void registerFxExitListener(JFrame frame) {
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                // Explicitly turn off the javaFx runtime
+                javafx.application.Platform.exit();
+                frame.dispose();
+                System.exit(0);
+            }
+        });
     }
 }

@@ -23,6 +23,8 @@ class WebKitRenderFixer {
         this.map = map;
         this.isFixingRender = false;
         this.scrollTimeout = null;
+
+        this.bounds = null;
     }
 
     forceRefresh() {
@@ -118,7 +120,7 @@ class FacilityMapManager {
         setTimeout(() => {
             layer.setStyle({
                 color: '#e74c3c',
-                weight: 4,
+                weight: 7,
                 fillOpacity: 0.7
             })
         }, 500);
@@ -131,7 +133,7 @@ class FacilityMapManager {
                     subLayer.setStyle(this.getPolygonStyle(subLayer.feature));
                 }
             });
-        }, 800);
+        }, 950);
     }
 
 
@@ -165,8 +167,13 @@ class FacilityMapManager {
                 console.error(`Error cargando el GeoJSON de "${facilityName}":`, error);
             }
         }
-        if (bounds.isValid()) {
-            this.map.fitBounds(bounds);
+        this.bounds = bounds;
+        zoomToBounds();
+    }
+
+    zoomToBounds() {
+        if(this.bounds && this.bounds.isValid()) {
+            this.map.fitBounds(this.bounds);
         }
     }
 
@@ -241,5 +248,11 @@ function loadFacilities(data) {
 function highlight(name) {
     if(mapManager) {
         mapManager.highlightFacility(name);
+    }
+}
+
+function zoomToBounds() {
+    if(mapManager) {
+        mapManager.zoomToBounds();
     }
 }

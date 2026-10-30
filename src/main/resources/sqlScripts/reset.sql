@@ -31,6 +31,7 @@ CREATE TABLE facility (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
                           type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
+                          alias VARCHAR(50),
                           team_id INT NOT NULL,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );

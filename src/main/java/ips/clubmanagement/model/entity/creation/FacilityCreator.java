@@ -23,6 +23,7 @@ public class FacilityCreator {
         Facility facility = new Facility();
         facility.setId(dto.id());
         facility.setName(dto.name());
+        facility.setAlias(dto.alias());
         facility.setType(FacilityType.fromString(dto.type()));
         return facility;
     }

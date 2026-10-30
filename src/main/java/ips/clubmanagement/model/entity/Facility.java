@@ -1,48 +1,18 @@
 package ips.clubmanagement.model.entity;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.Objects;
 
+@Setter @Getter
 public class Facility {
 
     private Integer id;
     private String name;
     private FacilityType type;
     private Team team;
-
-    public Facility() {
-    }
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public FacilityType getType() {
-        return type;
-    }
-
-    public void setType(FacilityType type) {
-        this.type = type;
-    }
-
-    public Team getTeam() {
-        return team;
-    }
-
-    public void setTeam(Team team) {
-        this.team = team;
-    }
+    private String alias;
 
     @Override
     public boolean equals(Object o) {

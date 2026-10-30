@@ -14,10 +14,12 @@ import java.util.stream.Stream;
 
 
 class GeoJsonFetcher {
-    private final String GEO_PATH = "/ui/member/map/facilities/";
-    private Map<String, String> facilities;
+    private final static  String GEO_PATH = "/ui/member/map/facilities/";
+    private static Map<String, String> facilities;
 
-    Map<String, String> fetchFacilityData() {
+    private GeoJsonFetcher(){}
+
+    static Map<String, String> fetchFacilityData() {
         if(facilities != null) return facilities;
 
         var geoJsonfiles = geoJsonfiles();
@@ -26,7 +28,7 @@ class GeoJsonFetcher {
 
             String fileName = file.getFileName().toString();
             fileName = fileName.split("\\.")[0];
-            String read = leerArchivoGeoJson(String.format(
+            String read = radGeoJsonFile(String.format(
                     "%s/%S",
                     GEO_PATH,
                     file.getFileName()
@@ -37,11 +39,9 @@ class GeoJsonFetcher {
         return facilities;
     }
 
-    /**
-     * Utilidad para leer un archivo del classpath a String
-     */
-    private String leerArchivoGeoJson(String resourcePath) {
-        try (InputStream is = getClass().getResourceAsStream(resourcePath)) {
+
+    private static String radGeoJsonFile(String resourcePath) {
+        try (InputStream is = GeoJsonFetcher.class.getResourceAsStream(resourcePath)) {
             if (is == null) {
                 System.err.println("No se encontró el recurso GeoJSON: " + resourcePath);
                 return null;
@@ -53,7 +53,7 @@ class GeoJsonFetcher {
         }
     }
 
-    private List<Path> geoJsonfiles() {
+    private static List<Path> geoJsonfiles() {
         URL url = MapScreen.class.getResource(GEO_PATH);
         if(url == null) return List.of();
         try (Stream<Path> paths = Files.list(Path.of(url.toURI()))) {
