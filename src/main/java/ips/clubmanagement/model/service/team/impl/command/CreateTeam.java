@@ -10,6 +10,7 @@ import ips.clubmanagement.db.tdg.team.TeamDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
@@ -73,13 +74,14 @@ public class CreateTeam implements Command<Team> {
         Set<Integer> teamlessEmployeeIds = this.employeeGateway
                 .findWithoutTeam(true, conn)
                 .stream()
+                .filter(dto -> !Role.TRAINER.name().equals(dto.role()))
                 .map(EmployeeDto::id)
                 .collect(Collectors.toSet());
 
         for (Integer empId : this.employeeIds) {
             if (!teamlessEmployeeIds.contains(empId)) {
                 throw new BusinessException(
-                        "Solo puede formarse un equipo a partir de empleados sin equipo asignado."
+                        "Solo puede formarse un equipo a partir de empleados sin equipo asignado. No se admiten entrenadores."
                 );
             }
         }

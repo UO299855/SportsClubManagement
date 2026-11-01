@@ -7,6 +7,7 @@ import ips.clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
 
@@ -29,6 +30,9 @@ public class ModificateEmployee implements Command<Void> {
         EmployeeDto storedEmployee = employees.findById(employee.getId(), conn)
                 .orElseThrow(() -> new BusinessException("El empleado no existe."));
         EmployeeValidator.validateNonAdminRole(storedEmployee.role());
+        if (employee.getRole() == Role.TRAINER && storedEmployee.teamId() != null) {
+            throw new BusinessException("No se puede cambiar el rol a entrenador mientras el empleado pertenezca a un equipo.");
+        }
         // El estado y el equipo se conservan: esta operación no los modifica.
         EmployeeDto updatedEmployee = new EmployeeDtoBuilder(storedEmployee)
                 .withName(employee.getName().trim())

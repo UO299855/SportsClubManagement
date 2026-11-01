@@ -7,6 +7,8 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Role;
+import ips.clubmanagement.model.entity.LeaveStatus;
+import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
 
@@ -42,6 +44,7 @@ public class CreateCourse implements Command<Void> {
         if (course.getMaxPlaces() > available) {
             throw new InsufficientCourseCapacityException(course.getMaxPlaces(), available);
         }
+        validateTrainerAvailability(conn);
         var overlapping = gateway.findTrainerOverlapping(trainer.id(), course.getStartDate(),
                 course.getEndDate(), course.getStartTime(), course.getEndTime(), conn);
         for (CourseCapacityDto other : overlapping) {
@@ -78,6 +81,38 @@ public class CreateCourse implements Command<Void> {
         }
         if (course.getMaxPlaces() <= 0) {
             throw new BusinessException("El número de plazas debe ser positivo.");
+        }
+    }
+
+    private void validateTrainerAvailability(Connection conn) throws PersistenceException {
+        int trainerId = course.getTrainer().getId();
+        var schedules = Factories.persistence.createScheduleGateway()
+                .findByEmployeeId(trainerId, conn).stream()
+                .map(dto -> ScheduleCreator.createSchedule(dto, null)).toList();
+        var leaveRequests = Factories.persistence.createLeaveRequestGateway()
+                .findOverlappingByEmployeeId(trainerId, course.getStartDate(), course.getEndDate(), conn);
+
+        for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
+            if (!course.getDaysOfWeek().contains(date.getDayOfWeek())) continue;
+            LocalDate sessionDate = date;
+            boolean withinSchedule = schedules.stream().anyMatch(schedule -> {
+                if (sessionDate.isBefore(schedule.getStartDate()) || sessionDate.isAfter(schedule.getEndDate())) {
+                    return false;
+                }
+                var start = schedule.getStartTimes().get(sessionDate.getDayOfWeek());
+                return start != null && !course.getStartTime().isBefore(start)
+                        && !course.getEndTime().isAfter(start.plusHours(schedule.getShiftType().durationHours));
+            });
+            if (!withinSchedule) {
+                throw new BusinessException("El horario del cursillo está fuera de la jornada del entrenador el día "
+                        + date + ".");
+            }
+            boolean onLeave = leaveRequests.stream().anyMatch(request ->
+                    LeaveStatus.APPROVED.name().equals(request.status())
+                            && !sessionDate.isBefore(request.startDate()) && !sessionDate.isAfter(request.endDate()));
+            if (onLeave) {
+                throw new BusinessException("El entrenador tiene vacaciones o un permiso aprobado el día " + date + ".");
+            }
         }
     }
 
