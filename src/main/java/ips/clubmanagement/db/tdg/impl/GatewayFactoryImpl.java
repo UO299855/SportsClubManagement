@@ -3,50 +3,97 @@ package ips.clubmanagement.db.tdg.impl;
 import ips.clubmanagement.db.tdg.*;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
+import ips.clubmanagement.db.tdg.GatewayFactory;
+
+import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
+
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
+
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
 import ips.clubmanagement.db.tdg.facility.impl.FacilityGatewayImpl;
+
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentCommentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
+
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.leave_request.impl.LeaveRequestGatewayImpl;
+
+import ips.clubmanagement.db.tdg.member.MemberGateway;
+import ips.clubmanagement.db.tdg.member.impl.MemberGatewayImpl;
+
+import ips.clubmanagement.db.tdg.notification.NotificationGateway;
+import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
+
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
+
 import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.db.tdg.team.impl.TeamGatewayImpl;
+
+import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
+import ips.clubmanagement.db.tdg.voucher.impl.VoucherGatewayImpl;
+import ips.clubmanagement.db.tdg.voucher.impl.VoucherPurchaseGatewayImpl;
+import ips.clubmanagement.db.tdg.voucher.impl.VoucherTypeGatewayImpl;
+
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 import ips.clubmanagement.db.tdg.water_measurement.impl.WaterMeasurementGatewayImpl;
 
 public class GatewayFactoryImpl implements GatewayFactory {
 
-    private final static GatewayFactory INSTANCE = new GatewayFactoryImpl();
+    private static final GatewayFactory INSTANCE =
+            new GatewayFactoryImpl();
+
+    // Gateways existentes
     private final TeamGateway teamGateway;
     private final CourseGateway courseGateway;
     private final EmployeeGateway employeeGateway;
     private final ScheduleGateway scheduleGateway;
     private final FacilityGateway facilityGateway;
+
     private final IncidentGateway incidentGateway;
     private final IncidentCommentGateway incidentCommentGateway;
     private final IncidentHistoryGateway incidentHistoryGateway;
+
     private final WaterMeasurementGateway waterMeasurementGateway;
     private final LeaveRequestGateway leaveRequestGateway;
+    private final NotificationGateway notificationGateway;
 
-    private GatewayFactoryImpl(){
+    // Gateways HU 35924
+    private final MemberGateway memberGateway;
+    private final VoucherTypeGateway voucherTypeGateway;
+    private final VoucherPurchaseGateway voucherPurchaseGateway;
+    private final VoucherGateway voucherGateway;
+
+    private GatewayFactoryImpl() {
+
+        // Gateways existentes
         this.courseGateway = new CourseGatewayImpl();
         this.teamGateway = new TeamGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
         this.scheduleGateway = new ScheduleGatewayImpl();
         this.facilityGateway = new FacilityGatewayImpl();
+
         this.incidentGateway = new IncidentGatewayImpl();
         this.incidentCommentGateway = new IncidentCommentGatewayImpl();
         this.incidentHistoryGateway = new IncidentHistoryGatewayImpl();
+
         this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
         this.leaveRequestGateway = new LeaveRequestGatewayImpl();
+        this.notificationGateway = new NotificationGatewayImpl();
+
+        // Gateways HU 35924
+        this.memberGateway = new MemberGatewayImpl();
+        this.voucherTypeGateway = new VoucherTypeGatewayImpl();
+        this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
+        this.voucherGateway = new VoucherGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -101,5 +148,32 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public LeaveRequestGateway createLeaveRequestGateway() {
         return this.leaveRequestGateway;
+    }
+
+    @Override
+    public NotificationGateway createNotificationGateway() {
+        return this.notificationGateway;
+    }
+
+    // HU 35924 - COMPRAR BONOS
+
+    @Override
+    public MemberGateway createMemberGateway() {
+        return this.memberGateway;
+    }
+
+    @Override
+    public VoucherTypeGateway createVoucherTypeGateway() {
+        return this.voucherTypeGateway;
+    }
+
+    @Override
+    public VoucherPurchaseGateway createVoucherPurchaseGateway() {
+        return this.voucherPurchaseGateway;
+    }
+
+    @Override
+    public VoucherGateway createVoucherGateway() {
+        return this.voucherGateway;
     }
 }

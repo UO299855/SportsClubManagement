@@ -1,5 +1,6 @@
 package ips.clubmanagement.db.tdg;
 
+import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
@@ -7,8 +8,13 @@ import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.member.MemberGateway;
+import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 
 public interface GatewayFactory {
@@ -16,12 +22,32 @@ public interface GatewayFactory {
     CourseGateway createCourseGateway();
 
     EmployeeGateway createEmployeeGateway();
+
     TeamGateway createTeamGateway();
+
     ScheduleGateway createScheduleGateway();
+
     FacilityGateway createFacilityGateway();
+
     IncidentGateway createIncidentGateway();
+
     IncidentCommentGateway createIncidentCommentGateway();
+
     IncidentHistoryGateway createIncidentHistoryGateway();
+
     WaterMeasurementGateway createWaterMeasurementGateway();
+
     LeaveRequestGateway createLeaveRequestGateway();
+
+    NotificationGateway createNotificationGateway();
+
+    // HU 35924 - Compra de bonos
+
+    MemberGateway createMemberGateway();
+
+    VoucherTypeGateway createVoucherTypeGateway();
+
+    VoucherPurchaseGateway createVoucherPurchaseGateway();
+
+    VoucherGateway createVoucherGateway();
 }

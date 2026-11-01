@@ -1,3 +1,12 @@
+-- ==========================================
+-- ELIMINAR TABLAS
+-- ==========================================
+
+DROP TABLE IF EXISTS voucher_use;
+DROP TABLE IF EXISTS voucher;
+DROP TABLE IF EXISTS voucher_purchase;
+DROP TABLE IF EXISTS voucher_type;
+DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS member;
 DROP TABLE IF EXISTS water_measurement;
@@ -10,13 +19,22 @@ DROP TABLE IF EXISTS schedule;
 DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
+DROP TABLE IF EXISTS client;
 
+
+-- ==========================================
+-- EQUIPOS
+-- ==========================================
 
 CREATE TABLE team (
                       id INT AUTO_INCREMENT PRIMARY KEY,
                       name VARCHAR(100) NOT NULL
 );
 
+
+-- ==========================================
+-- EMPLEADOS
+-- ==========================================
 
 CREATE TABLE employee (
                           id INT AUTO_INCREMENT PRIMARY KEY,
@@ -25,50 +43,138 @@ CREATE TABLE employee (
                           is_active BOOLEAN NOT NULL DEFAULT TRUE,
                           vacation_days INT DEFAULT 22,
                           personal_leave_days INT DEFAULT 11,
-                          team_id INT, -- Nullable, as an employee might not be assigned to a team yet
+                          team_id INT,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
+
+
+-- ==========================================
+-- INSTALACIONES
+-- ==========================================
 
 CREATE TABLE facility (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
-                          type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
+                          type VARCHAR(50) NOT NULL,
                           capacity INT NOT NULL DEFAULT 0 CHECK (capacity >= 0),
                           team_id INT NOT NULL,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
 
+
+-- ==========================================
+-- SOCIOS
+-- ==========================================
+
 CREATE TABLE member (
-                          id INT AUTO_INCREMENT PRIMARY KEY,
-                          name VARCHAR(100) NOT NULL
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        name VARCHAR(100) NOT NULL,
+                        birth_date DATE,
+                        large_family BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+
+-- ==========================================
+-- CURSILLOS
+-- ==========================================
 
 CREATE TABLE course (
-                          id INT AUTO_INCREMENT PRIMARY KEY,
-                          name VARCHAR(100) NOT NULL,
-                          description TEXT,
-                          start_date DATE NOT NULL,
-                          end_date DATE NOT NULL,
-                          monday BOOLEAN NOT NULL DEFAULT FALSE,
-                          tuesday BOOLEAN NOT NULL DEFAULT FALSE,
-                          wednesday BOOLEAN NOT NULL DEFAULT FALSE,
-                          thursday BOOLEAN NOT NULL DEFAULT FALSE,
-                          friday BOOLEAN NOT NULL DEFAULT FALSE,
-                          saturday BOOLEAN NOT NULL DEFAULT FALSE,
-                          start_time TIME NOT NULL,
-                          end_time TIME NOT NULL,
-                          max_places INT NOT NULL,
-                          trainer_id INT NOT NULL,
-                          facility_id INT NOT NULL,
-                          CHECK (start_date <= end_date),
-                          CHECK (start_time < end_time),
-                          CHECK (max_places > 0),
-                          CHECK (monday OR tuesday OR wednesday OR thursday OR friday OR saturday),
-                          FOREIGN KEY (trainer_id) REFERENCES employee(id),
-                          FOREIGN KEY (facility_id) REFERENCES facility(id)
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        name VARCHAR(100) NOT NULL,
+                        description TEXT,
+                        start_date DATE NOT NULL,
+                        end_date DATE NOT NULL,
+                        monday BOOLEAN NOT NULL DEFAULT FALSE,
+                        tuesday BOOLEAN NOT NULL DEFAULT FALSE,
+                        wednesday BOOLEAN NOT NULL DEFAULT FALSE,
+                        thursday BOOLEAN NOT NULL DEFAULT FALSE,
+                        friday BOOLEAN NOT NULL DEFAULT FALSE,
+                        saturday BOOLEAN NOT NULL DEFAULT FALSE,
+                        start_time TIME NOT NULL,
+                        end_time TIME NOT NULL,
+                        max_places INT NOT NULL,
+                        trainer_id INT NOT NULL,
+                        facility_id INT NOT NULL,
+                        CHECK (start_date <= end_date),
+                        CHECK (start_time < end_time),
+                        CHECK (max_places > 0),
+                        CHECK (monday OR tuesday OR wednesday
+                            OR thursday OR friday OR saturday),
+                        FOREIGN KEY (trainer_id) REFERENCES employee(id),
+                        FOREIGN KEY (facility_id) REFERENCES facility(id)
 );
 
--- Weekly schedule patterns (Null means day off)
+
+-- ==========================================
+-- TIPOS DE BONOS (HU 35924)
+-- ==========================================
+
+CREATE TABLE voucher_type (
+                              id INT AUTO_INCREMENT PRIMARY KEY,
+                              name VARCHAR(100) NOT NULL,
+                              facility_type VARCHAR(50) NOT NULL,
+                              price DECIMAL(10,2) NOT NULL CHECK (price >= 0),
+                              included_uses INT CHECK (included_uses > 0)
+);
+
+
+-- ==========================================
+-- COMPRAS DE BONOS (HU 35924)
+-- ==========================================
+
+CREATE TABLE voucher_purchase (
+                                  id INT AUTO_INCREMENT PRIMARY KEY,
+                                  member_id INT NOT NULL,
+                                  purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                  subtotal DECIMAL(12,2) NOT NULL CHECK (subtotal >= 0),
+                                  quantity_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
+                                  member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
+                                  total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
+
+                                  FOREIGN KEY (member_id) REFERENCES member(id),
+
+                                  CHECK (quantity_discount_pct BETWEEN 0 AND 100),
+                                  CHECK (member_discount_pct BETWEEN 0 AND 100),
+                                  CHECK (total_paid <= subtotal)
+);
+
+
+-- ==========================================
+-- BONOS COMPRADOS (HU 35924)
+-- ==========================================
+
+CREATE TABLE voucher (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         purchase_id INT NOT NULL,
+                         voucher_type_id INT NOT NULL,
+                         unit_price DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
+
+                         FOREIGN KEY (purchase_id)
+                             REFERENCES voucher_purchase(id),
+                         FOREIGN KEY (voucher_type_id)
+                             REFERENCES voucher_type(id)
+);
+
+
+-- ==========================================
+-- USOS DE BONOS (HU 35924)
+-- ==========================================
+
+CREATE TABLE voucher_use (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             voucher_id INT NOT NULL,
+                             facility_id INT NOT NULL,
+                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
+                             FOREIGN KEY (facility_id) REFERENCES facility(id)
+);
+
+
+-- ==========================================
+-- JORNADAS
+-- ==========================================
+
 CREATE TABLE schedule (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           employee_id INT NOT NULL,
@@ -85,7 +191,11 @@ CREATE TABLE schedule (
                           FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
--- Leave and vacation requests
+
+-- ==========================================
+-- PERMISOS Y VACACIONES
+-- ==========================================
+
 CREATE TABLE leave_request (
                                id INT AUTO_INCREMENT PRIMARY KEY,
                                employee_id INT NOT NULL,
@@ -96,7 +206,11 @@ CREATE TABLE leave_request (
                                FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
--- Incidents reported by employees
+
+-- ==========================================
+-- INCIDENCIAS
+-- ==========================================
+
 CREATE TABLE incident (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           facility_id INT NOT NULL,
@@ -112,7 +226,11 @@ CREATE TABLE incident (
                           FOREIGN KEY (assignee_id) REFERENCES employee(id)
 );
 
--- Employees who also reported an existing incident
+
+-- ==========================================
+-- EMPLEADOS COMUNICANTES
+-- ==========================================
+
 CREATE TABLE incident_reporter (
                                    incident_id INT NOT NULL,
                                    employee_id INT NOT NULL,
@@ -121,7 +239,11 @@ CREATE TABLE incident_reporter (
                                    FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
--- Incident history for traceability
+
+-- ==========================================
+-- HISTORIAL DE INCIDENCIAS
+-- ==========================================
+
 CREATE TABLE incident_history (
                                   id INT AUTO_INCREMENT PRIMARY KEY,
                                   incident_id INT NOT NULL,
@@ -135,17 +257,47 @@ CREATE TABLE incident_history (
                                   FOREIGN KEY (author_id) REFERENCES employee(id)
 );
 
+
+-- ==========================================
+-- COMENTARIOS DE INCIDENCIAS
+-- ==========================================
+
 CREATE TABLE incident_comment (
                                   id INT AUTO_INCREMENT PRIMARY KEY,
                                   incident_id INT NOT NULL,
                                   author_id INT NOT NULL,
                                   content TEXT NOT NULL,
                                   created_at DATETIME NOT NULL,
+
                                   FOREIGN KEY (incident_id) REFERENCES incident(id),
                                   FOREIGN KEY (author_id) REFERENCES employee(id)
 );
 
--- Pool water measurements
+
+-- ==========================================
+-- NOTIFICACIONES
+-- ==========================================
+
+CREATE TABLE notification (
+                              id INT AUTO_INCREMENT PRIMARY KEY,
+                              recipient_id INT NOT NULL,
+                              incident_id INT NOT NULL,
+                              actor_id INT,
+                              type VARCHAR(30) NOT NULL,
+                              message VARCHAR(500) NOT NULL,
+                              created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                              read_at DATETIME,
+
+                              FOREIGN KEY (recipient_id) REFERENCES employee(id),
+                              FOREIGN KEY (incident_id) REFERENCES incident(id),
+                              FOREIGN KEY (actor_id) REFERENCES employee(id)
+);
+
+
+-- ==========================================
+-- MEDICIONES DE AGUA
+-- ==========================================
+
 CREATE TABLE water_measurement (
                                    id INT AUTO_INCREMENT PRIMARY KEY,
                                    facility_id INT NOT NULL,

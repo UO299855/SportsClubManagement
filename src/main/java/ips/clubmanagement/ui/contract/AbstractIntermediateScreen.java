@@ -77,4 +77,16 @@ public abstract class AbstractIntermediateScreen extends AbstractReturnScreen im
             entry.getValue().setEnabled(entry.getKey().isAvailable(selected));
         }
     }
+
+    protected final void setMenuButtonTitle(
+            ChildScreen screen,
+            String title) {
+
+        JButton button = screenJButtonMap.get(screen);
+
+        if (button != null) {
+            button.setText(title);
+        }
+    }
+
 }
