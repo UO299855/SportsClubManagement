@@ -783,3 +783,58 @@ VALUES (
            40.00,
            300.00
        );
+
+
+-- =========================================================
+-- 10. ENTRENADORES Y CURSILLOS
+--
+-- Entrenadores sin equipo, con jornadas vigentes 90 días.
+-- Los cursillos coincidentes reservan su máximo de plazas.
+-- =========================================================
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Laura', 'TRAINER', TRUE, 22, 11, NULL),
+    ('Marcos', 'TRAINER', TRUE, 22, 11, NULL),
+    ('Sara', 'TRAINER', TRUE, 22, 11, NULL);
+
+-- Laura (10): lunes-viernes, 08:00-16:00.
+-- Marcos (11): lunes-viernes, 12:00-20:00.
+-- Sara (12): martes-sábado, 08:00-16:00.
+INSERT INTO schedule (
+    employee_id, start_date, end_date, shift_type,
+    monday_start, tuesday_start, wednesday_start, thursday_start,
+    friday_start, saturday_start, sunday_start
+)
+VALUES
+    (10, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+     '08:00', '08:00', '08:00', '08:00', '08:00', NULL, NULL),
+    (11, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+     '12:00', '12:00', '12:00', '12:00', '12:00', NULL, NULL),
+    (12, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+     NULL, '08:00', '08:00', '08:00', '08:00', '08:00', NULL);
+
+-- Natación y aquagym coinciden martes y jueves de 10:30 a 11:00:
+-- 12 + 10 = 22 plazas de las 30 de la piscina interior.
+INSERT INTO course (
+    name, description, start_date, end_date,
+    monday, tuesday, wednesday, thursday, friday, saturday,
+    start_time, end_time, max_places, trainer_id, facility_id
+)
+VALUES
+    ('Natación iniciación', 'Aprendizaje de las técnicas básicas de natación.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:00', '11:00', 12, 10, 1),
+    ('Aquagym', 'Ejercicio suave en el agua.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:30', '11:30', 10, 12, 1),
+    ('Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, '17:00', '18:00', 15, 11, 4),
+    ('Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, '18:00', '19:00', 20, 11, 4),
+    ('Tenis iniciación', 'Introducción al tenis en grupos reducidos.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5);
