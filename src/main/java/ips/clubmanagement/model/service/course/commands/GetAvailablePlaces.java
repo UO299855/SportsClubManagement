@@ -5,6 +5,7 @@ import ips.clubmanagement.db.tdg.course.CourseGateway.CourseCapacityDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
+import ips.clubmanagement.model.service.ClubOpeningHours;
 import ips.clubmanagement.model.service.command.Command;
 import java.sql.Connection;
 import java.time.DayOfWeek;
@@ -69,6 +70,11 @@ public class GetAvailablePlaces implements Command<Integer> {
                 || course.getDaysOfWeek() == null || course.getDaysOfWeek().isEmpty()
                 || course.getDaysOfWeek().contains(DayOfWeek.SUNDAY)) {
             throw new BusinessException("Selecciona una instalación, fechas, días y horas válidos.");
+        }
+        if (course.getStartTime().isBefore(ClubOpeningHours.OPENING_TIME)
+                || course.getEndTime().isAfter(ClubOpeningHours.CLOSING_TIME)) {
+            throw new BusinessException("El horario del cursillo debe estar entre las "
+                    + ClubOpeningHours.OPENING_TIME + " y las " + ClubOpeningHours.CLOSING_TIME + ".");
         }
     }
 

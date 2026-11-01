@@ -8,6 +8,7 @@ import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Role;
+import ips.clubmanagement.model.service.ClubOpeningHours;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
@@ -33,11 +34,13 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
 
     private JPanel centerPanel;
     private final JComboBox<String> courseComboBox = new JComboBox<>(new String[]{NEW_COURSE});
+    private final JTextField nameField = new JTextField(20);
+    private final JTextField descriptionField = new JTextField(20);
     private final List<JCheckBox> dayCheckBoxes = new ArrayList<>();
     private final TimePicker startTimePicker = createTimePicker();
     private final TimePicker endTimePicker = createTimePicker();
-    private final ThemeAwareDatePicker startDatePicker = new ThemeAwareDatePicker();
-    private final ThemeAwareDatePicker endDatePicker = new ThemeAwareDatePicker();
+    private final ThemeAwareDatePicker startDatePicker = createDatePicker();
+    private final ThemeAwareDatePicker endDatePicker = createDatePicker();
     private final JSpinner placesSpinner = new JSpinner(new SpinnerNumberModel(1, 1, null, 1));
     private final JComboBox<Employee> trainerComboBox = new JComboBox<>();
     private final JComboBox<Facility> facilityComboBox = new JComboBox<>();
@@ -62,7 +65,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
         JPanel content = new JPanel(new BorderLayout(0, 20));
-        content.setPreferredSize(new Dimension(700, 560));
+        content.setPreferredSize(new Dimension(700, 640));
 
         JPanel selector = new JPanel(new BorderLayout(0, 8));
         selector.add(new JLabel("Cursillo:"), BorderLayout.NORTH);
@@ -76,6 +79,9 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         details.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createTitledBorder("Datos del cursillo"),
                 new EmptyBorder(10, 10, 10, 10)));
+        addDetail(details, "Nombre:", nameField);
+        nameField.setToolTipText("Nombre obligatorio (máximo 100 caracteres)");
+        addDetail(details, "Descripción (opcional):", descriptionField);
         addDetail(details, "Días de la semana:", createDaysOfWeekPanel());
         JPanel dates = new JPanel(new GridLayout(1, 2, 10, 0));
         dates.add(startDatePicker);
@@ -121,12 +127,26 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         return panel;
     }
 
+    private ThemeAwareDatePicker createDatePicker() {
+        ThemeAwareDatePicker picker = new ThemeAwareDatePicker();
+        // Reserva el ancho del botón cuando las dos fechas comparten una fila.
+        picker.setLayout(new BorderLayout(4, 0));
+        picker.add(picker.getComponentDateTextField(), BorderLayout.CENTER);
+        picker.add(picker.getComponentToggleCalendarButton(), BorderLayout.EAST);
+        return picker;
+    }
+
     private TimePicker createTimePicker() {
         TimePickerSettings settings = new TimePickerSettings();
         settings.use24HourClockFormat();
         settings.setFormatForDisplayTime("HH:mm");
         settings.setFormatForMenuTimes("HH:mm");
-        return new TimePicker(settings);
+        settings.generatePotentialMenuTimes(TimePickerSettings.TimeIncrement.ThirtyMinutes,
+                ClubOpeningHours.OPENING_TIME, ClubOpeningHours.CLOSING_TIME);
+        TimePicker picker = new TimePicker(settings);
+        settings.setVetoPolicy(time -> !time.isBefore(ClubOpeningHours.OPENING_TIME)
+                && !time.isAfter(ClubOpeningHours.CLOSING_TIME));
+        return picker;
     }
 
     private JFormattedTextField getPlacesField() {
@@ -153,6 +173,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
     }
 
     private void initializeListeners() {
+        saveButton.addActionListener(event -> saveCourse());
         courseComboBox.addActionListener(event -> updateFormState());
         trainerComboBox.addActionListener(event -> updateSaveButton());
         facilityComboBox.addActionListener(event -> updateSaveButton());
@@ -186,10 +207,13 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         startDatePicker.getComponentDateTextField().getDocument().addDocumentListener(listener);
         endDatePicker.getComponentDateTextField().getDocument().addDocumentListener(listener);
         getPlacesField().getDocument().addDocumentListener(listener);
+        nameField.getDocument().addDocumentListener(listener);
     }
 
     private void updateFormState() {
         boolean newCourse = NEW_COURSE.equals(courseComboBox.getSelectedItem());
+        nameField.setEnabled(newCourse);
+        descriptionField.setEnabled(newCourse);
         startTimePicker.setEnabled(newCourse);
         endTimePicker.setEnabled(newCourse);
         startDatePicker.setEnabled(newCourse);
@@ -232,7 +256,8 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
             int available = courseService.validateCapacity(getCapacityRequest());
             updateCapacityLimit(available);
             lastCapacityError = null;
-            saveButton.setEnabled(trainerComboBox.getSelectedItem() != null);
+            saveButton.setEnabled(trainerComboBox.getSelectedItem() != null
+                    && !nameField.getText().isBlank() && nameField.getText().trim().length() <= 100);
         } catch (BusinessException exception) {
             if (exception instanceof InsufficientCourseCapacityException capacityError) {
                 updateCapacityLimit(capacityError.getAvailablePlaces());
@@ -262,6 +287,48 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
 
     protected void showCapacityError(String message) {
         JOptionPane.showMessageDialog(this, message, "Capacidad del cursillo", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void saveCourse() {
+        updateSaveButton();
+        if (!saveButton.isEnabled()) return;
+        saveButton.setEnabled(false);
+        try {
+            Course course = getCapacityRequest();
+            course.setName(nameField.getText().trim());
+            course.setDescription(descriptionField.getText().trim());
+            course.setTrainer((Employee) trainerComboBox.getSelectedItem());
+            courseService.createCourse(course);
+            clearForm();
+            JOptionPane.showMessageDialog(this, "El cursillo se ha creado correctamente.",
+                    "Cursillo creado", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(this, exception.getMessage(), "Error al crear el cursillo",
+                    JOptionPane.ERROR_MESSAGE);
+        } finally {
+            updateSaveButton();
+        }
+    }
+
+    private void clearForm() {
+        loadingData = true;
+        try {
+            nameField.setText("");
+            descriptionField.setText("");
+            for (JCheckBox checkBox : dayCheckBoxes) {
+                checkBox.setSelected(false);
+            }
+            startDatePicker.clear();
+            endDatePicker.clear();
+            startTimePicker.clear();
+            endTimePicker.clear();
+            ((SpinnerNumberModel) placesSpinner.getModel()).setMaximum(null);
+            placesSpinner.setValue(1);
+            trainerComboBox.setSelectedIndex(-1);
+            facilityComboBox.setSelectedIndex(-1);
+        } finally {
+            loadingData = false;
+        }
     }
 
     private Course getCapacityRequest() {
