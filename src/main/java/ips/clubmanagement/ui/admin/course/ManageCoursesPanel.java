@@ -10,7 +10,6 @@ import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.ClubOpeningHours;
 import ips.clubmanagement.model.service.course.CourseService;
-import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
@@ -47,10 +46,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
     private final JList<String> waitingList = new JList<>();
     private final JButton saveButton = new JButton("Guardar");
     private final CourseService courseService = Factories.service.createCourseService();
-    private String lastCapacityError;
     private boolean loadingData;
-    private boolean updatingCapacityLimit;
-    private final JLabel availablePlacesLabel = new JLabel(" ");
 
     public ManageCoursesPanel(ParentScreen parent) {
         super(parent);
@@ -97,10 +93,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         NumberFormatter placesFormatter = (NumberFormatter) getPlacesField().getFormatter();
         placesFormatter.setAllowsInvalid(true);
         placesFormatter.setCommitsOnValidEdit(true);
-        JPanel places = new JPanel(new GridLayout(1, 2, 10, 0));
-        places.add(placesSpinner);
-        places.add(availablePlacesLabel);
-        addDetail(details, "Número de plazas:", places);
+        addDetail(details, "Número de plazas:", placesSpinner);
         addDetail(details, "Entrenador:", trainerComboBox);
         addDetail(details, "Instalación:", facilityComboBox);
         ComboUtil.setComboBoxDisplay(trainerComboBox, Employee::getName);
@@ -228,65 +221,21 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
     }
 
     private void updateSaveButton() {
-        if (updatingCapacityLimit) return;
         if (loadingData) {
             saveButton.setEnabled(false);
             return;
         }
         boolean ready = NEW_COURSE.equals(courseComboBox.getSelectedItem())
+                && !nameField.getText().isBlank()
                 && dayCheckBoxes.stream().anyMatch(JCheckBox::isSelected)
-                && startTimePicker.isTextFieldValid()
-                && endTimePicker.isTextFieldValid()
-                && startTimePicker.getTime() != null
-                && endTimePicker.getTime() != null
-                && startTimePicker.getTime().isBefore(endTimePicker.getTime())
-                && startDatePicker.isTextFieldValid() && endDatePicker.isTextFieldValid()
-                && startDatePicker.getDate() != null && endDatePicker.getDate() != null
-                && !startDatePicker.getDate().isAfter(endDatePicker.getDate())
-                && hasValidPlaces()
+                && !startTimePicker.getComponentTimeTextField().getText().isBlank()
+                && !endTimePicker.getComponentTimeTextField().getText().isBlank()
+                && !startDatePicker.getComponentDateTextField().getText().isBlank()
+                && !endDatePicker.getComponentDateTextField().getText().isBlank()
+                && !getPlacesField().getText().isBlank()
+                && trainerComboBox.getSelectedItem() != null
                 && facilityComboBox.getSelectedItem() != null;
-        saveButton.setEnabled(false);
-        if (!ready) {
-            lastCapacityError = null;
-            placesSpinner.setToolTipText(null);
-            availablePlacesLabel.setText(" ");
-            return;
-        }
-        try {
-            int available = courseService.validateCapacity(getCapacityRequest());
-            updateCapacityLimit(available);
-            lastCapacityError = null;
-            saveButton.setEnabled(trainerComboBox.getSelectedItem() != null
-                    && !nameField.getText().isBlank() && nameField.getText().trim().length() <= 100);
-        } catch (BusinessException exception) {
-            if (exception instanceof InsufficientCourseCapacityException capacityError) {
-                updateCapacityLimit(capacityError.getAvailablePlaces());
-            }
-            placesSpinner.setToolTipText(exception.getMessage());
-            if (!exception.getMessage().equals(lastCapacityError)) {
-                lastCapacityError = exception.getMessage();
-                showCapacityError(exception.getMessage());
-            }
-        }
-    }
-
-    private void updateCapacityLimit(int available) {
-        updatingCapacityLimit = true;
-        try {
-            SpinnerNumberModel model = (SpinnerNumberModel) placesSpinner.getModel();
-            Integer maximum = Math.max(1, available);
-            if (!maximum.equals(model.getMaximum())) {
-                model.setMaximum(maximum);
-            }
-            placesSpinner.setToolTipText("Plazas disponibles: " + available);
-            availablePlacesLabel.setText("Disponibles: " + available);
-        } finally {
-            updatingCapacityLimit = false;
-        }
-    }
-
-    protected void showCapacityError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Capacidad del cursillo", JOptionPane.ERROR_MESSAGE);
+        saveButton.setEnabled(ready);
     }
 
     private void saveCourse() {
@@ -294,6 +243,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         if (!saveButton.isEnabled()) return;
         saveButton.setEnabled(false);
         try {
+            validateInputFormat();
             Course course = getCapacityRequest();
             course.setName(nameField.getText().trim());
             course.setDescription(descriptionField.getText().trim());
@@ -322,7 +272,6 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
             endDatePicker.clear();
             startTimePicker.clear();
             endTimePicker.clear();
-            ((SpinnerNumberModel) placesSpinner.getModel()).setMaximum(null);
             placesSpinner.setValue(1);
             trainerComboBox.setSelectedIndex(-1);
             facilityComboBox.setSelectedIndex(-1);
@@ -368,11 +317,20 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
         }
     }
 
-    private boolean hasValidPlaces() {
+    private void validateInputFormat() {
+        if (!startDatePicker.isTextFieldValid() || !endDatePicker.isTextFieldValid()
+                || startDatePicker.getDate() == null || endDatePicker.getDate() == null) {
+            throw new BusinessException("Introduce fechas de inicio y fin válidas.");
+        }
+        if (!startTimePicker.isTextFieldValid() || !endTimePicker.isTextFieldValid()
+                || startTimePicker.getTime() == null || endTimePicker.getTime() == null) {
+            throw new BusinessException("Introduce horas válidas entre las " + ClubOpeningHours.OPENING_TIME
+                    + " y las " + ClubOpeningHours.CLOSING_TIME + ".");
+        }
         try {
-            return Integer.parseInt(getPlacesField().getText()) > 0;
+            Integer.parseInt(getPlacesField().getText());
         } catch (NumberFormatException exception) {
-            return false;
+            throw new BusinessException("El número de plazas debe ser un número entero válido.");
         }
     }
 
