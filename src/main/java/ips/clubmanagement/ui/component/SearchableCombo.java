@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui.component;
 
 import ips.clubmanagement.ui.util.ComboUtil;
+import javafx.application.Platform;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -13,6 +14,7 @@ import java.util.function.Function;
 public class SearchableCombo<T> extends JComboBox<T> {
 
     private List<T> masterList;
+    private Set<T> selectedSet = new HashSet<>();
     private final Function<T, String> displayNameFunc;
     private final DefaultComboBoxModel<T> model;
 
@@ -26,23 +28,30 @@ public class SearchableCombo<T> extends JComboBox<T> {
 
         setEditable(true);
         setupRenderer();
-        resetModel(masterList);
         setupListeners();
+        setChoices(this.masterList);
     }
 
     public SearchableCombo(Function<T, String> displayNameFunc) {
         this(List.of(), displayNameFunc);
     }
 
-    public void setChoices(List<T> newChoices) {
+    public void setChoices(Collection<T> newChoices) {
+        ComboUtil.deselectCombo(this);
         this.masterList = new ArrayList<>(newChoices);
-        resetModel(masterList);
-        repaint();
+        this.selectedSet.clear();
+        this.selectedSet.addAll(masterList);
+        resetModel();
+        Platform.runLater((() ->setPreferredSize(getPreferredSize())));
     }
 
     private void setupRenderer() {
         setRenderer((list, value, index, isSelected, cellHasFocus) -> {
             JLabel label = new JLabel();
+            if(!this.selectedSet.contains(value)) {
+                label.setOpaque(false);
+                return label;
+            }
             if (value != null) {
                 label.setText(displayNameFunc.apply(value));
             }
@@ -69,11 +78,11 @@ public class SearchableCombo<T> extends JComboBox<T> {
         });
     }
 
-    private void resetModel(Collection<T> items) {
+    private void resetModel() {
         model.removeAllElements();
-        for (T item : items) {
-            model.addElement(item);
-        }
+        model.addAll(this.selectedSet);
+        revalidate();
+        repaint();
     }
 
     public T getSelectedObject() {
@@ -103,15 +112,16 @@ public class SearchableCombo<T> extends JComboBox<T> {
                 isFiltering = true;
                 String text = editor.getText();
 
-                Set<T> filtered = filterChoices(text);
+                int prevChoiceN = selectedSet.size();
+                selectedSet = filterChoices(text);
 
-                resetModel(filtered);
-                editor.setText(text); // Preserves the text the user types
-
-                if (!filtered.isEmpty() && !text.isEmpty()) {
-                    showPopup();
-                } else {
+                if(prevChoiceN != selectedSet.size()){
                     hidePopup();
+                    resetModel();
+                }
+                editor.setText(text); // Preserves the text the user types
+                if (!selectedSet.isEmpty() && !text.isEmpty()) {
+                    showPopup();
                 }
                 isFiltering = false;
             });

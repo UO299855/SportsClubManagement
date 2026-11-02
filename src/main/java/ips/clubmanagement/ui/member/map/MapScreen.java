@@ -14,18 +14,21 @@ import java.util.List;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class MapScreen extends AbstractReturnScreen {
 
     private final JavaBridge javaBridge = new JavaBridge(this);
     private final FacilityService facilityService = Factories.service.createFacilityService();
 
-    private List<Facility> facilitiesWithSupport;
+    private Map<String, Facility> facilitiesWithSupport;
 
     private JPanel mainPanel;
     private JFXPanel fxPanel;
     private SearchableCombo<Facility> facilityCombo;
+    private FacilitySidePanel facilitySidePanel;
 
 
     public MapScreen(ParentScreen parent) {
@@ -50,7 +53,17 @@ public class MapScreen extends AbstractReturnScreen {
         });
         mainPanel.add(button, BorderLayout.SOUTH);
         mainPanel.add(getPanelNorth(), BorderLayout.NORTH);
+        mainPanel.add(
+                getFacilitySidePanel(),
+                BorderLayout.EAST
+        );
         return mainPanel;
+    }
+
+    private FacilitySidePanel getFacilitySidePanel() {
+        if(this.facilitySidePanel != null) return this.facilitySidePanel;
+        this.facilitySidePanel = new FacilitySidePanel(f -> this.javaBridge.highlight(f.getAlias()));
+        return this.facilitySidePanel;
     }
 
     private JPanel getPanelNorth() {
@@ -71,10 +84,13 @@ public class MapScreen extends AbstractReturnScreen {
             if (f != null) {
                 ComboUtil.deselectCombo(getFacilityCombo());
                 this.javaBridge.highlight(f.getAlias());
+                this.getFacilitySidePanel().showInfo(f);
             }
         });
         return  this.facilityCombo;
     }
+
+
 
     @Override
     public String getScreenTitle() {
@@ -84,19 +100,24 @@ public class MapScreen extends AbstractReturnScreen {
     @Override
     public void onShow(Employee e) {
         Set<String> supportedAliases = GeoJsonFetcher.fetchFacilityData().keySet();
-        // TODO delete this
-        System.out.println(supportedAliases);
-
         this.facilitiesWithSupport = this.facilityService.getAllFacilities()
                 .stream()
                 .filter(f -> supportedAliases.contains(f.getAlias()))
-                .toList();
-        // TODO delete this
-        System.out.println(facilitiesWithSupport);
-        this.getFacilityCombo().setChoices(facilitiesWithSupport);
+                .collect(Collectors.toMap(
+                        Facility::getAlias, // Key function
+                        f -> f      // Value function
+                ));
+        this.getFacilityCombo().setChoices(facilitiesWithSupport.values());
     }
 
     void repaintMap() {
         this.fxPanel.repaint();
+    }
+
+    void onFacilityClick(String facilityAlias) {
+        var clickedFacility = this.facilitiesWithSupport.getOrDefault(facilityAlias, null);
+        if(clickedFacility != null) {
+            this.facilitySidePanel.showInfo(clickedFacility);
+        }
     }
 }

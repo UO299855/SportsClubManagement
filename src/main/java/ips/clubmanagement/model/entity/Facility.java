@@ -33,10 +33,7 @@ public class Facility {
 
     @Override
     public String toString() {
-        return "Facility{" +
-                "id=" + id +
-                ", name='" + name + "'" +
-                ", type='" + type + "'" +
-                "}";
+        // TODO poner if we should back to other format
+        return this.alias;
     }
 }

@@ -25,7 +25,7 @@ public class JavaBridge {
     }
 
     public void onFacilityClick(String facilityAlias) {
-        System.out.println("Click en: " + facilityAlias);
+        this.mapScreen.onFacilityClick(facilityAlias);
     }
 
     public void requestRepaint() {
