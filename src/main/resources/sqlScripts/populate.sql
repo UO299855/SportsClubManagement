@@ -16,6 +16,7 @@
 -- - Incidencias coherentes con tipos/estados del modelo
 -- =========================================================
 
+
 -- =========================================================
 -- 1. EQUIPOS
 -- =========================================================
@@ -103,8 +104,8 @@ VALUES
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Piscina Interior', 'POOL', 1, 30);
 
-INSERT INTO facility (name, type, alias, team_id,capacity)
-VALUES ('Piscina Exterior', 'POOL', 'piscinaExterior', 1,50);
+INSERT INTO facility (name, type, team_id, capacity)
+VALUES ('Piscina Exterior', 'POOL', 1, 50);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1, 20);
@@ -115,8 +116,8 @@ VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1, 20);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Gimnasio Principal', 'GYM', 2, 40);
 
-INSERT INTO facility (name, type, alias, team_id, capacity)
-VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
+INSERT INTO facility (name, type, team_id, capacity)
+VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 2, 4);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
@@ -783,9 +784,11 @@ VALUES (
            300.00
        );
 
---==============================================
---10. Socios
---==============================================
+
+-- =========================================================
+-- 8. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
+-- =========================================================
+
 INSERT INTO CLUB_MEMBER (name, birth_date, large_family) VALUES
     ('Carlos García', '1990-05-12', TRUE),
     ('Laura Martínez', '1985-11-23', FALSE),
@@ -797,5 +800,127 @@ INSERT INTO CLUB_MEMBER (name, birth_date, large_family) VALUES
     ('Marta Ruiz', '1998-06-22', FALSE),
     ('Pablo Díaz', '1992-01-14', TRUE),
     ('Elena Moreno', '2001-08-09', FALSE);
+
+
+INSERT INTO course (
+    name,
+    description,
+    start_date,
+    end_date,
+    monday,
+    tuesday,
+    wednesday,
+    thursday,
+    friday,
+    saturday,
+    start_time,
+    end_time,
+    max_places,
+    trainer_id,
+    facility_id
+)
+VALUES
+    (
+        'Natación Infantil',
+        'Cursillo mensual de natación para socios infantiles.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        TRUE, FALSE, TRUE, FALSE, FALSE, FALSE,
+        '17:00', '18:00', 12, 2, 1
+    ),
+    (
+        'AquaGym',
+        'Cursillo mensual de actividad física en el agua.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        FALSE, TRUE, FALSE, TRUE, FALSE, FALSE,
+        '18:00', '19:00', 15, 3, 2
+    ),
+    (
+        'Tenis Iniciación',
+        'Cursillo mensual de iniciación al tenis.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,
+        '10:00', '11:30', 8, 4, 5
+    ),
+    (
+        'Gimnasio Funcional',
+        'Cursillo mensual de entrenamiento funcional.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        TRUE, FALSE, TRUE, FALSE, TRUE, FALSE,
+        '19:00', '20:00', 20, 5, 4
+    );
+
+
+-- Inscripciones del mes actual.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+VALUES
+    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (5, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (1, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (2, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (3, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE));
+
+
+-- Inscripciones del mes anterior.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+VALUES
+    (1, 1,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (2, 2,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (3, 3,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (4, 4,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (5, 1,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (5, 2,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
+
+
+-- Recibos del mes actual.
+INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+VALUES
+    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED'),
+    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ISSUED'),
+    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ACCEPTED'),
+    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED');
+
+
+-- Recibos del mes anterior.
+INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+VALUES
+    (1, 1,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'GENERATED'),
+    (2, 2,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'ISSUED'),
+    (3, 3,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'ACCEPTED'),
+    (4, 4,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'RETURNED'),
+    (1, 5,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'GENERATED');
 
 commit;
