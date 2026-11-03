@@ -37,6 +37,12 @@ public class CourseGatewayImpl implements CourseGateway {
     }
 
     @Override
+    public List<CourseDto> findByTrainerId(int trainerId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(CourseDto.class,
+                QUERIES.getProperty("course.findByTrainerId"), conn, trainerId);
+    }
+
+    @Override
     public boolean lockFacility(int facilityId, Connection conn) throws PersistenceException {
         return lockResource("course.lockFacility", facilityId, conn);
     }

@@ -10,6 +10,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
+import ips.clubmanagement.model.service.employee.validators.TrainerCoursesValidator;
 
 import java.sql.Connection;
 
@@ -27,9 +28,13 @@ public class ModificateEmployee implements Command<Void> {
         }
         EmployeeValidator.validatePersonalData(employee);
         EmployeeGateway employees = Factories.persistence.createEmployeeGateway();
+        TrainerCoursesValidator.lockEmployee(employee.getId(), conn);
         EmployeeDto storedEmployee = employees.findById(employee.getId(), conn)
                 .orElseThrow(() -> new BusinessException("El empleado no existe."));
         EmployeeValidator.validateNonAdminRole(storedEmployee.role());
+        if (!storedEmployee.role().equals(employee.getRole().name())) {
+            TrainerCoursesValidator.validateNoCourses(employee.getId(), "cambiar el rol del empleado", conn);
+        }
         if (employee.getRole() == Role.TRAINER && storedEmployee.teamId() != null) {
             throw new BusinessException("No se puede cambiar el rol a entrenador mientras el empleado pertenezca a un equipo.");
         }

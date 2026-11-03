@@ -15,6 +15,7 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.TeamCoverageValidator;
 import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
+import ips.clubmanagement.model.service.employee.validators.TrainerCoursesValidator;
 
 import java.sql.Connection;
 import java.time.LocalDate;
@@ -37,6 +38,7 @@ public class DeleteEmployee implements Command<Void> {
         }
 
         EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
+        TrainerCoursesValidator.lockEmployee(employee.getId(), conn);
 
         Optional<EmployeeDto> result = employeeGateway.findById(employee.getId(), conn);
         if (result.isEmpty()) {
@@ -51,6 +53,8 @@ public class DeleteEmployee implements Command<Void> {
             validateTeamCoverage(employeeDto, employeeGateway,
                     Factories.persistence.createScheduleGateway(), conn);
         }
+
+        TrainerCoursesValidator.validateNoCourses(employee.getId(), "desactivar al empleado", conn);
 
         // Se desactiva el empleado, en lugar de eliminarlo de la base de datos
         EmployeeDto inactiveEmployee = new EmployeeDtoBuilder(employeeDto)

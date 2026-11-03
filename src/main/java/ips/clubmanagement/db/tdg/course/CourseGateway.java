@@ -27,6 +27,7 @@ public interface CourseGateway {
             throws PersistenceException;
 
     boolean lockFacility(int facilityId, Connection conn) throws PersistenceException;
+    List<CourseDto> findByTrainerId(int trainerId, Connection conn) throws PersistenceException;
     boolean lockTrainer(int trainerId, Connection conn) throws PersistenceException;
     int insert(CourseDto course, Connection conn) throws PersistenceException;
 }
