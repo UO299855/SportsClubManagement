@@ -23,4 +23,10 @@ public class CourseGatewayImpl implements CourseGateway {
                 QUERIES.getProperty("course.findOverlapping"), conn,
                 facilityId, endDate, startDate, endTime, startTime);
     }
+
+    @Override
+    public List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(CourseSummaryDto.class,
+                QUERIES.getProperty("course.findAll"), conn);
+    }
 }
