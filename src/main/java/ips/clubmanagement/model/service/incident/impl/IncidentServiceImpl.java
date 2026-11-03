@@ -1,14 +1,18 @@
 package ips.clubmanagement.model.service.incident.impl;
 
+import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
 
+import java.io.FileDescriptor;
+import java.time.LocalDate;
 import java.util.List;
 
 public class IncidentServiceImpl implements IncidentService {
@@ -64,4 +68,26 @@ public class IncidentServiceImpl implements IncidentService {
     public List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId) {
         return CommandExecutor.execute(new FindIncidentComments(incidentId, employeeId));
     }
+
+    @Override
+    public List<IncidentGateway.AdminIncidentDto> findIncidentsForAdmin(int adminId, LocalDate date, IncidentType type,
+                                                                            Integer creatorId, Integer assigneeID) {
+        return CommandExecutor.execute(new FindIncidentsForAdmin(adminId, date, type, creatorId, assigneeID));
+    }
+
+    @Override
+    public IncidentGateway.AdminIncidentDto findIncidentDetailsForAdmin(int adminId, int incidentId) {
+        return CommandExecutor.execute(new FindIncidentDetailsForAdmin(adminId, incidentId));
+    }
+
+    @Override
+    public void reassignIncident(int adminId, int incidentId, int newEmployeeId) {
+        CommandExecutor.execute(new ReassignIncident(adminId, incidentId, newEmployeeId));
+    }
+
+    @Override
+    public List<IncidentHistoryDto> findReassignmentsForAdmin(int adminId, int incidentId) {
+        return CommandExecutor.execute(new FindReassignmentsForAdmin(adminId, incidentId));
+    }
+
 }
