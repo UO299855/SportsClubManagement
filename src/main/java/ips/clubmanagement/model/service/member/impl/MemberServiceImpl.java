@@ -1,0 +1,33 @@
+package ips.clubmanagement.model.service.member.impl;
+
+import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.service.command.CommandExecutor;
+import ips.clubmanagement.model.service.member.MemberService;
+
+import java.time.LocalDate;
+
+public class MemberServiceImpl implements MemberService {
+
+    @Override
+    public void addMember(Member member) {
+        if (member == null || member.getName() == null || member.getName().isBlank()) {
+            throw new BusinessException("El nombre del socio es obligatorio.");
+        }
+        String name = member.getName().trim();
+        if (name.length() > 100) {
+            throw new BusinessException("El nombre del socio no puede superar los 100 caracteres.");
+        }
+        if (member.getBirthDate() != null && member.getBirthDate().isAfter(LocalDate.now())) {
+            throw new BusinessException("La fecha de nacimiento no puede ser futura.");
+        }
+
+        MemberDto dto = new MemberDto(null, name, member.getBirthDate(), member.isLargeFamily());
+        int id = CommandExecutor.execute(conn ->
+                Factories.persistence.createMemberGateway().insert(dto, conn));
+        member.setId(id);
+        member.setName(name);
+    }
+}

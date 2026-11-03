@@ -7,6 +7,8 @@ import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
 import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
 import ips.clubmanagement.model.service.notification.NotificationService;
+import ips.clubmanagement.model.service.member.MemberService;
+import ips.clubmanagement.model.service.member.impl.MemberServiceImpl;
 import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
@@ -28,6 +30,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final ScheduleService scheduleService;
     private final CourseService courseService;
     private final EmployeeService employeeService;
+    private final MemberService memberService;
     private final FacilityService facilityService;
     private final TeamService teamService;
     private final IncidentService incidentService;
@@ -37,6 +40,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
     private ServiceFactoryImpl() {
         this.courseService = new CourseServiceImpl();
+        this.memberService = new MemberServiceImpl();
 
         this.employeeService =
                 new EmployeeServiceImpl();
@@ -74,6 +78,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public EmployeeService createEmployeeService() {
         return this.employeeService;
+    }
+
+    @Override
+    public MemberService createMemberService() {
+        return this.memberService;
     }
 
     @Override
