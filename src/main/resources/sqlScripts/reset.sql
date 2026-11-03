@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS schedule;
 DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
+DROP TABLE IF EXISTS receipt;
 
 
 CREATE TABLE team (
@@ -167,8 +168,8 @@ CREATE TABLE receipt (
                          id INT AUTO_INCREMENT PRIMARY KEY,
                          course_id INT NOT NULL,
                          client_id INT NOT NULL,
-                         measured_at DATETIME NOT NULL,
-                         valueDate DATE NOT NULL,
+                         emission_date DATE NOT NULL,
+                         value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL, -- 'GENERATED', 'ISSUED', 'ACCEPTED', 'RETURNED'
                             FOREIGN KEY (course_id) REFERENCES course(id),
