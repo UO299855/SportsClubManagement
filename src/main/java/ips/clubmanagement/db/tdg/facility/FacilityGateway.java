@@ -15,6 +15,7 @@ public interface FacilityGateway {
             String type,
             Integer teamId,
             String teamName,
+            Integer capacity,
             String alias
     ) {}
 

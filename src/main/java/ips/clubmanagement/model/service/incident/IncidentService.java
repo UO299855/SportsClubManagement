@@ -1,12 +1,15 @@
 package ips.clubmanagement.model.service.incident;
 
 
+import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.AdminIncidentDto;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IncidentService {
@@ -25,4 +28,15 @@ public interface IncidentService {
     void requestIncidentDetails(int incidentId, int employeeId, String message);
     List<IncidentHistoryDto> findIncidentHistory(int incidentId, int employeeId);
     List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId);
+    List<AdminIncidentDto> findIncidentsForAdmin(int adminId, LocalDate date, IncidentType type,
+                                                 Integer creatorId, Integer assigneeID);
+
+
+    AdminIncidentDto findIncidentDetailsForAdmin(int adminId, int incidentId);
+    void reassignIncident(int adminId, int incidentId, int newEmployeeId);
+    List<IncidentHistoryDto> findReassignmentsForAdmin(
+            int adminId,
+            int incidentId
+    );
+
 }

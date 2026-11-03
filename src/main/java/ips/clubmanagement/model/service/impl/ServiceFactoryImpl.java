@@ -1,9 +1,13 @@
 package ips.clubmanagement.model.service.impl;
 
 import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.course.CourseService;
+import ips.clubmanagement.model.service.course.impl.CourseServiceImpl;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
 import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
+import ips.clubmanagement.model.service.notification.NotificationService;
+import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
 import ips.clubmanagement.model.service.team.TeamService;
@@ -22,14 +26,17 @@ public class ServiceFactoryImpl implements ServiceFactory {
             new ServiceFactoryImpl();
 
     private final ScheduleService scheduleService;
+    private final CourseService courseService;
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
     private final IncidentService incidentService;
     private final PoolMonitorService poolMonitorService;
     private final LeaveRequestService leaveRequestService;
+    private final NotificationService notificationService;
 
     private ServiceFactoryImpl() {
+        this.courseService = new CourseServiceImpl();
 
         this.employeeService =
                 new EmployeeServiceImpl();
@@ -51,10 +58,17 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
         this.leaveRequestService =
                 new LeaveRequestServiceImpl();
+
+        this.notificationService = new NotificationServiceImpl();
     }
 
     public static ServiceFactory getInstance() {
         return INSTANCE;
+    }
+
+    @Override
+    public CourseService createCourseService() {
+        return this.courseService;
     }
 
     @Override
@@ -87,4 +101,10 @@ public class ServiceFactoryImpl implements ServiceFactory {
     public IncidentService forIncident() {
         return this.incidentService;
     }
+
+    @Override
+    public NotificationService createNotificationService() {
+        return this.notificationService;
+    }
+
 }

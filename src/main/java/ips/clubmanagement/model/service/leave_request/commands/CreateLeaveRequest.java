@@ -1,3 +1,4 @@
+
 package ips.clubmanagement.model.service.leave_request.commands;
 
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
@@ -12,9 +13,19 @@ import ips.clubmanagement.model.service.leave_request.CreateLeaveRequestResult;
 
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class CreateLeaveRequest implements Command<CreateLeaveRequestResult> {
+
+    private static final String MESSAGE_OVERLAPPING_REQUEST =
+            "Ya existe una solicitud aprobada que se solapa con las fechas indicadas.";
+
+    private static final String MESSAGE_SUCCESS =
+            "La solicitud se ha creado correctamente y está pendiente de aprobación.";
+
+    private static final String MESSAGE_REJECTION_PREFIX =
+            "La solicitud se ha creado automáticamente como rechazada.\nMotivo(s): \n";
 
     private final int employeeId;
     private final LocalDate startDate;
@@ -48,23 +59,28 @@ public class CreateLeaveRequest implements Command<CreateLeaveRequestResult> {
             LeaveType type) {
 
         if (employeeId <= 0) {
-            throw new IllegalArgumentException("El identificador del empleado no es válido");
+            throw new IllegalArgumentException(
+                    "El identificador del empleado no es válido");
         }
 
         if (startDate == null) {
-            throw new IllegalArgumentException("La fecha de inicio es obligatoria");
+            throw new IllegalArgumentException(
+                    "La fecha de inicio es obligatoria");
         }
 
         if (endDate == null) {
-            throw new IllegalArgumentException("La fecha de fin es obligatoria");
+            throw new IllegalArgumentException(
+                    "La fecha de fin es obligatoria");
         }
 
         if (endDate.isBefore(startDate)) {
-            throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la fecha de inicio");
+            throw new IllegalArgumentException(
+                    "La fecha de fin no puede ser anterior a la fecha de inicio");
         }
 
         if (type == null) {
-            throw new IllegalArgumentException("El tipo de solicitud es obligatorio");
+            throw new IllegalArgumentException(
+                    "El tipo de solicitud es obligatorio");
         }
     }
 
@@ -73,28 +89,40 @@ public class CreateLeaveRequest implements Command<CreateLeaveRequestResult> {
         validateInput();
 
         if (!employees.existsActive(employeeId, conn)) {
-            throw new BusinessException("El empleado no existe o está inactivo");
+            throw new BusinessException(
+                    "El empleado no existe o está inactivo");
         }
 
         EmployeeGateway.EmployeeDto employee =
                 employees.findById(employeeId, conn).orElseThrow(() ->
-                        new BusinessException("No se ha encontrado el empleado"));
+                        new BusinessException(
+                                "No se ha encontrado el empleado"));
+
+        List<String> rejectionReasons = new ArrayList<>();
 
         List<LeaveRequestDto> overlappingRequests =
-                requests.findOverlappingByEmployeeId(employeeId, startDate, endDate, conn);
+                requests.findOverlappingByEmployeeId(
+                        employeeId, startDate, endDate, conn);
 
-        boolean rejected = overlappingRequests.stream().anyMatch(request ->
-                LeaveStatus.APPROVED.name().equals(request.status()));
-        if (violatesAnnualBalance(conn)) {
-            rejected = true;
+        boolean hasApprovedOverlap = overlappingRequests.stream()
+                .anyMatch(request ->
+                        LeaveStatus.APPROVED.name().equals(request.status()));
+
+        if (hasApprovedOverlap) {
+            rejectionReasons.add(MESSAGE_OVERLAPPING_REQUEST);
         }
-        if (employee.teamId() != null
-                && violatesTeamCoverage(employee.teamId(), conn)) {
-            rejected = true;
+
+        addAnnualBalanceRejection(rejectionReasons, conn);
+
+        if (employee.teamId() != null) {
+            addTeamCoverageRejection(
+                    rejectionReasons, employee.teamId(), conn);
         }
-        LeaveStatus status = rejected
-                ? LeaveStatus.REJECTED
-                : LeaveStatus.PENDING;
+
+        LeaveStatus status = rejectionReasons.isEmpty()
+                ? LeaveStatus.PENDING
+                : LeaveStatus.REJECTED;
+
         LeaveRequestDto request = new LeaveRequestDto(
                 null,
                 employeeId,
@@ -103,26 +131,43 @@ public class CreateLeaveRequest implements Command<CreateLeaveRequestResult> {
                 type.name(),
                 status.name()
         );
+
         int requestId = requests.insert(request, conn);
-        return new CreateLeaveRequestResult(requestId, status.name()
+
+        String message = rejectionReasons.isEmpty()
+                ? MESSAGE_SUCCESS
+                : MESSAGE_REJECTION_PREFIX
+                + String.join("\n", rejectionReasons);
+
+        return new CreateLeaveRequestResult(
+                requestId,
+                status.name(),
+                message
         );
     }
 
-    private boolean violatesAnnualBalance(Connection conn) {
+    private void addAnnualBalanceRejection(
+            List<String> rejectionReasons,
+            Connection conn) {
+
         try {
-            LeaveRequestRules.validateAnnualBalance(employeeId, startDate, endDate, type, conn);
-            return false;
+            LeaveRequestRules.validateAnnualBalance(
+                    employeeId, startDate, endDate, type, conn);
         } catch (BusinessException exception) {
-            return true;
+            rejectionReasons.add(exception.getMessage());
         }
     }
 
-    private boolean violatesTeamCoverage(int teamId, Connection conn) {
+    private void addTeamCoverageRejection(
+            List<String> rejectionReasons,
+            int teamId,
+            Connection conn) {
+
         try {
-            LeaveRequestRules.validateTeamCoverage(employeeId, teamId, startDate, endDate, conn);
-            return false;
+            LeaveRequestRules.validateTeamCoverage(
+                    employeeId, teamId, startDate, endDate, conn);
         } catch (BusinessException exception) {
-            return true;
+            rejectionReasons.add(exception.getMessage());
         }
     }
 

@@ -25,6 +25,7 @@ public class FacilityCreator {
         facility.setName(dto.name());
         facility.setAlias(dto.alias());
         facility.setType(FacilityType.fromString(dto.type()));
+        facility.setCapacity(dto.capacity());
         return facility;
     }
 

@@ -120,7 +120,7 @@ public class ClubManagementWindow extends JFrame implements ParentScreen {
                 this.selectedEmployee = employee;
                 String screenToShow = switch (selectedEmployee.getRole()) {
                     case ADMIN -> AdminPanel.SCREEN_NAME;
-                    case EMPLOYEE -> EmployeePanel.SCREEN_NAME;
+                    case EMPLOYEE, TRAINER -> EmployeePanel.SCREEN_NAME;
                     default -> LOGIN_SCREEN_NAME;
                 };
                 // TODO delete

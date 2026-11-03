@@ -5,11 +5,22 @@ import ips.clubmanagement.model.entity.IncidentType;
 
 import java.sql.Connection;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface IncidentGateway {
 
     record IncidentDto(Integer id, String facilityName, String type, String status, String description, Timestamp createdAt, String employeeName) {}
+    record IncidentRecord(Integer id,
+                          Integer facilityId,
+                          Integer creatorId,
+                          Integer assigneeId,
+                          String type,
+                          String status,
+                          String description,
+                          Timestamp createdAt
+                          ) {}
 
     Integer findExisting(
             int facilityId,
@@ -54,4 +65,40 @@ public interface IncidentGateway {
             throws PersistenceException;
     int updateStatusIfAssigned(int incidenId, int employeeId, String newStatus, Connection conn)
             throws PersistenceException;
+
+    Optional<IncidentRecord> findById(int incidentId, Connection conn) throws PersistenceException;
+
+
+    record AdminIncidentDto(
+            Integer id,
+            String facilityName,
+            String type,
+            String status,
+            String description,
+            Timestamp createdAt,
+            Integer creatorId,
+            String creatorName,
+            Integer assigneeId,
+            String assigneeName,
+            Integer teamId
+    ) {}
+
+    List<AdminIncidentDto> findForAdmin(
+            LocalDate date,
+            IncidentType type,
+            Integer creatorId,
+            Integer assigneeId,
+            Connection conn
+    ) throws PersistenceException;
+
+    Optional<AdminIncidentDto> findDetailsForAdmin(
+            int incidentId,
+            Connection conn
+    ) throws PersistenceException;
+
+
+    int reassign(int incidentId, int newEmployeeId, Integer previousEmployeeId, Connection conn) throws PersistenceException;
+
+
+
 }

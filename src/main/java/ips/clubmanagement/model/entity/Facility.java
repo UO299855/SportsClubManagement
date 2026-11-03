@@ -13,6 +13,7 @@ public class Facility {
     private FacilityType type;
     private Team team;
     private String alias;
+    private int capacity;
 
     @Override
     public boolean equals(Object o) {
