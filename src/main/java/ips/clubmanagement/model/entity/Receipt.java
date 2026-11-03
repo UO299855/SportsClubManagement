@@ -7,7 +7,7 @@ public class Receipt {
 
     private Integer id;
     private ReceiptStatus status;
-    private Integer clientId;
+    private Integer memberId;
     private Integer courseId;
     private LocalDate emissionDate;
     private LocalDate valueDate;
@@ -33,12 +33,12 @@ public class Receipt {
         this.status = status;
     }
 
-    public Integer getClientId() {
-        return clientId;
+    public Integer getMemberId() {
+        return memberId;
     }
 
-    public void setClientId(Integer clientId) {
-        this.clientId = clientId;
+    public void setMemberId(Integer memberId) {
+        this.memberId = memberId;
     }
 
     public Integer getCourseId() {
@@ -77,12 +77,12 @@ public class Receipt {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Receipt receipt = (Receipt) o;
-        return Objects.equals(clientId, receipt.clientId) && Objects.equals(courseId, receipt.courseId) && Objects.equals(valueDate, receipt.valueDate);
+        return Objects.equals(memberId, receipt.memberId) && Objects.equals(courseId, receipt.courseId) && Objects.equals(valueDate, receipt.valueDate);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(clientId, courseId, valueDate);
+        return Objects.hash(memberId, courseId, valueDate);
     }
 
     @Override
@@ -90,7 +90,7 @@ public class Receipt {
         return "Receipt{" +
                 "id=" + id +
                 ", status=" + status +
-                ", clientId=" + clientId +
+                ", memberId=" + memberId +
                 ", courseId=" + courseId +
                 ", emissionDate=" + emissionDate +
                 ", valueDate=" + valueDate +

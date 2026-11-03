@@ -8,7 +8,7 @@ public class ReceiptDtoBuilder {
 
     private Integer id;
     private Integer course_id;
-    private Integer client_id;
+    private Integer member_id;
     private LocalDate emission_date;
     private LocalDate value_date;
     private Double amount;
@@ -20,7 +20,7 @@ public class ReceiptDtoBuilder {
         if (dto != null) {
             this.id = dto.id();
             this.course_id = dto.courseId();
-            this.client_id = dto.clientId();
+            this.member_id = dto.memberId();
             this.emission_date = dto.emissionDate();
             this.value_date = dto.valueDate();
             this.amount = dto.amount();
@@ -39,7 +39,7 @@ public class ReceiptDtoBuilder {
     }
 
     public ReceiptDtoBuilder withClientId(Integer client_id) {
-        this.client_id = client_id;
+        this.member_id = client_id;
         return this;
     }
 
@@ -67,7 +67,7 @@ public class ReceiptDtoBuilder {
         return new ReceiptDto(
                 id,
                 course_id,
-                client_id,
+                member_id,
                 emission_date,
                 value_date,
                 amount,

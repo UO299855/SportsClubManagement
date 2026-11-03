@@ -9,7 +9,7 @@ public interface ReceiptGateway {
     record ReceiptDto(
             Integer id,
             Integer courseId,
-            Integer clientId,
+            Integer memberId,
             LocalDate emissionDate,
             LocalDate valueDate,
             Double amount,
