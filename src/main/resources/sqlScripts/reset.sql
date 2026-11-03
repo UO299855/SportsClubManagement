@@ -8,7 +8,7 @@ DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS course;
-DROP TABLE IF EXISTS member;
+DROP TABLE IF EXISTS club_member;
 DROP TABLE IF EXISTS water_measurement;
 DROP TABLE IF EXISTS incident_reporter;
 DROP TABLE IF EXISTS incident_comment;
@@ -19,7 +19,6 @@ DROP TABLE IF EXISTS schedule;
 DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
-DROP TABLE IF EXISTS member;
 
 
 -- ==========================================
@@ -67,7 +66,7 @@ CREATE TABLE facility (
 -- SOCIOS
 -- ==========================================
 
-CREATE TABLE member (
+CREATE TABLE club_member (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         name VARCHAR(100) NOT NULL,
                         birth_date DATE,
@@ -132,7 +131,7 @@ CREATE TABLE voucher_purchase (
                                   member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
 
-                                  FOREIGN KEY (member_id) REFERENCES member(id),
+                                  FOREIGN KEY (member_id) REFERENCES club_member(id),
 
                                   CHECK (quantity_discount_pct BETWEEN 0 AND 100),
                                   CHECK (member_discount_pct BETWEEN 0 AND 100),

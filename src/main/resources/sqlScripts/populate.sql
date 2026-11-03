@@ -16,7 +16,6 @@
 -- - Incidencias coherentes con tipos/estados del modelo
 -- =========================================================
 
-
 -- =========================================================
 -- 1. EQUIPOS
 -- =========================================================
@@ -117,7 +116,7 @@ INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Gimnasio Principal', 'GYM', 2, 40);
 
 INSERT INTO facility (name, type, alias, team_id, capacity)
-VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2),4;
+VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
@@ -783,3 +782,20 @@ VALUES (
            40.00,
            300.00
        );
+
+--==============================================
+--10. Socios
+--==============================================
+INSERT INTO CLUB_MEMBER (name, birth_date, large_family) VALUES
+    ('Carlos García', '1990-05-12', TRUE),
+    ('Laura Martínez', '1985-11-23', FALSE),
+    ('Miguel López', '2000-02-15', TRUE),
+    ('Ana Sánchez', '1995-07-30', FALSE),
+    ('David Fernández', '1988-09-10', TRUE),
+    ('Lucía Pérez', '2002-03-18', FALSE),
+    ('Javier Gómez', '1975-12-05', TRUE),
+    ('Marta Ruiz', '1998-06-22', FALSE),
+    ('Pablo Díaz', '1992-01-14', TRUE),
+    ('Elena Moreno', '2001-08-09', FALSE);
+
+commit;

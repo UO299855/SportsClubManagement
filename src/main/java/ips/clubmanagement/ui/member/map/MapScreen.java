@@ -3,6 +3,7 @@ package ips.clubmanagement.ui.member.map;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.ui.component.SearchableCombo;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
@@ -17,7 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class MapScreen extends AbstractReturnScreen {
+public class MapScreen extends AbstractReturnScreen<Member> {
 
     private final JavaBridge javaBridge = new JavaBridge(this);
     private final FacilityService facilityService = Factories.service.createFacilityService();
@@ -30,7 +31,7 @@ public class MapScreen extends AbstractReturnScreen {
     private FacilitySidePanel facilitySidePanel;
 
 
-    public MapScreen(ParentScreen parent) {
+    public MapScreen(ParentScreen<Member> parent) {
         super(parent,true); initCenterPanel();
     }
 
@@ -97,7 +98,7 @@ public class MapScreen extends AbstractReturnScreen {
     }
 
     @Override
-    public void onShow(Employee e) {
+    public void onShow(Member m) {
         Set<String> supportedAliases = GeoJsonFetcher.fetchFacilityData().keySet();
         this.facilitiesWithSupport = this.facilityService.getAllFacilities()
                 .stream()

@@ -13,7 +13,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.List;
 
-public class DeleteEmployeePanel extends AbstractReturnScreen {
+public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
 
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
@@ -23,12 +23,12 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
     private final JButton deleteButton = new JButton("Eliminar empleado");
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
 
-    public DeleteEmployeePanel(ParentScreen parent) {
+    public DeleteEmployeePanel(ParentScreen<Employee> parent) {
         super(parent);
         initializePanel(parent);
     }
 
-    private void initializePanel(ParentScreen parent) {
+    private void initializePanel(ParentScreen<Employee> parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 20));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -74,7 +74,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen {
         }
     }
 
-    private void deleteEmployee(ParentScreen parent) {
+    private void deleteEmployee(ParentScreen<Employee> parent) {
         Employee employee = (Employee) employeeComboBox.getSelectedItem();
         if (employee == null) return;
         int answer = confirmDeletion(employee);
