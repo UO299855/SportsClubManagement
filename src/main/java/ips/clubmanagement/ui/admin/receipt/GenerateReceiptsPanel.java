@@ -47,7 +47,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
             Locale.forLanguageTag("es-ES"));
 
     private final ReceiptService service;
-    private final Map<Integer, PendingReceipt> selected = new LinkedHashMap<>();
+    private final Map<Integer, PendingReceipt> selected;
 
     private JPanel centerPanel;
     private JComboBox<MemberOption> memberCombo;
@@ -63,8 +63,10 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
     private boolean updatingFilters;
 
     public GenerateReceiptsPanel(ReceiptManagementPanel parent) {
-        super(parent);
+        super(parent, true);
         this.service = Factories.service.createReceiptService();
+        this.selected = new LinkedHashMap<>();
+        initCenterPanel();
     }
 
     @Override
