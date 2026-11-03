@@ -783,3 +783,39 @@ VALUES (
            40.00,
            300.00
        );
+
+-- =========================================================
+-- 10. SOCIOS DE PRUEBA - HU 35924
+-- =========================================================
+
+-- Menor de edad y familia numerosa (+10%)
+INSERT INTO member (name, birth_date, large_family)
+VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE);
+
+-- Adulto sin condiciones especiales (0%)
+INSERT INTO member (name, birth_date, large_family)
+VALUES ('Socio adulto', '1990-04-20', FALSE);
+
+-- Mayor de 65 años (+5%)
+INSERT INTO member (name, birth_date, large_family)
+VALUES ('Socio mayor', '1950-01-10', FALSE);
+
+-- Adulto y familia numerosa (+5%)
+INSERT INTO member (name, birth_date, large_family)
+VALUES ('Socio familia numerosa', '1985-08-12', TRUE);
+
+
+-- =========================================================
+-- 11. TIPOS DE BONOS DE PRUEBA - HU 35924
+-- =========================================================
+
+-- Precios provisionales para probar la HU
+
+INSERT INTO voucher_type (name, facility_type, price)
+VALUES ('Bono piscina', 'POOL', 20.00);
+
+INSERT INTO voucher_type (name, facility_type, price)
+VALUES ('Bono gimnasio', 'GYM', 30.00);
+
+INSERT INTO voucher_type (name, facility_type, price)
+VALUES ('Bono tenis', 'TENNIS_COURT', 15.00);

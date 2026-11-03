@@ -1,24 +1,36 @@
 package ips.clubmanagement.model.service.impl;
 
-import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.ServiceFactory;
+
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.course.impl.CourseServiceImpl;
-import ips.clubmanagement.model.service.facilty.FacilityService;
-import ips.clubmanagement.model.service.ServiceFactory;
-import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
-import ips.clubmanagement.model.service.notification.NotificationService;
-import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
-import ips.clubmanagement.model.service.schedule.ScheduleService;
-import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
-import ips.clubmanagement.model.service.team.TeamService;
+
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.employee.impl.EmployeeServiceImpl;
+
+import ips.clubmanagement.model.service.facilty.FacilityService;
+import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
+
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
+
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
+
+import ips.clubmanagement.model.service.notification.NotificationService;
+import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
+
+import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
+
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.swimmingpool.impl.PoolMonitorServiceImpl;
+
+import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.team.impl.TeamServiceImpl;
+
+import ips.clubmanagement.model.service.voucher.VoucherService;
+import ips.clubmanagement.model.service.voucher.impl.VoucherServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
 
@@ -35,31 +47,33 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final LeaveRequestService leaveRequestService;
     private final NotificationService notificationService;
 
+    // HU 35924
+    private final VoucherService voucherService;
+
     private ServiceFactoryImpl() {
+
         this.courseService = new CourseServiceImpl();
 
-        this.employeeService =
-                new EmployeeServiceImpl();
+        this.employeeService = new EmployeeServiceImpl();
 
-        this.facilityService =
-                new FacilityServiceImpl();
+        this.facilityService = new FacilityServiceImpl();
 
-        this.scheduleService =
-                new ScheduleServiceImpl();
+        this.scheduleService = new ScheduleServiceImpl();
 
-        this.teamService =
-                new TeamServiceImpl();
+        this.teamService = new TeamServiceImpl();
 
-        this.incidentService =
-                new IncidentServiceImpl();
+        this.incidentService = new IncidentServiceImpl();
 
-        this.poolMonitorService =
-                new PoolMonitorServiceImpl();
+        this.poolMonitorService = new PoolMonitorServiceImpl();
 
         this.leaveRequestService =
                 new LeaveRequestServiceImpl();
 
-        this.notificationService = new NotificationServiceImpl();
+        this.notificationService =
+                new NotificationServiceImpl();
+
+        // HU 35924
+        this.voucherService = new VoucherServiceImpl();
     }
 
     public static ServiceFactory getInstance() {
@@ -77,7 +91,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     }
 
     @Override
-    public PoolMonitorService createPoolMonitor() { return this.poolMonitorService; }
+    public PoolMonitorService createPoolMonitor() {
+        return this.poolMonitorService;
+    }
 
     @Override
     public FacilityService createFacilityService() {
@@ -95,7 +111,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     }
 
     @Override
-    public LeaveRequestService createLeaveRequestService() { return this.leaveRequestService; }
+    public LeaveRequestService createLeaveRequestService() {
+        return this.leaveRequestService;
+    }
 
     @Override
     public IncidentService forIncident() {
@@ -107,4 +125,8 @@ public class ServiceFactoryImpl implements ServiceFactory {
         return this.notificationService;
     }
 
+    @Override
+    public VoucherService createVoucherService() {
+        return this.voucherService;
+    }
 }
