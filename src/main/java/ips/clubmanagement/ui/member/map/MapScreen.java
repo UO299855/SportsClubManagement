@@ -10,7 +10,6 @@ import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.DialogUtil;
 import javafx.embed.swing.JFXPanel;
-import java.util.List;
 
 import javax.swing.*;
 import java.awt.*;
