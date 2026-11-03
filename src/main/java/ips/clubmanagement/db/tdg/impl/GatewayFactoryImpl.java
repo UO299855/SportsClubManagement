@@ -17,6 +17,9 @@ import ips.clubmanagement.db.tdg.incident.impl.IncidentCommentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
 
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
+import ips.clubmanagement.db.tdg.inscription.impl.InscriptionGatewayImpl;
+
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.leave_request.impl.LeaveRequestGatewayImpl;
 
@@ -60,6 +63,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final WaterMeasurementGateway waterMeasurementGateway;
     private final LeaveRequestGateway leaveRequestGateway;
     private final ReceiptGateway receiptGateway;
+    private final InscriptionGateway inscriptionGateway;
     private final NotificationGateway notificationGateway;
 
     // Gateways HU 35924
@@ -82,6 +86,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
         this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
         this.leaveRequestGateway = new LeaveRequestGatewayImpl();
+        this.inscriptionGateway = new InscriptionGatewayImpl();
         this.notificationGateway = new NotificationGatewayImpl();
 
         // Gateways HU 35924
@@ -174,4 +179,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     @Override
     public ReceiptGateway createReceiptGateway() {return this.receiptGateway;}
+
+    @Override
+    public InscriptionGateway createInscriptionGateway() {return this.inscriptionGateway;}
 }

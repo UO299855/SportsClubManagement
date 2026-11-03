@@ -7,6 +7,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.member.MemberGateway;
 import ips.clubmanagement.db.tdg.notification.NotificationGateway;
@@ -50,4 +51,6 @@ public interface GatewayFactory {
     VoucherGateway createVoucherGateway();
 
     ReceiptGateway createReceiptGateway();
+
+    InscriptionGateway createInscriptionGateway();
 }

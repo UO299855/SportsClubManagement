@@ -4,6 +4,7 @@ import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
+import ips.clubmanagement.ui.admin.receipt.ReceiptManagementPanel;
 import ips.clubmanagement.ui.admin.schedule.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.admin.employee.ManageEmployeesPanel;
 import ips.clubmanagement.ui.admin.team.CreateTeamScreen;
@@ -40,6 +41,7 @@ public class AdminPanel extends AbstractIntermediateScreen {
         menuScreens.add(new CreateTeamScreen(this));
         menuScreens.add(new ManageLeaveRequestsPanel(this));
         menuScreens.add(new ManageIncidentsPanel(this));
+        menuScreens.add(new ReceiptManagementPanel(this));
 
         return menuScreens;
     }

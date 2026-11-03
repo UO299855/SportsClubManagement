@@ -7,6 +7,8 @@ DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
+DROP TABLE IF EXISTS receipt;
+DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS member;
 DROP TABLE IF EXISTS water_measurement;
@@ -19,7 +21,6 @@ DROP TABLE IF EXISTS schedule;
 DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
-DROP TABLE IF EXISTS receipt;
 
 
 -- ==========================================
@@ -102,6 +103,22 @@ CREATE TABLE course (
                             OR thursday OR friday OR saturday),
                         FOREIGN KEY (trainer_id) REFERENCES employee(id),
                         FOREIGN KEY (facility_id) REFERENCES facility(id)
+);
+
+
+-- ==========================================
+-- INSCRIPCIONES MENSUALES A CURSILLOS
+-- ==========================================
+
+CREATE TABLE inscriptions (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        member_id INT NOT NULL,
+                        course_id INT NOT NULL,
+                        inscription_date DATE NOT NULL,
+                        inscription_month DATE NOT NULL,
+                        FOREIGN KEY (member_id) REFERENCES member(id),
+                        FOREIGN KEY (course_id) REFERENCES course(id),
+                        UNIQUE (member_id, course_id, inscription_month)
 );
 
 
@@ -326,6 +343,7 @@ CREATE TABLE receipt (
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL, -- 'GENERATED', 'ISSUED', 'ACCEPTED', 'RETURNED'
+                            UNIQUE (member_id, course_id, value_date),
                             FOREIGN KEY (course_id) REFERENCES course(id),
                             FOREIGN KEY (member_id) REFERENCES member(id)
 );
