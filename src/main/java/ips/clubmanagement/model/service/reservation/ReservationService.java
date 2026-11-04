@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface ReservationService {
 
-    List<Reservation> reservationsForMember(Member member);
+    List<Reservation> reservationsForMember(int memberId);
+    List<Reservation> reservationsForFacility(int facilityId);
 }

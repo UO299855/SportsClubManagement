@@ -10,7 +10,5 @@ public class Factories {
     public static final ServiceFactory service = ServiceFactoryImpl.getInstance();
 
 
-    private Factories(){
-
-    }
+    private Factories(){}
 }

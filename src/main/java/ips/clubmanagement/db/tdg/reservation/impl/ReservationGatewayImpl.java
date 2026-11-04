@@ -13,13 +13,24 @@ public class ReservationGatewayImpl implements ReservationGateway {
             "src/main/resources/queries/reservation.properties");
 
     @Override
-    public List<ReservationDto> findByMemberId(Integer memberId, Connection conn) {
+    public List<ReservationDto> findByMemberId(int memberId, Connection conn) {
         String query = QUERIES.getProperty("reservation.findByMemberId");
         return AppDatabase.executeQueryPojo(
                 ReservationDto.class,
                 query,
                 conn,
                 memberId
+        );
+    }
+
+    @Override
+    public List<ReservationDto> findByFacilityId(int facilityId, Connection conn) {
+        String query = QUERIES.getProperty("reservation.findByFacilityId");
+        return AppDatabase.executeQueryPojo(
+                ReservationDto.class,
+                query,
+                conn,
+                facilityId
         );
     }
 }

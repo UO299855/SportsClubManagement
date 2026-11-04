@@ -53,4 +53,8 @@ class FacilitySidePanel extends JPanel {
         setVisible(true);
     }
 
+    Facility getSelectedFacility() {
+        return this.selectedFacility;
+    }
+
 }

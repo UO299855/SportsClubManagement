@@ -31,6 +31,7 @@ public class MemberGatewayImpl implements MemberGateway {
 
     @Override
     public List<MemberDto> findByIds(Collection<Integer> memberIds, Connection conn) throws PersistenceException {
+        if (memberIds.isEmpty()) return List.of();
         String query = PropertiesUtil.fillPlaceholders(QUERIES, "member.findByIds", memberIds);
         return AppDatabase.executeQueryPojo(
                 MemberDto.class,

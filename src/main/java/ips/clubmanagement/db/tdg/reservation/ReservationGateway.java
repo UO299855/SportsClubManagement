@@ -1,5 +1,7 @@
 package ips.clubmanagement.db.tdg.reservation;
 
+import ips.clubmanagement.model.entity.Reservation;
+
 import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,5 +15,6 @@ public interface ReservationGateway {
         int durationHours
     ){}
 
-    List<ReservationDto> findByMemberId(Integer memberId, Connection conn);
+    List<ReservationDto> findByMemberId(int memberId, Connection conn);
+    List<ReservationDto> findByFacilityId(int facilityId, Connection conn);
 }

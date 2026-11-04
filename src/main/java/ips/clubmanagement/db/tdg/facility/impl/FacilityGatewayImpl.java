@@ -31,6 +31,7 @@ public class FacilityGatewayImpl implements FacilityGateway {
 
     @Override
     public List<FacilityDto> findByIds(Collection<Integer> ids, Connection conn) throws PersistenceException {
+        if(ids.isEmpty()) return List.of();
         String query = PropertiesUtil.fillPlaceholders(QUERIES, "facility.findByIds", ids);
         return AppDatabase.executeQueryPojo(FacilityDto.class, query, conn, ids.toArray());
     }
@@ -78,12 +79,6 @@ public class FacilityGatewayImpl implements FacilityGateway {
         String query = QUERIES.getProperty("facility.delete");
         int rowsAffected = AppDatabase.executeUpdate(query, conn, id);
         return rowsAffected > 0;
-    }
-
-    @Override
-    public List<FacilityDto> findWithoutTeam(Connection conn) throws PersistenceException {
-        String query = QUERIES.getProperty("facility.findWithoutTeam");
-        return AppDatabase.executeQueryPojo(FacilityDto.class, query, conn);
     }
 
     @Override

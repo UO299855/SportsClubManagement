@@ -12,6 +12,8 @@ import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.impl.ReceiptServiceImpl;
+import ips.clubmanagement.model.service.reservation.ReservationService;
+import ips.clubmanagement.model.service.reservation.impl.ReservationServiceImpl;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
 import ips.clubmanagement.model.service.team.TeamService;
@@ -29,46 +31,19 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private static final ServiceFactory INSTANCE =
             new ServiceFactoryImpl();
 
-    private final ScheduleService scheduleService;
-    private final CourseService courseService;
-    private final EmployeeService employeeService;
-    private final FacilityService facilityService;
-    private final TeamService teamService;
-    private final IncidentService incidentService;
-    private final PoolMonitorService poolMonitorService;
-    private final LeaveRequestService leaveRequestService;
-    private final NotificationService notificationService;
-    private final MemberService memberService;
-    private final ReceiptService receiptService;
+    private final ScheduleService scheduleService = new ScheduleServiceImpl();
+    private final CourseService courseService = new CourseServiceImpl();
+    private final EmployeeService employeeService = new EmployeeServiceImpl();
+    private final FacilityService facilityService = new FacilityServiceImpl();
+    private final TeamService teamService = new TeamServiceImpl();
+    private final IncidentService incidentService = new IncidentServiceImpl();
+    private final PoolMonitorService poolMonitorService = new PoolMonitorServiceImpl();
+    private final LeaveRequestService leaveRequestService = new LeaveRequestServiceImpl();
+    private final NotificationService notificationService = new NotificationServiceImpl();
+    private final MemberService memberService = new MemberServiceImpl();
+    private final ReceiptService receiptService = new ReceiptServiceImpl();
+    private final ReservationService reservationService = new ReservationServiceImpl();
 
-    private ServiceFactoryImpl() {
-        this.courseService = new CourseServiceImpl();
-
-        this.employeeService =
-                new EmployeeServiceImpl();
-
-        this.facilityService =
-                new FacilityServiceImpl();
-
-        this.scheduleService =
-                new ScheduleServiceImpl();
-
-        this.teamService =
-                new TeamServiceImpl();
-
-        this.incidentService =
-                new IncidentServiceImpl();
-
-        this.poolMonitorService =
-                new PoolMonitorServiceImpl();
-
-        this.leaveRequestService =
-                new LeaveRequestServiceImpl();
-
-        this.notificationService = new NotificationServiceImpl();
-        this.memberService = new MemberServiceImpl() ;
-        this.receiptService = new ReceiptServiceImpl();
-    }
 
     public static ServiceFactory getInstance() {
         return INSTANCE;
@@ -123,6 +98,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public ReceiptService createReceiptService() {
         return this.receiptService;
+    }
+
+    @Override
+    public ReservationService createReservationService() {
+        return this.reservationService;
     }
 
 }
