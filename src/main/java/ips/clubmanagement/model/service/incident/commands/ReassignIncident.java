@@ -138,10 +138,19 @@ public class ReassignIncident implements Command<Void> {
         // 7. Cambiar responsable.
         // Si newEmployeeId es null, queda sin asignar.
         // El estado de la incidencia se modifica a OPEN si queda sin reasignar
+
+        // Si quitamos el responsable, pasa a OPEN.
+        // Si asignamos otro empleado, conserva su estado.
+        String newStatus = newEmployeeId == null
+                ? IncidentStatus.OPEN.name()
+                : status;
+
+        // Actualizar responsable y estado
         int updated = incidents.reassign(
                 incidentId,
                 newEmployeeId,
-                previousEmployeeId,
+                newStatus,
+                status,
                 conn
         );
 
@@ -149,6 +158,7 @@ public class ReassignIncident implements Command<Void> {
             throw new IllegalStateException(
                     "Incident could not be reassigned because it changed");
         }
+
 
         // 8. Registrar el cambio en el historial
         history.add(

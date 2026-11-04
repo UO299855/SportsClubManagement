@@ -281,20 +281,24 @@ public class IncidentGatewayImpl implements IncidentGateway {
         return result.stream().findFirst();
     }
 
-
     @Override
-    public int reassign(int incidentId, Integer newEmployeeId,
-            Integer previousEmployeeId,
+    public int reassign(
+            int incidentId,
+            Integer newEmployeeId,
+            String newStatus,
+            String previousStatus,
             Connection conn) throws PersistenceException {
 
         return AppDatabase.executeUpdate(
                 QUERIES.getProperty("incident.reassign"),
                 conn,
                 newEmployeeId,
+                newStatus,
                 incidentId,
-                previousEmployeeId
+                previousStatus
         );
     }
+
 
 
 
