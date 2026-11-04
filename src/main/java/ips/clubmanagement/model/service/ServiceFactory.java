@@ -9,32 +9,24 @@ import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
+import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.team.TeamService;
 
 public interface ServiceFactory {
-
     CourseService createCourseService();
-
     IncidentService forIncident();
-
     FacilityService createFacilityService();
-
     TeamService createTeamService();
-
     EmployeeService createEmployeeService();
-
     PoolMonitorService createPoolMonitor();
-
     ScheduleService createScheduleService();
-
     LeaveRequestService createLeaveRequestService();
-
     NotificationService createNotificationService();
-
     MemberService createMemberService();
     ReceiptService createReceiptService();
+    ReservationService createReservationService();
     ReceiptBatchService createReceiptBatchService();
 
 }

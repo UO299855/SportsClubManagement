@@ -2,6 +2,7 @@ package ips.clubmanagement.ui.member.map;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ips.clubmanagement.util.CollectionsUtil;
 import javafx.application.Platform;
 import javafx.concurrent.Worker;
 import javafx.embed.swing.JFXPanel;
@@ -10,7 +11,9 @@ import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import netscape.javascript.JSObject;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class JavaBridge {
 
@@ -19,6 +22,7 @@ public class JavaBridge {
 
     private WebEngine webEngine;
     private WebView webView;
+    private boolean loaderSucceeded = false;
 
     public JavaBridge(MapScreen mapScreen) {
         this.mapScreen = mapScreen;
@@ -60,11 +64,19 @@ public class JavaBridge {
         }
     }
 
-    private void jsMapLoadFacilities() {
-        String mapArg = mapToJson(GeoJsonFetcher.fetchFacilityData());
+    void jsMapLoadFacilities(Set<String> filteredAliases) {
+        var supportedData = GeoJsonFetcher.fetchFacilityData();
+        var filteredData = CollectionsUtil.toMap(
+            supportedData
+                .entrySet()
+                .stream()
+                .filter(entry -> filteredAliases.contains(entry.getKey())),
+                Map.Entry::getKey,
+                Map.Entry::getValue);
+
         executeScript(String.format(
                 "loadFacilities(%s)",
-                mapArg));
+                mapToJson(filteredData)));
     }
 
     public void highlight(String name) {
@@ -83,7 +95,7 @@ public class JavaBridge {
             engine.getLoadWorker().stateProperty().addListener(
                     (obs, oldState, newState) -> {
                         if (newState == Worker.State.SUCCEEDED) {
-                            this.jsMapLoadFacilities();
+                            this.loaderSucceeded = true;
                         }
                     }
             );

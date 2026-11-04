@@ -2,6 +2,7 @@ package ips.clubmanagement.db.tdg.inscription;
 
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,14 @@ public interface InscriptionGateway {
             LocalDate inscriptionDate,
             LocalDate inscriptionMonth
     ) {}
+
+    record WaitingMemberDto(Integer id, Integer memberId, String memberName,
+                            LocalDateTime requestedAt) {}
+
+    List<InscriptionDto> findByCourse(int courseId, Connection conn);
+    List<WaitingMemberDto> findWaitingList(int courseId, Connection conn);
+    int insertWaitingMember(int courseId, int memberId, Connection conn);
+    boolean deleteWaitingMember(int id, Connection conn);
 
     /**
      * Finds an inscription by its id.

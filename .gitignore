@@ -5,6 +5,8 @@ target
 # generated SEPA files
 exports/
 
+node_modules
+
 .project
 .classpath
 .settings

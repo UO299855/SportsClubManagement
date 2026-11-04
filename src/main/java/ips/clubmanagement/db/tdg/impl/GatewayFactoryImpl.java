@@ -3,6 +3,10 @@ package ips.clubmanagement.db.tdg.impl;
 import ips.clubmanagement.db.tdg.*;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
+import ips.clubmanagement.db.tdg.GatewayFactory;
+
+import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
 
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
@@ -37,6 +41,8 @@ import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
 import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
+import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
+import ips.clubmanagement.db.tdg.reservation.impl.ReservationGatewayImpl;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
@@ -80,6 +86,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final VoucherTypeGateway voucherTypeGateway;
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
+    private final ReservationGateway reservationGateway;
 
     private GatewayFactoryImpl(){
         this.receiptGateway = new ReceiptGatewayImpl();
@@ -106,6 +113,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.voucherTypeGateway = new VoucherTypeGatewayImpl();
         this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
         this.voucherGateway = new VoucherGatewayImpl();
+
+        this.reservationGateway = new ReservationGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -203,4 +212,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     @Override
     public InscriptionGateway createInscriptionGateway() {return this.inscriptionGateway;}
+
+    @Override
+    public ReservationGateway createReservationGateway() {
+        return this.reservationGateway;
+    }
 }

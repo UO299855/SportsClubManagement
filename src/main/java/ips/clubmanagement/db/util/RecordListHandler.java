@@ -14,7 +14,7 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
 
     public RecordListHandler(Class<T> recordClass) {
         if (!recordClass.isRecord()) {
-            throw new IllegalArgumentException(recordClass.getName() + " not a Java redord");
+            throw new IllegalArgumentException(recordClass.getName() + " not a Java record");
         }
         this.recordClass = recordClass;
     }
