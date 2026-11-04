@@ -22,7 +22,6 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.NumberFormatter;
 import java.awt.*;
 import java.time.DayOfWeek;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +46,6 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
     private final JComboBox<Employee> trainerComboBox = new JComboBox<>();
     private final JComboBox<Facility> facilityComboBox = new JComboBox<>();
     private final JList<String> waitingList = new JList<>();
-    private final JComboBox<LocalDate> waitingMonthComboBox = new JComboBox<>();
     private final JLabel availablePlacesLabel = new JLabel(" ");
     private final JButton saveButton = new JButton("Guardar");
     private final CourseService courseService = Factories.service.createCourseService();
@@ -164,14 +162,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         header.add(saveButton, BorderLayout.EAST);
         JPanel controls = new JPanel(new BorderLayout(0, 8));
         controls.add(header, BorderLayout.NORTH);
-        JPanel monthPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        monthPanel.add(new JLabel("Mes: "));
-        ComboUtil.setComboBoxDisplay(waitingMonthComboBox,
-                month -> month.format(DateTimeFormatter.ofPattern("MM/yyyy")));
-        monthPanel.add(waitingMonthComboBox);
-        monthPanel.add(Box.createHorizontalStrut(15));
-        monthPanel.add(availablePlacesLabel);
-        controls.add(monthPanel, BorderLayout.CENTER);
+        controls.add(availablePlacesLabel, BorderLayout.CENTER);
         panel.add(controls, BorderLayout.NORTH);
 
         waitingList.setVisibleRowCount(5);
@@ -188,7 +179,6 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
     private void initializeListeners() {
         saveButton.addActionListener(event -> saveCourse());
         courseComboBox.addActionListener(event -> updateFormState());
-        waitingMonthComboBox.addActionListener(event -> loadWaitingList());
         trainerComboBox.addActionListener(event -> updateSaveButton());
         facilityComboBox.addActionListener(event -> updateSaveButton());
         startTimePicker.addTimeChangeListener(event -> updateSaveButton());
@@ -231,7 +221,6 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         if (newCourse) clearForm();
         loadingData = true;
         try {
-            waitingMonthComboBox.removeAllItems();
             if (newCourse) {
                 ComboUtil.resetComboValues(trainerComboBox, availableTrainers);
                 ComboUtil.resetComboValues(facilityComboBox, availableFacilities);
@@ -252,14 +241,6 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
                 ComboUtil.resetComboValues(facilityComboBox, List.of(selected.getFacility()));
                 trainerComboBox.setSelectedItem(selected.getTrainer());
                 facilityComboBox.setSelectedItem(selected.getFacility());
-                LocalDate firstMonth = selected.getStartDate().withDayOfMonth(1);
-                LocalDate lastMonth = selected.getEndDate().withDayOfMonth(1);
-                for (LocalDate month = firstMonth; !month.isAfter(lastMonth); month = month.plusMonths(1)) {
-                    waitingMonthComboBox.addItem(month);
-                }
-                LocalDate currentMonth = LocalDate.now().withDayOfMonth(1);
-                waitingMonthComboBox.setSelectedItem(currentMonth.isBefore(firstMonth) ? firstMonth
-                        : currentMonth.isAfter(lastMonth) ? lastMonth : currentMonth);
             }
         } finally {
             loadingData = false;
@@ -276,7 +257,6 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         for (JCheckBox checkBox : dayCheckBoxes) {
             checkBox.setEnabled(newCourse);
         }
-        waitingMonthComboBox.setEnabled(!newCourse);
         loadWaitingList();
         updateSaveButton();
     }
@@ -286,14 +266,13 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         waitingList.setListData(new String[0]);
         availablePlacesLabel.setText(" ");
         Course selected = (Course) courseComboBox.getSelectedItem();
-        LocalDate month = (LocalDate) waitingMonthComboBox.getSelectedItem();
-        if (selected == null || selected.getId() == null || month == null) {
+        if (selected == null || selected.getId() == null) {
             waitingList.setListData(new String[]{"Selecciona un cursillo para consultar su lista de espera."});
             waitingList.setEnabled(false);
             return;
         }
         try {
-            var state = courseService.getWaitingList(selected.getId(), month);
+            var state = courseService.getWaitingList(selected.getId());
             availablePlacesLabel.setText("Plazas libres: " + state.availablePlaces());
             waitingList.setEnabled(true);
             DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");

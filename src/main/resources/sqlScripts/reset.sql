@@ -125,18 +125,17 @@ CREATE TABLE inscriptions (
 
 
 -- ==========================================
--- LISTA DE ESPERA MENSUAL DE CURSILLOS
+-- LISTA DE ESPERA DE CURSILLOS
 -- ==========================================
 
 CREATE TABLE course_waiting_list (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         member_id INT NOT NULL,
                         course_id INT NOT NULL,
-                        inscription_month DATE NOT NULL,
                         requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         FOREIGN KEY (member_id) REFERENCES club_member(id),
                         FOREIGN KEY (course_id) REFERENCES course(id),
-                        UNIQUE (member_id, course_id, inscription_month)
+                        UNIQUE (member_id, course_id)
 );
 
 

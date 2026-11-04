@@ -11,7 +11,6 @@ import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
 import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
 import ips.clubmanagement.model.service.course.commands.FindCourses;
-import java.time.LocalDate;
 import java.util.List;
 
 public class CourseServiceImpl implements CourseService {
@@ -39,18 +38,18 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public void addMemberToCourse(int courseId, int memberId, LocalDate month) {
-        CommandExecutor.execute(new AddMemberToCourse(courseId, memberId, month));
+    public void addMemberToCourse(int courseId, int memberId) {
+        CommandExecutor.execute(new AddMemberToCourse(courseId, memberId));
     }
 
     @Override
-    public void removeMemberFromCourse(int courseId, int memberId, LocalDate month) {
-        CommandExecutor.execute(new RemoveMemberFromCourse(courseId, memberId, month));
+    public void removeMemberFromCourse(int courseId, int memberId) {
+        CommandExecutor.execute(new RemoveMemberFromCourse(courseId, memberId));
     }
 
     @Override
-    public WaitingList getWaitingList(int courseId, LocalDate month) {
-        return CommandExecutor.execute(new GetCourseWaitingList(courseId, month));
+    public WaitingList getWaitingList(int courseId) {
+        return CommandExecutor.execute(new GetCourseWaitingList(courseId));
     }
 
     @Override

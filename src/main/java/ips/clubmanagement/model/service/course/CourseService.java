@@ -1,7 +1,6 @@
 package ips.clubmanagement.model.service.course;
 
 import ips.clubmanagement.model.entity.Course;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -12,8 +11,8 @@ public interface CourseService {
     int getAvailablePlaces(Course course);
     int validateCapacity(Course course);
     void createCourse(Course course);
-    void addMemberToCourse(int courseId, int memberId, LocalDate month);
-    void removeMemberFromCourse(int courseId, int memberId, LocalDate month);
-    WaitingList getWaitingList(int courseId, LocalDate month);
+    void addMemberToCourse(int courseId, int memberId);
+    void removeMemberFromCourse(int courseId, int memberId);
+    WaitingList getWaitingList(int courseId);
     List<Course> findAllCourses();
 }

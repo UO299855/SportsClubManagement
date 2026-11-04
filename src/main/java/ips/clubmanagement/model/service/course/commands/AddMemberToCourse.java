@@ -1,43 +1,39 @@
 package ips.clubmanagement.model.service.course.commands;
 
-import ips.clubmanagement.db.tdg.inscription.InscriptionGateway.InscriptionDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.command.Command;
 import java.sql.Connection;
-import java.time.LocalDate;
 
 public class AddMemberToCourse implements Command<Void> {
 
     private final int courseId;
     private final int memberId;
-    private final LocalDate month;
 
-    public AddMemberToCourse(int courseId, int memberId, LocalDate month) {
+    public AddMemberToCourse(int courseId, int memberId) {
         this.courseId = courseId;
         this.memberId = memberId;
-        this.month = CourseInscriptionPeriod.normalize(month);
     }
 
     @Override
     public Void execute(Connection conn) {
-        var course = CourseInscriptionPeriod.lockCourse(courseId, month, conn);
+        var course = CourseInscriptionPeriod.lockCourse(courseId, conn);
         if (Factories.persistence.createMemberGateway().findById(memberId, conn).isEmpty()) {
             throw new BusinessException("El socio seleccionado no existe.");
         }
         var gateway = Factories.persistence.createInscriptionGateway();
-        boolean enrolled = gateway.findByCourseAndMonth(courseId, month, conn).stream()
+        boolean enrolled = gateway.findByCourse(courseId, conn).stream()
                 .anyMatch(inscription -> inscription.memberId() == memberId);
-        boolean waiting = gateway.findWaitingList(courseId, month, conn).stream()
+        boolean waiting = gateway.findWaitingList(courseId, conn).stream()
                 .anyMatch(member -> member.memberId() == memberId);
         if (enrolled || waiting) {
-            throw new BusinessException("El socio ya está inscrito o en la lista de espera de ese mes.");
+            throw new BusinessException("El socio ya está inscrito o en la lista de espera del cursillo.");
         }
-        RemoveMemberFromCourse.fillAvailablePlaces(courseId, month, course.maxPlaces(), conn);
-        if (gateway.findByCourseAndMonth(courseId, month, conn).size() < course.maxPlaces()) {
-            gateway.insert(new InscriptionDto(null, memberId, courseId, LocalDate.now(), month), conn);
+        RemoveMemberFromCourse.fillAvailablePlaces(courseId, course, conn);
+        if (CourseInscriptionPeriod.availablePlaces(courseId, course, conn) > 0) {
+            CourseInscriptionPeriod.enroll(courseId, memberId, conn);
         } else {
-            gateway.insertWaitingMember(courseId, memberId, month, conn);
+            gateway.insertWaitingMember(courseId, memberId, conn);
         }
         return null;
     }

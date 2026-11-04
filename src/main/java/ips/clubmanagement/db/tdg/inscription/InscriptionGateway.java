@@ -19,9 +19,9 @@ public interface InscriptionGateway {
     record WaitingMemberDto(Integer id, Integer memberId, String memberName,
                             LocalDateTime requestedAt) {}
 
-    List<InscriptionDto> findByCourseAndMonth(int courseId, LocalDate month, Connection conn);
-    List<WaitingMemberDto> findWaitingList(int courseId, LocalDate month, Connection conn);
-    int insertWaitingMember(int courseId, int memberId, LocalDate month, Connection conn);
+    List<InscriptionDto> findByCourse(int courseId, Connection conn);
+    List<WaitingMemberDto> findWaitingList(int courseId, Connection conn);
+    int insertWaitingMember(int courseId, int memberId, Connection conn);
     boolean deleteWaitingMember(int id, Connection conn);
 
     /**
