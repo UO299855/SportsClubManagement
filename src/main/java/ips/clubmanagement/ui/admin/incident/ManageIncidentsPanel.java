@@ -442,17 +442,27 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
     private void reassignIncident() {
 
-        AdminIncidentDto incident =
-                getSelectedIncident();
+        AdminIncidentDto incident = getSelectedIncident();
 
         if (incident == null) {
             return;
         }
 
-        // Obtener empleados activos del mismo equipo
-        List<EmployeeOption> candidates =
-                new ArrayList<>();
+        // Opciones disponibles
+        List<EmployeeOption> candidates = new ArrayList<>();
 
+        // Nueva opción: quitar el responsable actual
+        if (incident.assigneeId() != null) {
+
+            candidates.add(
+                    new EmployeeOption(
+                            null,
+                            "Sin asignar (quitar responsable)"
+                    )
+            );
+        }
+
+        // Obtener empleados activos del mismo equipo
         for (Employee employee :
                 employeeService.findAllEmployees()) {
 
@@ -473,10 +483,12 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
             if (sameTeam && !sameEmployee) {
 
-                candidates.add(new EmployeeOption(
-                        employee.getId(),
-                        employee.getName()
-                ));
+                candidates.add(
+                        new EmployeeOption(
+                                employee.getId(),
+                                employee.getName()
+                        )
+                );
             }
         }
 
@@ -484,13 +496,13 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "No existen empleados disponibles "
-                            + "del mismo equipo.");
+                    "No existen opciones de reasignación disponibles."
+            );
 
             return;
         }
 
-        // Seleccionar nuevo responsable
+        // Seleccionar responsable o dejar sin asignar
         EmployeeOption selected =
                 (EmployeeOption) JOptionPane.showInputDialog(
                         this,
@@ -506,13 +518,30 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
             return;
         }
 
-        // Confirmar operación
+        boolean unassign = selected.id() == null;
+
+        // Mensaje de confirmación
+        String message;
+
+        if (unassign) {
+
+            message = "¿Quitar el responsable de la incidencia #"
+                    + incident.id()
+                    + "?\n"
+                    + "La incidencia conservará su estado actual: "
+                    + incident.status();
+
+        } else {
+
+            message = "¿Reasignar la incidencia #"
+                    + incident.id()
+                    + " a " + selected.name() + "?";
+        }
+
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "¿Reasignar la incidencia #"
-                        + incident.id()
-                        + " a " + selected.name() + "?",
-                "Confirmar reasignación",
+                message,
+                "Confirmar cambio de responsable",
                 JOptionPane.YES_NO_OPTION
         );
 
@@ -521,6 +550,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
         }
 
         try {
+
             incidentService.reassignIncident(
                     administrator.getId(),
                     incident.id(),
@@ -529,7 +559,10 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Incidencia reasignada correctamente.");
+                    unassign
+                            ? "Se ha quitado el responsable de la incidencia."
+                            : "Incidencia reasignada correctamente."
+            );
 
             loadIncidents();
 

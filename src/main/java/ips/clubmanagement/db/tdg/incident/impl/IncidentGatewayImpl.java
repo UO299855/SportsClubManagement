@@ -283,7 +283,7 @@ public class IncidentGatewayImpl implements IncidentGateway {
 
 
     @Override
-    public int reassign(int incidentId, int newEmployeeId,
+    public int reassign(int incidentId, Integer newEmployeeId,
             Integer previousEmployeeId,
             Connection conn) throws PersistenceException {
 

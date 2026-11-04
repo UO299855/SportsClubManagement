@@ -9,6 +9,20 @@ import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 
 public interface VoucherService {
 
+    // Presupuesto: calcula el importe sin registrar la compra
+    record PurchasePreview(
+            long quantity,
+            BigDecimal subtotal,
+            BigDecimal quantityDiscountPct,
+            BigDecimal memberDiscountPct,
+            BigDecimal totalPaid
+    ) {
+        public BigDecimal totalDiscountPct() {
+            return quantityDiscountPct.add(memberDiscountPct);
+        }
+    }
+
+    // Resultado de una compra registrada
     record PurchaseResult(
             int purchaseId,
             long quantity,
@@ -17,7 +31,6 @@ public interface VoucherService {
             BigDecimal memberDiscountPct,
             BigDecimal totalPaid
     ) {
-
         public BigDecimal totalDiscountPct() {
             return quantityDiscountPct.add(memberDiscountPct);
         }
@@ -26,6 +39,11 @@ public interface VoucherService {
     List<MemberDto> findAllMembers();
 
     List<VoucherTypeDto> findAllVoucherTypes();
+
+    PurchasePreview previewPurchase(
+            int memberId,
+            Map<Integer, Integer> quantities
+    );
 
     PurchaseResult purchaseVouchers(
             int memberId,

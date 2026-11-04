@@ -72,7 +72,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final ReceiptGateway receiptGateway;
     private final InscriptionGateway inscriptionGateway;
 
-    // HU 35924
+    // HU 35924 - Gateways necesarios
     private final VoucherTypeGateway voucherTypeGateway;
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;

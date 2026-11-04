@@ -97,7 +97,8 @@ public interface IncidentGateway {
     ) throws PersistenceException;
 
 
-    int reassign(int incidentId, int newEmployeeId, Integer previousEmployeeId, Connection conn) throws PersistenceException;
+    int reassign(int incidentId, Integer newEmployeeId,
+                 Integer previousEmployeeId, Connection conn) throws PersistenceException;
 
 
 

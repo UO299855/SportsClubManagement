@@ -570,11 +570,11 @@ class TestHU35924CompraBonos {
             LocalDate birthDate,
             boolean largeFamily) throws Exception {
 
-        String sql = """
-                INSERT INTO member
-                    (name, birth_date, large_family)
-                VALUES (?, ?, ?)
-                """;
+            String sql = """
+            INSERT INTO club_member
+                (name, birth_date, large_family)
+            VALUES (?, ?, ?)
+            """;
 
         try (PreparedStatement ps =
                      conn.prepareStatement(

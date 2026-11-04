@@ -9,6 +9,7 @@ import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.voucher.VoucherService;
 import ips.clubmanagement.model.service.voucher.commands.FindAllMembers;
 import ips.clubmanagement.model.service.voucher.commands.FindAllVoucherTypes;
+import ips.clubmanagement.model.service.voucher.commands.PreviewVoucherPurchase;
 import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
 
 public class VoucherServiceImpl implements VoucherService {
@@ -28,12 +29,28 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    public PurchasePreview previewPurchase(
+            int memberId,
+            Map<Integer, Integer> quantities) {
+
+        return CommandExecutor.execute(
+                new PreviewVoucherPurchase(
+                        memberId,
+                        quantities
+                )
+        );
+    }
+
+    @Override
     public PurchaseResult purchaseVouchers(
             int memberId,
             Map<Integer, Integer> quantities) {
 
         return CommandExecutor.execute(
-                new PurchaseVouchers(memberId, quantities)
+                new PurchaseVouchers(
+                        memberId,
+                        quantities
+                )
         );
     }
 }

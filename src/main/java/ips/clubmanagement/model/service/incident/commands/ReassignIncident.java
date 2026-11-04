@@ -19,9 +19,10 @@ public class ReassignIncident implements Command<Void> {
 
     private final int adminId;
     private final int incidentId;
-    private final int newEmployeeId;
 
-    // Gateways
+    // Puede ser null para quitar el responsable
+    private final Integer newEmployeeId;
+
     private final EmployeeGateway employees =
             Factories.persistence.createEmployeeGateway();
 
@@ -40,7 +41,7 @@ public class ReassignIncident implements Command<Void> {
     public ReassignIncident(
             int adminId,
             int incidentId,
-            int newEmployeeId) {
+            Integer newEmployeeId) {
 
         this.adminId = adminId;
         this.incidentId = incidentId;
@@ -57,11 +58,13 @@ public class ReassignIncident implements Command<Void> {
         var admin = employees.findById(adminId, conn)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
-                                "Administrator does not exist or is inactive"));
+                                "Administrator does not exist"));
 
-        if (!Role.ADMIN.name().equals(admin.role())) {
+        if (!Boolean.TRUE.equals(admin.isActive())
+                || !Role.ADMIN.name().equals(admin.role())) {
+
             throw new IllegalArgumentException(
-                    "Employee is not an administrator");
+                    "Employee is not an active administrator");
         }
 
         // 2. Recuperar la incidencia
@@ -70,7 +73,7 @@ public class ReassignIncident implements Command<Void> {
                         new IllegalArgumentException(
                                 "Incident does not exist"));
 
-        // 3. Comprobar el estado de la incidencia
+        // 3. Comprobar que su estado permite reasignar
         String status = incident.status();
 
         if (!IncidentStatus.OPEN.name().equals(status)
@@ -81,37 +84,60 @@ public class ReassignIncident implements Command<Void> {
                     "Incident cannot be reassigned in this state");
         }
 
-
-        // 4. Comprobar que el nuevo empleado existe y esta activo
-        var newEmployee = employees.findById(newEmployeeId, conn)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "New employee does not exist or is inactive"));
-
-        // 5. Recuperar la instalacion de la incidencia
-        var facility = facilities.findById(
-                        incident.facilityId(), conn)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Facility does not exist"));
-
-        // 6. Comprobar que pertenece al mismo equipo
-        if (newEmployee.teamId() == null
-                || !newEmployee.teamId().equals(facility.teamId())) {
-
-            throw new IllegalArgumentException(
-                    "Employee does not belong to the incident team");
-        }
-
-        // 7. No se puede reasignar al mismo empleado
+        // 4. Responsable actual
         Integer previousEmployeeId = incident.assigneeId();
 
+        // No tiene sentido quitar un responsable
+        // si la incidencia ya está sin asignar
+        if (newEmployeeId == null
+                && previousEmployeeId == null) {
+
+            throw new IllegalArgumentException(
+                    "Incident has no assigned employee");
+        }
+
+        // 5. No se puede asignar al mismo empleado
         if (Objects.equals(previousEmployeeId, newEmployeeId)) {
+
             throw new IllegalArgumentException(
                     "Incident is already assigned to this employee");
         }
 
-        // 8. Reasignar sin modificar el estado
+        // 6. Si se elige un empleado, validar sus datos
+        if (newEmployeeId != null) {
+
+            var newEmployee = employees
+                    .findById(newEmployeeId, conn)
+                    .orElseThrow(() ->
+                            new IllegalArgumentException(
+                                    "New employee does not exist"));
+
+            if (!Boolean.TRUE.equals(newEmployee.isActive())) {
+                throw new IllegalArgumentException(
+                        "New employee is not active");
+            }
+
+            // Recuperar la instalación de la incidencia
+            var facility = facilities.findById(
+                    incident.facilityId(),
+                    conn
+            ).orElseThrow(() ->
+                    new IllegalArgumentException(
+                            "Facility does not exist"));
+
+            // El nuevo responsable debe ser del mismo equipo
+            if (newEmployee.teamId() == null
+                    || !newEmployee.teamId()
+                    .equals(facility.teamId())) {
+
+                throw new IllegalArgumentException(
+                        "Employee does not belong to the incident team");
+            }
+        }
+
+        // 7. Cambiar responsable.
+        // Si newEmployeeId es null, queda sin asignar.
+        // El estado de la incidencia se modifica a OPEN si queda sin reasignar
         int updated = incidents.reassign(
                 incidentId,
                 newEmployeeId,
@@ -124,7 +150,7 @@ public class ReassignIncident implements Command<Void> {
                     "Incident could not be reassigned because it changed");
         }
 
-        // 9. Registrar la reasignacion en el historial
+        // 8. Registrar el cambio en el historial
         history.add(
                 incidentId,
                 adminId,
@@ -132,19 +158,25 @@ public class ReassignIncident implements Command<Void> {
                 previousEmployeeId == null
                         ? null
                         : String.valueOf(previousEmployeeId),
-                String.valueOf(newEmployeeId),
+                newEmployeeId == null
+                        ? null
+                        : String.valueOf(newEmployeeId),
                 conn
         );
 
-        // 10. Notificar al nuevo responsable
-        notifications.notifyEmployee(
-                newEmployeeId,
-                incidentId,
-                adminId,
-                "REASSIGNMENT",
-                "Se te ha reasignado la incidencia #" + incidentId,
-                conn
-        );
+        // 9. Notificar únicamente si hay nuevo responsable
+        if (newEmployeeId != null) {
+
+            notifications.notifyEmployee(
+                    newEmployeeId,
+                    incidentId,
+                    adminId,
+                    "REASSIGNMENT",
+                    "Se te ha reasignado la incidencia #"
+                            + incidentId,
+                    conn
+            );
+        }
 
         return null;
     }
@@ -161,7 +193,8 @@ public class ReassignIncident implements Command<Void> {
                     "Invalid incident id");
         }
 
-        if (newEmployeeId <= 0) {
+        // null está permitido para quitar el responsable
+        if (newEmployeeId != null && newEmployeeId <= 0) {
             throw new IllegalArgumentException(
                     "Invalid employee id");
         }
