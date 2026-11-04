@@ -138,11 +138,16 @@ class FacilityMapManager {
 
 
     loadFacilities(facilitiesData) {
-
+        //Deletes the graphics
+        this.facilities.forEach((layer) => {
+            if (this.map && this.map.hasLayer(layer)) {
+                this.map.removeLayer(layer);
+            }
+        });
         this.facilities.clear();
         this.featuresToFacilities.clear();
-        const bounds = L.latLngBounds([]);
 
+        const bounds = L.latLngBounds([]);
         for (const [facilityName, geoJsonString] of Object.entries(facilitiesData)) {
             try {
                 const geoJson = typeof geoJsonString === 'string'

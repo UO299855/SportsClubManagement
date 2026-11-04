@@ -57,21 +57,6 @@ public class FacilityServiceImpl implements FacilityService {
     }
 
     @Override
-    public List<Facility> facilitesWithoutTeam() {
-        try (Connection conn = new AppDatabase().getConnection()) {
-            return Factories.persistence.createFacilityGateway()
-                    .findWithoutTeam(conn)
-                    .stream()
-                    .map(FacilityCreator::createFacility)
-                    .toList();
-        } catch (PersistenceException e) {
-            throw new BusinessException(e);
-        } catch (SQLException e) {
-            throw new BusinessException(e);
-        }
-    }
-
-    @Override
     public List<Facility> getAllFacilities() {
         try (Connection conn = new AppDatabase().getConnection()) {
             List<FacilityDto> facilityDtos = GatewayFactoryImpl

@@ -923,8 +923,6 @@ VALUES
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'GENERATED');
 
-commit;
-
 -- =========================================================
 -- 10. ENTRENADORES Y CURSILLOS
 --
@@ -997,3 +995,5 @@ FROM course WHERE id = 9;
 INSERT INTO course_waiting_list (member_id, course_id, requested_at)
 SELECT 7, id, DATEADD('HOUR', -1, CURRENT_TIMESTAMP)
 FROM course WHERE id = 9;
+
+commit;

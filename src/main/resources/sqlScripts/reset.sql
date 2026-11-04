@@ -1,6 +1,8 @@
 -- ==========================================
 -- ELIMINAR TABLAS
 -- ==========================================
+DROP TABLE IF EXISTS reservation_member;
+DROP TABLE IF EXISTS reservation;
 
 DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS voucher;
@@ -364,3 +366,31 @@ CREATE TABLE receipt (
                             FOREIGN KEY (course_id) REFERENCES course(id),
                             FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
+
+-- ==========================================
+-- RESERVAS
+-- ==========================================
+
+CREATE TABLE reservation (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             facility_id INT NOT NULL,
+                             start_datetime DATETIME NOT NULL,
+                             duration_hours INT NOT NULL,
+
+                             FOREIGN KEY (facility_id) REFERENCES facility(id)
+);
+
+
+-- ==========================================
+-- SOCIOS PARTICIPANTES EN RESERVAS
+-- ==========================================
+CREATE TABLE reservation_member (
+                                    reservation_id INT NOT NULL,
+                                    member_id INT NOT NULL,
+
+                                    PRIMARY KEY (reservation_id, member_id),
+                                    FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                                    FOREIGN KEY (member_id) REFERENCES club_member(id)
+);
+
+commit;
