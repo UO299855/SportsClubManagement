@@ -1,0 +1,79 @@
+package ips.clubmanagement.model.service.receipt.commands;
+
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.course.CourseGateway.CourseSummaryDto;
+import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
+import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.ReceiptStatus;
+import ips.clubmanagement.model.service.command.Command;
+import ips.clubmanagement.model.service.receipt.ReceiptService.ReceiptView;
+
+import java.sql.Connection;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class FindReceipts implements Command<List<ReceiptView>> {
+
+    private final Integer memberId;
+    private final YearMonth month;
+    private final Integer courseId;
+    private final ReceiptStatus status;
+
+    public FindReceipts(Integer memberId, YearMonth month, Integer courseId, ReceiptStatus status) {
+        this.memberId = memberId;
+        this.month = month;
+        this.courseId = courseId;
+        this.status = status;
+    }
+
+    @Override
+    public List<ReceiptView> execute(Connection conn) throws PersistenceException {
+        Map<Integer, String> memberNames = new HashMap<>();
+        for (MemberDto member : Factories.persistence.createMemberGateway().findAll(conn)) {
+            memberNames.put(member.id(), member.name());
+        }
+
+        Map<Integer, String> courseNames = new HashMap<>();
+        for (CourseSummaryDto course : Factories.persistence.createCourseGateway().findAll(conn)) {
+            courseNames.put(course.id(), course.name());
+        }
+
+        List<ReceiptView> receipts = new ArrayList<>();
+        for (ReceiptDto receipt : Factories.persistence.createReceiptGateway().findAll(conn)) {
+            if (memberId != null && !memberId.equals(receipt.memberId())) {
+                continue;
+            }
+            if (month != null && !month.equals(YearMonth.from(receipt.valueDate()))) {
+                continue;
+            }
+            if (courseId != null && !courseId.equals(receipt.courseId())) {
+                continue;
+            }
+            if (status != null && !status.name().equals(receipt.status())) {
+                continue;
+            }
+
+            receipts.add(new ReceiptView(
+                    receipt.id(),
+                    memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
+                    courseNames.getOrDefault(receipt.courseId(), "Cursillo desconocido"),
+                    receipt.emissionDate(),
+                    receipt.valueDate(),
+                    receipt.amount(),
+                    ReceiptStatus.valueOf(receipt.status())
+            ));
+        }
+
+        receipts.sort(Comparator
+                .comparing(ReceiptView::valueDate)
+                .thenComparing(ReceiptView::id)
+                .reversed());
+
+        return receipts;
+    }
+}

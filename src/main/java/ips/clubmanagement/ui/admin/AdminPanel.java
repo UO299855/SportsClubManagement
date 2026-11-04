@@ -1,10 +1,12 @@
 package ips.clubmanagement.ui.admin;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
+import ips.clubmanagement.ui.admin.receipt.ReceiptManagementPanel;
 import ips.clubmanagement.ui.admin.schedule.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.admin.employee.ManageEmployeesPanel;
 import ips.clubmanagement.ui.admin.member.AddMemberPanel;
@@ -16,18 +18,18 @@ import ips.clubmanagement.ui.contract.ChildScreen;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AdminPanel extends AbstractIntermediateScreen {
+public class AdminPanel extends AbstractIntermediateScreen<Employee> {
 
     public static final String SCREEN_NAME = "Panel de administrador";
 
-    private List<ChildScreen> menuScreens;
+    private List<ChildScreen<Employee>> menuScreens;
 
     public AdminPanel(ClubManagementWindow window) {
         super(window);
     }
 
     @Override
-    protected List<ChildScreen> getMenuScreens() {
+    protected List<ChildScreen<Employee>> getMenuScreens() {
 
         if (this.menuScreens != null) {
             return this.menuScreens;
@@ -43,6 +45,7 @@ public class AdminPanel extends AbstractIntermediateScreen {
         menuScreens.add(new CreateTeamScreen(this));
         menuScreens.add(new ManageLeaveRequestsPanel(this));
         menuScreens.add(new ManageIncidentsPanel(this));
+        menuScreens.add(new ReceiptManagementPanel(this));
 
         return menuScreens;
     }

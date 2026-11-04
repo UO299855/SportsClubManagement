@@ -10,7 +10,7 @@ public class EmployeeCreator {
 
     public static Employee createEmployee(EmployeeDto dto) {
         Employee employee = createWitoutTeam(dto);
-        employee.setTeam(TeamBuilder.fromEmployee(dto));
+        employee.setTeam(TeamCreator.fromEmployee(dto));
         return employee;
     }
 

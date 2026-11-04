@@ -16,7 +16,7 @@ import java.awt.*;
 import java.io.Serial;
 import java.util.List;
 
-public class CreateIncidentPanel extends AbstractReturnScreen {
+public class CreateIncidentPanel extends AbstractReturnScreen<Employee> {
     @Serial
     private static final long serialVersionUID = 1L;
     private JComboBox<Facility> cbFacility;

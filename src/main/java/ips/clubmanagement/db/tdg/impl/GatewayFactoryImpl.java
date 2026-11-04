@@ -21,6 +21,9 @@ import ips.clubmanagement.db.tdg.incident.impl.IncidentCommentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
 
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
+import ips.clubmanagement.db.tdg.inscription.impl.InscriptionGatewayImpl;
+
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.leave_request.impl.LeaveRequestGatewayImpl;
 
@@ -30,19 +33,18 @@ import ips.clubmanagement.db.tdg.member.impl.MemberGatewayImpl;
 import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
 
+import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
+import ips.clubmanagement.db.tdg.receipt.impl.ReceiptGatewayImpl;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
-
 import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.db.tdg.team.impl.TeamGatewayImpl;
-
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherPurchaseGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherTypeGatewayImpl;
-
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 import ips.clubmanagement.db.tdg.water_measurement.impl.WaterMeasurementGatewayImpl;
 
@@ -64,6 +66,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     private final WaterMeasurementGateway waterMeasurementGateway;
     private final LeaveRequestGateway leaveRequestGateway;
+    private final ReceiptGateway receiptGateway;
+    private final InscriptionGateway inscriptionGateway;
     private final NotificationGateway notificationGateway;
 
     // Gateways HU 35924
@@ -72,9 +76,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
 
-    private GatewayFactoryImpl() {
-
-        // Gateways existentes
+    private GatewayFactoryImpl(){
+        this.receiptGateway = new ReceiptGatewayImpl();
         this.courseGateway = new CourseGatewayImpl();
         this.teamGateway = new TeamGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
@@ -87,6 +90,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
         this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
         this.leaveRequestGateway = new LeaveRequestGatewayImpl();
+        this.inscriptionGateway = new InscriptionGatewayImpl();
         this.notificationGateway = new NotificationGatewayImpl();
 
         // Gateways HU 35924
@@ -176,4 +180,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
     public VoucherGateway createVoucherGateway() {
         return this.voucherGateway;
     }
+
+    @Override
+    public ReceiptGateway createReceiptGateway() {return this.receiptGateway;}
+
+    @Override
+    public InscriptionGateway createInscriptionGateway() {return this.inscriptionGateway;}
 }

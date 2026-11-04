@@ -42,7 +42,6 @@ public class MemberGatewayImpl implements MemberGateway {
     @Override
     public List<MemberDto> findAll(
             Connection conn) throws PersistenceException {
-
         return AppDatabase.executeQueryPojo(
                 MemberDto.class,
                 QUERIES.getProperty("member.findAll"),

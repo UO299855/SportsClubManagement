@@ -9,7 +9,7 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.FacilityCreator;
-import ips.clubmanagement.model.entity.creation.TeamBuilder;
+import ips.clubmanagement.model.entity.creation.TeamCreator;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 
 import java.sql.Connection;
@@ -34,7 +34,7 @@ public class FacilityServiceImpl implements FacilityService {
                     .filter(dto -> dto.teamId() != null)
                     .collect(Collectors.toMap(
                             FacilityDto::teamId,
-                            dto -> new TeamBuilder()
+                            dto -> new TeamCreator()
                                     .withId(dto.teamId())
                                     .withName(dto.teamName())
                                     .build(),
@@ -83,7 +83,7 @@ public class FacilityServiceImpl implements FacilityService {
                     .filter(dto -> dto.teamId() != null)
                     .collect(Collectors.toMap(
                             FacilityDto::teamId,
-                            dto -> new TeamBuilder()
+                            dto -> new TeamCreator()
                                     .withId(dto.teamId())
                                     .withName(dto.teamName())
                                     .build(),

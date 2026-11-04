@@ -15,7 +15,8 @@ public interface FacilityGateway {
             String type,
             Integer teamId,
             String teamName,
-            Integer capacity
+            Integer capacity,
+            String alias
     ) {}
 
     Optional<FacilityDto> findById(int id, Connection conn)throws PersistenceException;

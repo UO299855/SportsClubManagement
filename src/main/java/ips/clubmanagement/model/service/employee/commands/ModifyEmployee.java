@@ -14,10 +14,10 @@ import ips.clubmanagement.model.service.employee.validators.TrainerCoursesValida
 
 import java.sql.Connection;
 
-public class ModificateEmployee implements Command<Void> {
+public class ModifyEmployee implements Command<Void> {
     private final Employee employee;
 
-    public ModificateEmployee(Employee employee) {
+    public ModifyEmployee(Employee employee) {
         this.employee = employee;
     }
 

@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "plot-polygon-pista-2",
+        "type": "PlotPolygon",
+        "drawType": "Polygon",
+        "name" : "Pista de pádel 2"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -5.8700832,
+              43.3533541
+            ],
+            [
+              -5.8699792,
+              43.3533963
+            ],
+            [
+              -5.8698408,
+              43.3532344
+            ],
+            [
+              -5.8699586,
+              43.3531932
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

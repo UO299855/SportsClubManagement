@@ -69,4 +69,10 @@ public class CourseGatewayImpl implements CourseGateway {
                 course.monday(), course.tuesday(), course.wednesday(), course.thursday(),
                 course.friday(), course.saturday());
     }
+
+    @Override
+    public List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(CourseSummaryDto.class,
+                QUERIES.getProperty("course.findAll"), conn);
+    }
 }

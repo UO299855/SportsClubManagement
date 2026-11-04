@@ -64,4 +64,25 @@ public class DialogUtil {
     public static void showError(String message) {
         showError(defaultParentComponent, message, "Error");
     }
+
+    public static String readString(AbstractReturnScreen screen, String message) {
+        return readString(screen, message, screen.getScreenTitle());
+    }
+
+    public static String readString(Component parent, String message, String title) {
+        return JOptionPane.showInputDialog(
+                parent != null ? parent : defaultParentComponent,
+                message,
+                title,
+                JOptionPane.QUESTION_MESSAGE
+        );
+    }
+
+    public static String readString(String message, String title) {
+        return readString(defaultParentComponent, message, title);
+    }
+
+    public static String readString(String message) {
+        return readString(defaultParentComponent, message, "Input");
+    }
 }

@@ -14,7 +14,7 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
-import ips.clubmanagement.model.entity.creation.TeamBuilder;
+import ips.clubmanagement.model.entity.creation.TeamCreator;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.command.Command;
 
@@ -106,7 +106,7 @@ public class CreateTeam implements Command<Team> {
             throw new BusinessException("No se pudieron actualizar los empleados del equipo");
         if(!teamGtw.updateFacilities(teamId, facilityIds, conn))
             throw new BusinessException("No se pudieron actualizar las instalaciones del equipo");
-        return new TeamBuilder().withName(teamName).withId(teamId).build();
+        return new TeamCreator().withName(teamName).withId(teamId).build();
     }
 
     private void checkFacilityLimit(Connection conn) throws PersistenceException {

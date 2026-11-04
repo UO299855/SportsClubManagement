@@ -18,6 +18,8 @@ public interface CourseGateway {
                              Boolean monday, Boolean tuesday, Boolean wednesday,
                              Boolean thursday, Boolean friday, Boolean saturday) {}
 
+    record CourseSummaryDto(Integer id, String name) {}
+
     List<CourseCapacityDto> findOverlapping(int facilityId, LocalDate startDate, LocalDate endDate,
                                            LocalTime startTime, LocalTime endTime, Connection conn)
             throws PersistenceException;
@@ -30,4 +32,6 @@ public interface CourseGateway {
     List<CourseDto> findByTrainerId(int trainerId, Connection conn) throws PersistenceException;
     boolean lockTrainer(int trainerId, Connection conn) throws PersistenceException;
     int insert(CourseDto course, Connection conn) throws PersistenceException;
+
+    List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException;
 }

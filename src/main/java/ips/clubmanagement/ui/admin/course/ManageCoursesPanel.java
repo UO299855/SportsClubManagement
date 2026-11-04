@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.EnumSet;
 
-public class ManageCoursesPanel extends AbstractReturnScreen {
+public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
 
     public static final String SCREEN_NAME = "Gestionar cursillos";
     private static final String NEW_COURSE = "Nuevo cursillo";
@@ -48,7 +48,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen {
     private final CourseService courseService = Factories.service.createCourseService();
     private boolean loadingData;
 
-    public ManageCoursesPanel(ParentScreen parent) {
+    public ManageCoursesPanel(ParentScreen<Employee> parent) {
         super(parent);
         initializePanel();
         initializeListeners();

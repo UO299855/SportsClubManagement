@@ -6,7 +6,9 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.member.MemberService;
+import ips.clubmanagement.model.service.member.command.FindAllMembers;
 
+import java.util.List;
 import java.time.LocalDate;
 
 public class MemberServiceImpl implements MemberService {
@@ -29,5 +31,9 @@ public class MemberServiceImpl implements MemberService {
                 Factories.persistence.createMemberGateway().insert(dto, conn));
         member.setId(id);
         member.setName(name);
+    }
+
+    public List<Member> findAll() {
+        return CommandExecutor.execute(new FindAllMembers());
     }
 }
