@@ -9,8 +9,6 @@ import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
 import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.member.impl.MemberServiceImpl;
 import ips.clubmanagement.model.service.notification.NotificationService;
-import ips.clubmanagement.model.service.member.MemberService;
-import ips.clubmanagement.model.service.member.impl.MemberServiceImpl;
 import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.impl.ReceiptServiceImpl;
@@ -41,7 +39,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final PoolMonitorService poolMonitorService;
     private final LeaveRequestService leaveRequestService;
     private final NotificationService notificationService;
-    private final MemberService memberService;
     private final ReceiptService receiptService;
 
     private ServiceFactoryImpl() {
@@ -70,7 +67,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
                 new LeaveRequestServiceImpl();
 
         this.notificationService = new NotificationServiceImpl();
-        this.memberService = new MemberServiceImpl() ;
         this.receiptService = new ReceiptServiceImpl();
     }
 
@@ -122,11 +118,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public NotificationService createNotificationService() {
         return this.notificationService;
-    }
-
-    @Override
-    public MemberService createMemberService() {
-        return this.memberService;
     }
 
     @Override

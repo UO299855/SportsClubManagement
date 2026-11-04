@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS receipt;
+DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS club_member;
@@ -117,6 +118,22 @@ CREATE TABLE inscriptions (
                         course_id INT NOT NULL,
                         inscription_date DATE NOT NULL,
                         inscription_month DATE NOT NULL,
+                        FOREIGN KEY (member_id) REFERENCES club_member(id),
+                        FOREIGN KEY (course_id) REFERENCES course(id),
+                        UNIQUE (member_id, course_id, inscription_month)
+);
+
+
+-- ==========================================
+-- LISTA DE ESPERA MENSUAL DE CURSILLOS
+-- ==========================================
+
+CREATE TABLE course_waiting_list (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        member_id INT NOT NULL,
+                        course_id INT NOT NULL,
+                        inscription_month DATE NOT NULL,
+                        requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         FOREIGN KEY (member_id) REFERENCES club_member(id),
                         FOREIGN KEY (course_id) REFERENCES course(id),
                         UNIQUE (member_id, course_id, inscription_month)

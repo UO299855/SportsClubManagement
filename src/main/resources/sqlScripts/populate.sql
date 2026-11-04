@@ -978,3 +978,22 @@ VALUES
     ('Tenis iniciación', 'Introducción al tenis en grupos reducidos.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5);
+
+-- Cursillo 9 completo en su primer mes, con tres socios en espera.
+-- Se reutilizan los socios existentes; la espera no genera inscripciones ni recibos.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', c.start_date) AS DATE)
+FROM club_member m CROSS JOIN course c
+WHERE c.id = 9 AND m.id IN (1, 2, 3, 4);
+
+INSERT INTO course_waiting_list (member_id, course_id, inscription_month, requested_at)
+SELECT 5, id, CAST(DATE_TRUNC('MONTH', start_date) AS DATE), DATEADD('HOUR', -3, CURRENT_TIMESTAMP)
+FROM course WHERE id = 9;
+
+INSERT INTO course_waiting_list (member_id, course_id, inscription_month, requested_at)
+SELECT 6, id, CAST(DATE_TRUNC('MONTH', start_date) AS DATE), DATEADD('HOUR', -2, CURRENT_TIMESTAMP)
+FROM course WHERE id = 9;
+
+INSERT INTO course_waiting_list (member_id, course_id, inscription_month, requested_at)
+SELECT 7, id, CAST(DATE_TRUNC('MONTH', start_date) AS DATE), DATEADD('HOUR', -1, CURRENT_TIMESTAMP)
+FROM course WHERE id = 9;

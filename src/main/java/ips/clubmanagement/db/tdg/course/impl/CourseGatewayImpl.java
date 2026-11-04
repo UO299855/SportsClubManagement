@@ -11,12 +11,24 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 public class CourseGatewayImpl implements CourseGateway {
 
     private static final Properties QUERIES = PropertiesUtil.loadFromFile(
             "src/main/resources/queries/course.properties");
+
+    @Override
+    public Optional<CourseDto> findById(int id, Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(CourseDto.class,
+                QUERIES.getProperty("course.findById"), conn, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean lockCourse(int id, Connection conn) throws PersistenceException {
+        return lockResource("course.lockCourse", id, conn);
+    }
 
     @Override
     public List<CourseCapacityDto> findOverlapping(int facilityId, LocalDate startDate, LocalDate endDate,

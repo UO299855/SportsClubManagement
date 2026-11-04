@@ -5,6 +5,7 @@ import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.db.util.PropertiesUtil;
 
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -13,6 +14,29 @@ public class InscriptionGatewayImpl implements InscriptionGateway {
 
     private static final Properties QUERIES = PropertiesUtil.loadFromFile(
             "src/main/resources/queries/inscription.properties");
+
+    @Override
+    public List<InscriptionDto> findByCourseAndMonth(int courseId, LocalDate month, Connection conn) {
+        return AppDatabase.executeQueryPojo(InscriptionDto.class,
+                QUERIES.getProperty("inscription.findByCourseAndMonth"), conn, courseId, month);
+    }
+
+    @Override
+    public List<WaitingMemberDto> findWaitingList(int courseId, LocalDate month, Connection conn) {
+        return AppDatabase.executeQueryPojo(WaitingMemberDto.class,
+                QUERIES.getProperty("inscription.findWaitingList"), conn, courseId, month);
+    }
+
+    @Override
+    public int insertWaitingMember(int courseId, int memberId, LocalDate month, Connection conn) {
+        return AppDatabase.executeInsert(QUERIES.getProperty("inscription.insertWaitingMember"),
+                conn, courseId, memberId, month);
+    }
+
+    @Override
+    public boolean deleteWaitingMember(int id, Connection conn) {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("inscription.deleteWaitingMember"), conn, id) > 0;
+    }
 
     @Override
     public Optional<InscriptionDto> findById(int id, Connection conn) {

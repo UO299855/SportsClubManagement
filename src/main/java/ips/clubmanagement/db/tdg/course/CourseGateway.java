@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface CourseGateway {
 
@@ -19,6 +20,9 @@ public interface CourseGateway {
                              Boolean thursday, Boolean friday, Boolean saturday) {}
 
     record CourseSummaryDto(Integer id, String name) {}
+
+    Optional<CourseDto> findById(int id, Connection conn) throws PersistenceException;
+    boolean lockCourse(int id, Connection conn) throws PersistenceException;
 
     List<CourseCapacityDto> findOverlapping(int facilityId, LocalDate startDate, LocalDate endDate,
                                            LocalTime startTime, LocalTime endTime, Connection conn)
