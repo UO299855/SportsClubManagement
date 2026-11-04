@@ -5,8 +5,14 @@ import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface CourseGateway {
+
+    record CourseDto(String name, String description, LocalDate startDate, LocalDate endDate,
+                     LocalTime startTime, LocalTime endTime, Integer maxPlaces,
+                     Integer trainerId, Integer facilityId, Boolean monday, Boolean tuesday,
+                     Boolean wednesday, Boolean thursday, Boolean friday, Boolean saturday) {}
 
     record CourseCapacityDto(LocalDate startDate, LocalDate endDate,
                              LocalTime startTime, LocalTime endTime, Integer maxPlaces,
@@ -15,9 +21,21 @@ public interface CourseGateway {
 
     record CourseSummaryDto(Integer id, String name) {}
 
+    Optional<CourseDto> findById(int id, Connection conn) throws PersistenceException;
+    boolean lockCourse(int id, Connection conn) throws PersistenceException;
+
     List<CourseCapacityDto> findOverlapping(int facilityId, LocalDate startDate, LocalDate endDate,
                                            LocalTime startTime, LocalTime endTime, Connection conn)
             throws PersistenceException;
+
+    List<CourseCapacityDto> findTrainerOverlapping(int trainerId, LocalDate startDate, LocalDate endDate,
+                                                  LocalTime startTime, LocalTime endTime, Connection conn)
+            throws PersistenceException;
+
+    boolean lockFacility(int facilityId, Connection conn) throws PersistenceException;
+    List<CourseDto> findByTrainerId(int trainerId, Connection conn) throws PersistenceException;
+    boolean lockTrainer(int trainerId, Connection conn) throws PersistenceException;
+    int insert(CourseDto course, Connection conn) throws PersistenceException;
 
     List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException;
 }

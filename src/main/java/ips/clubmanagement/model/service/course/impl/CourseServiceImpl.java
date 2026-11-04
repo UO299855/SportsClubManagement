@@ -5,7 +5,13 @@ import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
+import ips.clubmanagement.model.service.course.commands.CreateCourse;
 import ips.clubmanagement.model.service.course.commands.GetAvailablePlaces;
+import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
+import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
+import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
+import ips.clubmanagement.model.service.course.commands.FindCourses;
+import java.util.List;
 
 public class CourseServiceImpl implements CourseService {
 
@@ -24,5 +30,30 @@ public class CourseServiceImpl implements CourseService {
             throw new InsufficientCourseCapacityException(course.getMaxPlaces(), available);
         }
         return available;
+    }
+
+    @Override
+    public void createCourse(Course course) {
+        CommandExecutor.execute(new CreateCourse(course));
+    }
+
+    @Override
+    public void addMemberToCourse(int courseId, int memberId) {
+        CommandExecutor.execute(new AddMemberToCourse(courseId, memberId));
+    }
+
+    @Override
+    public void removeMemberFromCourse(int courseId, int memberId) {
+        CommandExecutor.execute(new RemoveMemberFromCourse(courseId, memberId));
+    }
+
+    @Override
+    public WaitingList getWaitingList(int courseId) {
+        return CommandExecutor.execute(new GetCourseWaitingList(courseId));
+    }
+
+    @Override
+    public List<Course> findAllCourses() {
+        return CommandExecutor.execute(new FindCourses());
     }
 }

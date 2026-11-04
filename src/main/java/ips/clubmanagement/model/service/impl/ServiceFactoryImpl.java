@@ -32,17 +32,18 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final ScheduleService scheduleService;
     private final CourseService courseService;
     private final EmployeeService employeeService;
+    private final MemberService memberService;
     private final FacilityService facilityService;
     private final TeamService teamService;
     private final IncidentService incidentService;
     private final PoolMonitorService poolMonitorService;
     private final LeaveRequestService leaveRequestService;
     private final NotificationService notificationService;
-    private final MemberService memberService;
     private final ReceiptService receiptService;
 
     private ServiceFactoryImpl() {
         this.courseService = new CourseServiceImpl();
+        this.memberService = new MemberServiceImpl();
 
         this.employeeService =
                 new EmployeeServiceImpl();
@@ -66,7 +67,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
                 new LeaveRequestServiceImpl();
 
         this.notificationService = new NotificationServiceImpl();
-        this.memberService = new MemberServiceImpl() ;
         this.receiptService = new ReceiptServiceImpl();
     }
 
@@ -82,6 +82,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public EmployeeService createEmployeeService() {
         return this.employeeService;
+    }
+
+    @Override
+    public MemberService createMemberService() {
+        return this.memberService;
     }
 
     @Override
@@ -113,11 +118,6 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public NotificationService createNotificationService() {
         return this.notificationService;
-    }
-
-    @Override
-    public MemberService createMemberService() {
-        return this.memberService;
     }
 
     @Override

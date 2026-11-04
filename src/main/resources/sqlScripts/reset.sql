@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS receipt;
+DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS club_member;
@@ -124,6 +125,21 @@ CREATE TABLE inscriptions (
 
 
 -- ==========================================
+-- LISTA DE ESPERA DE CURSILLOS
+-- ==========================================
+
+CREATE TABLE course_waiting_list (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        member_id INT NOT NULL,
+                        course_id INT NOT NULL,
+                        requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (member_id) REFERENCES club_member(id),
+                        FOREIGN KEY (course_id) REFERENCES course(id),
+                        UNIQUE (member_id, course_id)
+);
+
+
+-- ==========================================
 -- TIPOS DE BONOS (HU 35924)
 -- ==========================================
 
@@ -219,8 +235,8 @@ CREATE TABLE leave_request (
                                employee_id INT NOT NULL,
                                start_date DATE NOT NULL,
                                end_date DATE NOT NULL,
-                               type VARCHAR(20) NOT NULL,
-                               status VARCHAR(20) NOT NULL,
+                               type VARCHAR(20) NOT NULL,   -- 'VACATION' or 'PERSONAL_LEAVE'
+                               status VARCHAR(20) NOT NULL, -- 'PENDING', 'APPROVED', 'REJECTED'
                                FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 

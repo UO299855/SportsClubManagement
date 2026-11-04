@@ -5,6 +5,7 @@ import ips.clubmanagement.db.tdg.course.CourseGateway.CourseCapacityDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
+import ips.clubmanagement.model.service.ClubOpeningHours;
 import ips.clubmanagement.model.service.command.Command;
 import java.sql.Connection;
 import java.time.DayOfWeek;
@@ -63,12 +64,21 @@ public class GetAvailablePlaces implements Command<Integer> {
     private void validateSchedule() {
         if (course == null || course.getFacility() == null || course.getFacility().getId() == null
                 || course.getStartDate() == null || course.getEndDate() == null
-                || course.getStartDate().isAfter(course.getEndDate())
                 || course.getStartTime() == null || course.getEndTime() == null
-                || !course.getStartTime().isBefore(course.getEndTime())
                 || course.getDaysOfWeek() == null || course.getDaysOfWeek().isEmpty()
                 || course.getDaysOfWeek().contains(DayOfWeek.SUNDAY)) {
             throw new BusinessException("Selecciona una instalación, fechas, días y horas válidos.");
+        }
+        if (course.getStartDate().isAfter(course.getEndDate())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
+        if (!course.getStartTime().isBefore(course.getEndTime())) {
+            throw new BusinessException("La hora de fin debe ser posterior a la hora de inicio.");
+        }
+        if (course.getStartTime().isBefore(ClubOpeningHours.OPENING_TIME)
+                || course.getEndTime().isAfter(ClubOpeningHours.CLOSING_TIME)) {
+            throw new BusinessException("El horario del cursillo debe estar entre las "
+                    + ClubOpeningHours.OPENING_TIME + " y las " + ClubOpeningHours.CLOSING_TIME + ".");
         }
     }
 

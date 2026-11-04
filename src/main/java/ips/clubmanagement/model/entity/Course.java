@@ -25,7 +25,6 @@ public class Course {
     private Facility facility;
 
     public Course() {
-        //TODO que parametros poner en constructor?
     }
 
     public Integer getId() {
