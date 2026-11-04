@@ -18,9 +18,9 @@ public class ReceiptGatewayImpl implements ReceiptGateway {
     @Override
     public Optional<ReceiptDto> findById(int id, Connection conn) {
         String query = QUERIES.getProperty("receipt.findById");
-        List<ReceiptGateway.ReceiptDto> dtos = AppDatabase.executeQueryPojo(ReceiptGateway.ReceiptDto.class, query, conn,id);
-        if(dtos.isEmpty()) return Optional.empty();
-        return Optional.of(dtos.get(0));
+        return AppDatabase.executeQueryPojo(ReceiptGateway.ReceiptDto.class, query, conn,id)
+                .stream()
+                .findFirst();
     }
 
     @Override

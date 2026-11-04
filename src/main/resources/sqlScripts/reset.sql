@@ -359,18 +359,15 @@ CREATE TABLE reservation (
          id INT AUTO_INCREMENT PRIMARY KEY,
          facility_id INT NOT NULL,
          start_datetime DATETIME NOT NULL,
-         end_datetime DATETIME NOT NULL, --TODO ver si end_datetime no hace falta
+         duration_hours INT NOT NULL,
 
-         FOREIGN KEY (facility_id) REFERENCES facility(id),
-
-         CHECK (start_datetime < end_datetime)
+         FOREIGN KEY (facility_id) REFERENCES facility(id)
 );
 
 
 -- ==========================================
 -- SOCIOS PARTICIPANTES EN RESERVAS
 -- ==========================================
-
 CREATE TABLE reservation_member (
             reservation_id INT NOT NULL,
             member_id INT NOT NULL,

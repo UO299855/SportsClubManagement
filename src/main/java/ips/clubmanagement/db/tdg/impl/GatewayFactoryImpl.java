@@ -31,6 +31,8 @@ import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
 
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt.impl.ReceiptGatewayImpl;
+import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
+import ips.clubmanagement.db.tdg.reservation.impl.ReservationGatewayImpl;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
@@ -71,6 +73,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final VoucherTypeGateway voucherTypeGateway;
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
+    private final ReservationGateway reservationGateway;
 
     private GatewayFactoryImpl(){
         this.receiptGateway = new ReceiptGatewayImpl();
@@ -94,6 +97,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.voucherTypeGateway = new VoucherTypeGatewayImpl();
         this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
         this.voucherGateway = new VoucherGatewayImpl();
+
+        this.reservationGateway = new ReservationGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -182,4 +187,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     @Override
     public InscriptionGateway createInscriptionGateway() {return this.inscriptionGateway;}
+
+    @Override
+    public ReservationGateway createReservationGateway() {
+        return this.reservationGateway;
+    }
 }

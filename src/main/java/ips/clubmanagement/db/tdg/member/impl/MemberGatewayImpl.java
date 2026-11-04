@@ -1,6 +1,7 @@
 package ips.clubmanagement.db.tdg.member.impl;
 
 import java.sql.Connection;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -22,15 +23,21 @@ public class MemberGatewayImpl implements MemberGateway {
             int memberId,
             Connection conn) throws PersistenceException {
 
-        List<MemberDto> result =
-                AppDatabase.executeQueryPojo(
-                        MemberDto.class,
-                        QUERIES.getProperty("member.findById"),
-                        conn,
-                        memberId
-                );
+        return this.findByIds(
+                List.of(memberId),
+                conn
+        ).stream().findFirst();
+    }
 
-        return result.stream().findFirst();
+    @Override
+    public List<MemberDto> findByIds(Collection<Integer> memberIds, Connection conn) throws PersistenceException {
+        String query = PropertiesUtil.fillPlaceholders(QUERIES, "member.findByIds", memberIds);
+        return AppDatabase.executeQueryPojo(
+                MemberDto.class,
+                query,
+                conn,
+                memberIds.toArray()
+        );
     }
 
     @Override
