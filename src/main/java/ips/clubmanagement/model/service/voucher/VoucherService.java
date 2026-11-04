@@ -1,7 +1,11 @@
 package ips.clubmanagement.model.service.voucher;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
+
+import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
+import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 
 public interface VoucherService {
 
@@ -18,6 +22,10 @@ public interface VoucherService {
             return quantityDiscountPct.add(memberDiscountPct);
         }
     }
+
+    List<MemberDto> findAllMembers();
+
+    List<VoucherTypeDto> findAllVoucherTypes();
 
     PurchaseResult purchaseVouchers(
             int memberId,
