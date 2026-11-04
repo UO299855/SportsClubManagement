@@ -104,8 +104,8 @@ VALUES
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Piscina Interior', 'POOL', 1, 30);
 
-INSERT INTO facility (name, type, team_id, capacity)
-VALUES ('Piscina Exterior', 'POOL', 1, 50);
+INSERT INTO facility (name, type, alias, team_id,capacity)
+VALUES ('Piscina Exterior', 'POOL', 'piscinaExterior', 1,50);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1, 20);
@@ -116,8 +116,8 @@ VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1, 20);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Gimnasio Principal', 'GYM', 2, 40);
 
-INSERT INTO facility (name, type, team_id, capacity)
-VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 2, 4);
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
@@ -785,32 +785,169 @@ VALUES (
        );
 
 -- =========================================================
--- 10. SOCIOS DE PRUEBA - HU 35924
+-- 10. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
 -- =========================================================
 
--- Menor de edad y familia numerosa (+10%)
-INSERT INTO member (name, birth_date, large_family)
+INSERT INTO club_member (name, birth_date, large_family) VALUES
+                                                             ('Carlos García', '1990-05-12', TRUE),
+                                                             ('Laura Martínez', '1985-11-23', FALSE),
+                                                             ('Miguel López', '2000-02-15', TRUE),
+                                                             ('Ana Sánchez', '1995-07-30', FALSE),
+                                                             ('David Fernández', '1988-09-10', TRUE),
+                                                             ('Lucía Pérez', '2002-03-18', FALSE),
+                                                             ('Javier Gómez', '1975-12-05', TRUE),
+                                                             ('Marta Ruiz', '1998-06-22', FALSE),
+                                                             ('Pablo Díaz', '1992-01-14', TRUE),
+                                                             ('Elena Moreno', '2001-08-09', FALSE);
+
+
+INSERT INTO course (
+    name,
+    description,
+    start_date,
+    end_date,
+    monday,
+    tuesday,
+    wednesday,
+    thursday,
+    friday,
+    saturday,
+    start_time,
+    end_time,
+    max_places,
+    trainer_id,
+    facility_id
+)
+VALUES
+    (
+        'Natación Infantil',
+        'Cursillo mensual de natación para socios infantiles.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        TRUE, FALSE, TRUE, FALSE, FALSE, FALSE,
+        '17:00', '18:00', 12, 2, 1
+    ),
+    (
+        'AquaGym',
+        'Cursillo mensual de actividad física en el agua.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        FALSE, TRUE, FALSE, TRUE, FALSE, FALSE,
+        '18:00', '19:00', 15, 3, 2
+    ),
+    (
+        'Tenis Iniciación',
+        'Cursillo mensual de iniciación al tenis.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,
+        '10:00', '11:30', 8, 4, 5
+    ),
+    (
+        'Gimnasio Funcional',
+        'Cursillo mensual de entrenamiento funcional.',
+        DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+        TRUE, FALSE, TRUE, FALSE, TRUE, FALSE,
+        '19:00', '20:00', 20, 5, 4
+    );
+
+
+-- Inscripciones del mes actual.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+VALUES
+    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (5, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (1, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (2, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (3, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE));
+
+
+-- Inscripciones del mes anterior.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+VALUES
+    (1, 1,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (2, 2,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (3, 3,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (4, 4,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (5, 1,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (5, 2,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
+
+
+-- Recibos del mes actual.
+INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+VALUES
+    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED'),
+    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ISSUED'),
+    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ACCEPTED'),
+    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED');
+
+
+-- Recibos del mes anterior.
+INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+VALUES
+    (1, 1,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'GENERATED'),
+    (2, 2,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'ISSUED'),
+    (3, 3,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'ACCEPTED'),
+    (4, 4,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'RETURNED'),
+    (1, 5,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'GENERATED');
+
+-- =========================================================
+-- 11. SOCIOS DE PRUEBA - HU 35924
+-- =========================================================
+
+-- Menor de edad y familia numerosa (+10 %)
+INSERT INTO club_member (name, birth_date, large_family)
 VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE);
 
--- Adulto sin condiciones especiales (0%)
-INSERT INTO member (name, birth_date, large_family)
+-- Adulto sin condiciones especiales (0 %)
+INSERT INTO club_member (name, birth_date, large_family)
 VALUES ('Socio adulto', '1990-04-20', FALSE);
 
--- Mayor de 65 años (+5%)
-INSERT INTO member (name, birth_date, large_family)
+-- Mayor de 65 años (+5 %)
+INSERT INTO club_member (name, birth_date, large_family)
 VALUES ('Socio mayor', '1950-01-10', FALSE);
 
--- Adulto y familia numerosa (+5%)
-INSERT INTO member (name, birth_date, large_family)
+-- Adulto y familia numerosa (+5 %)
+INSERT INTO club_member (name, birth_date, large_family)
 VALUES ('Socio familia numerosa', '1985-08-12', TRUE);
 
 
 -- =========================================================
--- 11. TIPOS DE BONOS DE PRUEBA - HU 35924
+-- 12. TIPOS DE BONOS DE PRUEBA - HU 35924
 -- =========================================================
 
--- Precios provisionales para probar la HU
-
+-- Precios provisionales exclusivamente para pruebas
 INSERT INTO voucher_type (name, facility_type, price)
 VALUES ('Bono piscina', 'POOL', 20.00);
 
@@ -819,3 +956,5 @@ VALUES ('Bono gimnasio', 'GYM', 30.00);
 
 INSERT INTO voucher_type (name, facility_type, price)
 VALUES ('Bono tenis', 'TENNIS_COURT', 15.00);
+
+COMMIT;

@@ -21,12 +21,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class DeselectTeamMembers extends AbstractReturnScreen {
+public class DeselectTeamMembers extends AbstractReturnScreen<Employee> {
 
     private final FacilityService facilityService = Factories.service.createFacilityService();
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final TeamService teamService = Factories.service.createTeamService();
-    private final ParentScreen parentScreen;
+    private final ParentScreen<Employee> parentScreen;
     private TabView lastView;
 
     private JTabbedPane tabbedPane;
@@ -74,7 +74,7 @@ public class DeselectTeamMembers extends AbstractReturnScreen {
         );
     }
 
-    public DeselectTeamMembers(ParentScreen parent) {
+    public DeselectTeamMembers(ParentScreen<Employee> parent) {
         super(parent, true);
         this.parentScreen = parent;
     }

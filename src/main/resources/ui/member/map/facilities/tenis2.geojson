@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "plot-polygon-pistaTenis2",
+        "type": "PlotPolygon",
+        "drawType": "Polygon",
+        "name" : "Pista de tenis 2"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -5.8704535,
+              43.3531987
+            ],
+            [
+              -5.8702655,
+              43.3532773
+            ],
+            [
+              -5.8700554,
+              43.3530053
+            ],
+            [
+              -5.8702434,
+              43.3529267
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

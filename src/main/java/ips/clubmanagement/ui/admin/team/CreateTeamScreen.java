@@ -23,12 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class CreateTeamScreen extends AbstractReturnScreen {
+public class CreateTeamScreen extends AbstractReturnScreen<Employee> {
 
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
-    private final ParentScreen parentWindow;
+    private final ParentScreen<Employee> parentWindow;
 
     private TeamSelectedPane<Employee> employeesSelect;
     private JTextField teamNameField;
@@ -54,7 +54,7 @@ public class CreateTeamScreen extends AbstractReturnScreen {
     }
 
 
-    public CreateTeamScreen(ParentScreen parent) {
+    public CreateTeamScreen(ParentScreen<Employee> parent) {
         super(parent, true);
         this.parentWindow = parent;
 

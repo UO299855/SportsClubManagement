@@ -48,6 +48,7 @@ public class FacilityGatewayImpl implements FacilityGateway {
                 facility.name(),
                 facility.type(),
                 facility.teamId(),
+                facility.alias(),
                 facility.capacity()
         );
     }
@@ -59,6 +60,7 @@ public class FacilityGatewayImpl implements FacilityGateway {
                 facility.name(),
                 facility.type(),
                 facility.teamId(),
+                facility.alias(),
                 facility.capacity(),
                 facility.id() // Filter: WHERE id = ?
         );
@@ -81,8 +83,7 @@ public class FacilityGatewayImpl implements FacilityGateway {
     @Override
     public Map<Integer, List<FacilityDto>> facilitiesByTeam(Connection conn) throws PersistenceException {
         List<FacilityDto> allDtos = this.findAll(conn);
-        var dtosByTeamId = allDtos.stream()
-        .collect(Collectors.groupingBy(FacilityDto::teamId));
-        return dtosByTeamId;
+        return allDtos.stream()
+                .collect(Collectors.groupingBy(FacilityDto::teamId));
     }
 }

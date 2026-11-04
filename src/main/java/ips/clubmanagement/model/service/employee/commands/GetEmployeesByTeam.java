@@ -8,7 +8,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Team;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
-import ips.clubmanagement.model.entity.creation.TeamBuilder;
+import ips.clubmanagement.model.entity.creation.TeamCreator;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
@@ -41,7 +41,7 @@ public class GetEmployeesByTeam implements Command<Map<Team, List<Employee>>> {
                 .filter(dto -> dto.teamId() != null)
                 .collect(Collectors.toMap(
                         EmployeeDto::teamId,
-                        dto -> new TeamBuilder()
+                        dto -> new TeamCreator()
                                 .withId(dto.teamId())
                                 .withName(dto.teamName())
                                 .build(),

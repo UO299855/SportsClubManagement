@@ -26,7 +26,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.Map;
 
-public class SeeEmployeeSchedule extends AbstractReturnScreen {
+public class SeeEmployeeSchedule extends AbstractReturnScreen<Employee> {
 
     private ViewModePanel teamsPane;
     private ViewModePanel facilitiesPanel;

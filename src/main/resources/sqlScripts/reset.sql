@@ -7,7 +7,10 @@ DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
+DROP TABLE IF EXISTS receipt;
+DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
+DROP TABLE IF EXISTS club_member;
 DROP TABLE IF EXISTS member;
 DROP TABLE IF EXISTS water_measurement;
 DROP TABLE IF EXISTS incident_reporter;
@@ -57,6 +60,7 @@ CREATE TABLE facility (
                           name VARCHAR(100) NOT NULL,
                           type VARCHAR(50) NOT NULL,
                           capacity INT NOT NULL DEFAULT 0 CHECK (capacity >= 0),
+                          alias VARCHAR(50),
                           team_id INT NOT NULL,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
@@ -66,11 +70,11 @@ CREATE TABLE facility (
 -- SOCIOS
 -- ==========================================
 
-CREATE TABLE member (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        name VARCHAR(100) NOT NULL,
-                        birth_date DATE,
-                        large_family BOOLEAN NOT NULL DEFAULT FALSE
+CREATE TABLE club_member (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             name VARCHAR(100) NOT NULL,
+                             birth_date DATE,
+                             large_family BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 
@@ -106,6 +110,22 @@ CREATE TABLE course (
 
 
 -- ==========================================
+-- INSCRIPCIONES MENSUALES A CURSILLOS
+-- ==========================================
+
+CREATE TABLE inscriptions (
+                              id INT AUTO_INCREMENT PRIMARY KEY,
+                              member_id INT NOT NULL,
+                              course_id INT NOT NULL,
+                              inscription_date DATE NOT NULL,
+                              inscription_month DATE NOT NULL,
+                              FOREIGN KEY (member_id) REFERENCES club_member(id),
+                              FOREIGN KEY (course_id) REFERENCES course(id),
+                              UNIQUE (member_id, course_id, inscription_month)
+);
+
+
+-- ==========================================
 -- TIPOS DE BONOS (HU 35924)
 -- ==========================================
 
@@ -131,7 +151,7 @@ CREATE TABLE voucher_purchase (
                                   member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
 
-                                  FOREIGN KEY (member_id) REFERENCES member(id),
+                                  FOREIGN KEY (member_id) REFERENCES club_member(id),
 
                                   CHECK (quantity_discount_pct BETWEEN 0 AND 100),
                                   CHECK (member_discount_pct BETWEEN 0 AND 100),
@@ -149,10 +169,8 @@ CREATE TABLE voucher (
                          voucher_type_id INT NOT NULL,
                          unit_price DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
 
-                         FOREIGN KEY (purchase_id)
-                             REFERENCES voucher_purchase(id),
-                         FOREIGN KEY (voucher_type_id)
-                             REFERENCES voucher_type(id)
+                         FOREIGN KEY (purchase_id) REFERENCES voucher_purchase(id),
+                         FOREIGN KEY (voucher_type_id) REFERENCES voucher_type(id)
 );
 
 
@@ -312,4 +330,23 @@ CREATE TABLE water_measurement (
 
                                    FOREIGN KEY (facility_id) REFERENCES facility(id),
                                    FOREIGN KEY (employee_id) REFERENCES employee(id)
+);
+
+
+-- ==========================================
+-- RECIBOS
+-- ==========================================
+
+CREATE TABLE receipt (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         course_id INT NOT NULL,
+                         member_id INT NOT NULL,
+                         emission_date DATE NOT NULL,
+                         value_date DATE NOT NULL,
+                         amount DECIMAL(10,2) NOT NULL,
+                         status VARCHAR(20) NOT NULL,
+
+                         UNIQUE (member_id, course_id, value_date),
+                         FOREIGN KEY (course_id) REFERENCES course(id),
+                         FOREIGN KEY (member_id) REFERENCES club_member(id)
 );

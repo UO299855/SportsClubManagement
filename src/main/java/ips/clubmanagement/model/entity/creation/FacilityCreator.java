@@ -9,7 +9,7 @@ public class FacilityCreator {
 
     public static Facility createFacility(FacilityDto dto) {
         Facility facility = createWithoutTeam(dto);
-        facility.setTeam(TeamBuilder.fromFacility(dto));
+        facility.setTeam(TeamCreator.fromFacility(dto));
         return facility;
     }
 
@@ -23,6 +23,7 @@ public class FacilityCreator {
         Facility facility = new Facility();
         facility.setId(dto.id());
         facility.setName(dto.name());
+        facility.setAlias(dto.alias());
         facility.setType(FacilityType.fromString(dto.type()));
         facility.setCapacity(dto.capacity());
         return facility;

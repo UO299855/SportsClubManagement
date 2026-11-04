@@ -17,8 +17,14 @@ import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
 
+import ips.clubmanagement.model.service.member.MemberService;
+import ips.clubmanagement.model.service.member.impl.MemberServiceImpl;
+
 import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
+
+import ips.clubmanagement.model.service.receipt.ReceiptService;
+import ips.clubmanagement.model.service.receipt.impl.ReceiptServiceImpl;
 
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.schedule.impl.ScheduleServiceImpl;
@@ -46,6 +52,8 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final PoolMonitorService poolMonitorService;
     private final LeaveRequestService leaveRequestService;
     private final NotificationService notificationService;
+    private final MemberService memberService;
+    private final ReceiptService receiptService;
 
     // HU 35924
     private final VoucherService voucherService;
@@ -53,24 +61,18 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private ServiceFactoryImpl() {
 
         this.courseService = new CourseServiceImpl();
-
         this.employeeService = new EmployeeServiceImpl();
-
         this.facilityService = new FacilityServiceImpl();
-
         this.scheduleService = new ScheduleServiceImpl();
-
         this.teamService = new TeamServiceImpl();
-
         this.incidentService = new IncidentServiceImpl();
-
         this.poolMonitorService = new PoolMonitorServiceImpl();
+        this.leaveRequestService = new LeaveRequestServiceImpl();
+        this.notificationService = new NotificationServiceImpl();
 
-        this.leaveRequestService =
-                new LeaveRequestServiceImpl();
-
-        this.notificationService =
-                new NotificationServiceImpl();
+        // Funcionalidades integradas desde main
+        this.memberService = new MemberServiceImpl();
+        this.receiptService = new ReceiptServiceImpl();
 
         // HU 35924
         this.voucherService = new VoucherServiceImpl();
@@ -123,6 +125,16 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public NotificationService createNotificationService() {
         return this.notificationService;
+    }
+
+    @Override
+    public MemberService createMemberService() {
+        return this.memberService;
+    }
+
+    @Override
+    public ReceiptService createReceiptService() {
+        return this.receiptService;
     }
 
     @Override

@@ -5,7 +5,9 @@ import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
+import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.notification.NotificationService;
+import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.team.TeamService;
@@ -31,6 +33,10 @@ public interface ServiceFactory {
 
     NotificationService createNotificationService();
 
-    // HU 35924 - Comprar bonos
+    MemberService createMemberService();
+
+    ReceiptService createReceiptService();
+
+    // HU 35924 - Compra de bonos
     VoucherService createVoucherService();
 }
