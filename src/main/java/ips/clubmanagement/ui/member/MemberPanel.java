@@ -6,6 +6,7 @@ import ips.clubmanagement.ui.ClubMemberWindow;
 import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.member.map.MapScreen;
+import ips.clubmanagement.ui.member.course.MemberCoursesPanel;
 
 import java.util.List;
 
@@ -19,7 +20,7 @@ public class MemberPanel extends AbstractIntermediateScreen<Member> {
 
     @Override
     protected List<ChildScreen<Member>> getMenuScreens() {
-        return List.of(new MapScreen(this));
+        return List.of(new MapScreen(this), new MemberCoursesPanel(this));
     }
 
     @Override
