@@ -46,12 +46,6 @@ public class MapScreen extends AbstractReturnScreen<Member> {
         this.javaBridge.loadWebView(fxPanel);
 
         mainPanel.add(fxPanel, BorderLayout.CENTER);
-        JButton button = new JButton("Cargar instalaciones");
-        button.addActionListener(e -> {
-            String name = DialogUtil.readString("Instalación a mostrar");
-            this.javaBridge.highlight(name);
-        });
-        mainPanel.add(button, BorderLayout.SOUTH);
         mainPanel.add(getPanelNorth(), BorderLayout.NORTH);
         mainPanel.add(
                 getFacilitySidePanel(),
