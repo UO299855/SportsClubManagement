@@ -3,6 +3,8 @@ target
 #sqlite databases
 *.db 
 
+node_modules
+
 .project
 .classpath
 .settings

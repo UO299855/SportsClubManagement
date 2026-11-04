@@ -17,6 +17,8 @@ public interface MemberGateway {
             Boolean largeFamily
     ) {}
 
+    int insert(MemberDto member, Connection conn) throws PersistenceException;
+
     Optional<MemberDto> findById(
             int memberId,
             Connection conn

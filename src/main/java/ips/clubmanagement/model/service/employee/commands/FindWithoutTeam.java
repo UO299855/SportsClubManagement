@@ -23,6 +23,7 @@ public class FindWithoutTeam implements Command<List<Employee>> {
         var result = Factories.persistence.createEmployeeGateway()
                 .findWithoutTeam(conn)
                 .stream()
+                .filter(dto -> !Role.TRAINER.name().equals(dto.role()))
                 .map(EmployeeCreator::createWitoutTeam)
                 .toList();
         if(leaveAdminsOut) {
