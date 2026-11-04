@@ -789,17 +789,17 @@ VALUES (
 -- 8. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
 -- =========================================================
 
-INSERT INTO CLUB_MEMBER (name, birth_date, large_family) VALUES
-    ('Carlos García', '1990-05-12', TRUE),
-    ('Laura Martínez', '1985-11-23', FALSE),
-    ('Miguel López', '2000-02-15', TRUE),
-    ('Ana Sánchez', '1995-07-30', FALSE),
-    ('David Fernández', '1988-09-10', TRUE),
-    ('Lucía Pérez', '2002-03-18', FALSE),
-    ('Javier Gómez', '1975-12-05', TRUE),
-    ('Marta Ruiz', '1998-06-22', FALSE),
-    ('Pablo Díaz', '1992-01-14', TRUE),
-    ('Elena Moreno', '2001-08-09', FALSE);
+INSERT INTO CLUB_MEMBER (name, birth_date, large_family, iban, nif) VALUES
+    ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z'),
+    ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X'),
+    ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D'),
+    ('Ana Sánchez', '1995-07-30', FALSE, 'ES9420805801101234567891', '34567890V'),
+    ('David Fernández', '1988-09-10', TRUE, 'ES6621000418401234567891', '45678901H'),
+    ('Lucía Pérez', '2002-03-18', FALSE, 'ES7100302053091234567895', '56789012J'),
+    ('Javier Gómez', '1975-12-05', TRUE, 'ES1000492352082414205416', '67890123L'),
+    ('Marta Ruiz', '1998-06-22', FALSE, 'ES7921000813610123456789', '78901234P'),
+    ('Pablo Díaz', '1992-01-14', TRUE, 'ES1521000418450200051333', '89012345R'),
+    ('Elena Moreno', '2001-08-09', FALSE, 'ES4421000418450200051334', '90123456M');
 
 
 INSERT INTO course (
@@ -864,7 +864,17 @@ VALUES
     (5, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
     (1, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
     (2, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-    (3, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE));
+    (3, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    -- Inscripciones sin recibo: el administrador debe generar el recibo manualmente
+    -- desde la ventana "Generar recibos".
+    (6, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (6, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (7, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (8, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (8, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (9, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (10, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (10, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE));
 
 
 -- Inscripciones del mes anterior.
@@ -887,40 +897,68 @@ VALUES
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
     (5, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    -- Inscripciones del mes anterior sin recibo, pendientes de generación manual.
+    (6, 1,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (7, 2,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
 
 
--- Recibos del mes actual.
-INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+-- Recibos del mes actual. Cada recibo agrupa todos los cursillos del socio ese mes.
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
 VALUES
-    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED'),
-    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ISSUED'),
-    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ACCEPTED'),
-    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED');
+    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'GENERATED'),
+    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'ISSUED'),
+    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'ACCEPTED'),
+    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED'),
+    (5, 5, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED');
+
+INSERT INTO receipt_course (receipt_id, course_id, amount)
+VALUES
+    (1, 1, 25.00),
+    (1, 2, 25.00),
+    (2, 2, 25.00),
+    (2, 3, 25.00),
+    (3, 3, 25.00),
+    (3, 4, 25.00),
+    (4, 4, 25.00),
+    (5, 1, 25.00);
 
 
 -- Recibos del mes anterior.
-INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
 VALUES
-    (1, 1,
+    (6, 1,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'GENERATED'),
-    (2, 2,
+    (7, 2,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'ISSUED'),
-    (3, 3,
+    (8, 3,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'ACCEPTED'),
-    (4, 4,
+    (9, 4,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'RETURNED'),
-    (1, 5,
+    (10, 5,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'GENERATED');
+     50.00, 'GENERATED');
+
+INSERT INTO receipt_course (receipt_id, course_id, amount)
+VALUES
+    (6, 1, 25.00),
+    (7, 2, 25.00),
+    (8, 3, 25.00),
+    (9, 4, 25.00),
+    (10, 1, 25.00),
+    (10, 2, 25.00);
 
 commit;

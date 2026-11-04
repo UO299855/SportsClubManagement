@@ -29,8 +29,14 @@ import ips.clubmanagement.db.tdg.member.impl.MemberGatewayImpl;
 import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
 
+import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
+import ips.clubmanagement.db.tdg.bank_file.impl.BankFileGatewayImpl;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt.impl.ReceiptGatewayImpl;
+import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
+import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
+import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
+import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
@@ -63,6 +69,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final WaterMeasurementGateway waterMeasurementGateway;
     private final LeaveRequestGateway leaveRequestGateway;
     private final ReceiptGateway receiptGateway;
+    private final ReceiptCourseGateway receiptCourseGateway;
+    private final ReceiptBatchGateway receiptBatchGateway;
+    private final BankFileGateway bankFileGateway;
     private final InscriptionGateway inscriptionGateway;
     private final NotificationGateway notificationGateway;
 
@@ -74,6 +83,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     private GatewayFactoryImpl(){
         this.receiptGateway = new ReceiptGatewayImpl();
+        this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
+        this.receiptBatchGateway = new ReceiptBatchGatewayImpl();
+        this.bankFileGateway = new BankFileGatewayImpl();
         this.courseGateway = new CourseGatewayImpl();
         this.teamGateway = new TeamGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
@@ -179,6 +191,15 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     @Override
     public ReceiptGateway createReceiptGateway() {return this.receiptGateway;}
+
+    @Override
+    public ReceiptCourseGateway createReceiptCourseGateway() {return this.receiptCourseGateway;}
+
+    @Override
+    public ReceiptBatchGateway createReceiptBatchGateway() {return this.receiptBatchGateway;}
+
+    @Override
+    public BankFileGateway createBankFileGateway() {return this.bankFileGateway;}
 
     @Override
     public InscriptionGateway createInscriptionGateway() {return this.inscriptionGateway;}

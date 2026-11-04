@@ -11,6 +11,8 @@ public class MemberCreator {
     private Integer id;
     private String name;
     private boolean largeFamily;
+    private String iban;
+    private String nif;
 
     public static Member fromDto(MemberDto dto) {
         return new MemberCreator()
@@ -18,6 +20,8 @@ public class MemberCreator {
                 .withName(dto.name())
                 .withBirthDate(dto.birthDate())
                 .withLargeFamily(dto.largeFamily())
+                .withIban(dto.iban())
+                .withNif(dto.nif())
                 .build();
     }
 
@@ -41,12 +45,24 @@ public class MemberCreator {
         return this;
     }
 
+    public MemberCreator withIban(String iban) {
+        this.iban = iban;
+        return this;
+    }
+
+    public MemberCreator withNif(String nif) {
+        this.nif = nif;
+        return this;
+    }
+
     public Member build() {
         Member member = new Member();
         member.setId(this.id);
         member.setBirthDate(this.birthDate);
         member.setLargeFamily(this.largeFamily);
         member.setName(this.name);
+        member.setIban(this.iban);
+        member.setNif(this.nif);
         return member;
     }
 }

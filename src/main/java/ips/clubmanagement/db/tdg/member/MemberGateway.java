@@ -13,8 +13,14 @@ public interface MemberGateway {
             Integer id,
             String name,
             LocalDate birthDate,
-            Boolean largeFamily
-    ) {}
+            Boolean largeFamily,
+            String iban,
+            String nif
+    ) {
+        public MemberDto(Integer id, String name, LocalDate birthDate, Boolean largeFamily) {
+            this(id, name, birthDate, largeFamily, null, null);
+        }
+    }
 
     Optional<MemberDto> findById(
             int memberId,
