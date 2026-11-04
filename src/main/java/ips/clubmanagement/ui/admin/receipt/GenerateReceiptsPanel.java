@@ -38,7 +38,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public class GenerateReceiptsPanel extends AbstractReturnScreen {
+public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Generar recibos";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -47,7 +47,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen {
             Locale.forLanguageTag("es-ES"));
 
     private final ReceiptService service;
-    private final Map<Integer, PendingReceipt> selected = new LinkedHashMap<>();
+    private final Map<Integer, PendingReceipt> selected;
 
     private JPanel centerPanel;
     private JComboBox<MemberOption> memberCombo;
@@ -63,8 +63,10 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen {
     private boolean updatingFilters;
 
     public GenerateReceiptsPanel(ReceiptManagementPanel parent) {
-        super(parent);
+        super(parent, true);
         this.service = Factories.service.createReceiptService();
+        this.selected = new LinkedHashMap<>();
+        initCenterPanel();
     }
 
     @Override

@@ -25,7 +25,7 @@ import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 
-public class ManageIncidentsPanel extends AbstractReturnScreen {
+public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
     private final IncidentService incidentService =
             Factories.service.forIncident();

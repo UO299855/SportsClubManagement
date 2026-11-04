@@ -30,7 +30,7 @@ import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-public class CreateLeaveRequestPanel extends AbstractReturnScreen {
+public class CreateLeaveRequestPanel extends AbstractReturnScreen<Employee> {
 
     private static final String TITLE = "Solicitar ausencia";
     private static final String DATE_FORMAT_HINT = "dd/MM/yyyy";

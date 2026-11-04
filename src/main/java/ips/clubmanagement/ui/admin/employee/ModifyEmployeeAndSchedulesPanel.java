@@ -33,7 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen {
+public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employee> {
 
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
@@ -59,12 +59,12 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen {
             //Usada unicamente para mostrar todos los schedules del empleado
     private Map<Employee, List<Schedule>> schedulesByEmployee = Map.of();
 
-    public ModifyEmployeeAndSchedulesPanel(ParentScreen parent) {
+    public ModifyEmployeeAndSchedulesPanel(ParentScreen<Employee> parent) {
         super(parent);
         initializePanel(parent);
     }
 
-    private void initializePanel(ParentScreen parent) {
+    private void initializePanel(ParentScreen<Employee> parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -316,7 +316,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen {
         return field.getFormatter().stringToValue(field.getText());
     }
 
-    private void saveChanges(ParentScreen parent) {
+    private void saveChanges(ParentScreen<Employee> parent) {
         if (employeeComboBox.getSelectedItem() == null) {
             showError("Debes seleccionar un empleado.");
             return;

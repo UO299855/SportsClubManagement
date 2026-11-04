@@ -20,7 +20,7 @@ import java.awt.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-public class SwimmingpoolFormWindow extends AbstractReturnScreen {
+public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
 
     private static final String SCREEN_TITLE =
             "Formulario de medición de piscina";

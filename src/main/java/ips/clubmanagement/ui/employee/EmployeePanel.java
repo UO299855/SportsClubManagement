@@ -17,11 +17,11 @@ import ips.clubmanagement.ui.employee.swimmingpool.SwimmingpoolFormWindow;
 import java.util.ArrayList;
 import java.util.List;
 
-public class EmployeePanel extends AbstractIntermediateScreen {
+public class EmployeePanel extends AbstractIntermediateScreen<Employee> {
 
     public static final String SCREEN_NAME = "Panel de empleado";
 
-    private List<ChildScreen> menuScreens;
+    private List<ChildScreen<Employee>> menuScreens;
     private NotificationsPanel notificationsPanel;
 
     private final NotificationService notificationService =
@@ -32,7 +32,7 @@ public class EmployeePanel extends AbstractIntermediateScreen {
     }
 
     @Override
-    protected List<ChildScreen> getMenuScreens() {
+    protected List<ChildScreen<Employee>> getMenuScreens() {
 
         if (menuScreens != null) {
             return menuScreens;

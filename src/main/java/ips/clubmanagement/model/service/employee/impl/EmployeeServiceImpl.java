@@ -1,6 +1,5 @@
 package ips.clubmanagement.model.service.employee.impl;
 
-import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.Team;
@@ -54,7 +53,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         CommandExecutor.execute(conn -> {
             if (employee != null) {
-                new ModificateEmployee(employee).execute(conn);
+                new ModifyEmployee(employee).execute(conn);
             }
             if (schedule != null) {
                 new ModificateSchedule(schedule).execute(conn);

@@ -22,12 +22,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.EnumMap;
-import java.util.Map;
+import java.util.*;
 
-public class AddEmployeePanel extends AbstractReturnScreen {
+public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
 
     private final Role DEFAULT_ROLE = Role.EMPLOYEE;
     private static final String SCREEN_TITLE = "Añadir empleado";
@@ -67,7 +64,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
 
 
 
-    public AddEmployeePanel(ParentScreen parent) {
+    public AddEmployeePanel(ParentScreen<Employee> parent) {
         super(parent);
         ComboUtil.setComboBoxDisplay(this.roleComboBox, role -> role.name);
 
@@ -107,7 +104,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         return SCREEN_TITLE;
     }
 
-    private void initializePanel(ParentScreen parent) {
+    private void initializePanel(ParentScreen<Employee> parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -292,7 +289,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
     }
 
     private int hoursPerDay() {
-        return ((ShiftType) shiftTypeComboBox.getSelectedItem()).durationHours;
+        return Objects.requireNonNull(ComboUtil.getSelected(shiftTypeComboBox)).durationHours;
     }
 
     private void selectDefaultWorkingDays() {
@@ -302,7 +299,7 @@ public class AddEmployeePanel extends AbstractReturnScreen {
         }
     }
 
-    private void addEmployee(ParentScreen parent) {
+    private void addEmployee(ParentScreen<Employee> parent) {
         try {
             startDateSpinner.commitEdit();
             endDateSpinner.commitEdit();

@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui.admin;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
@@ -15,18 +16,18 @@ import ips.clubmanagement.ui.contract.ChildScreen;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AdminPanel extends AbstractIntermediateScreen {
+public class AdminPanel extends AbstractIntermediateScreen<Employee> {
 
     public static final String SCREEN_NAME = "Panel de administrador";
 
-    private List<ChildScreen> menuScreens;
+    private List<ChildScreen<Employee>> menuScreens;
 
     public AdminPanel(ClubManagementWindow window) {
         super(window);
     }
 
     @Override
-    protected List<ChildScreen> getMenuScreens() {
+    protected List<ChildScreen<Employee>> getMenuScreens() {
 
         if (this.menuScreens != null) {
             return this.menuScreens;

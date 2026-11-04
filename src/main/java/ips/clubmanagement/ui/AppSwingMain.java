@@ -4,21 +4,36 @@ import ips.clubmanagement.db.AppDatabase;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
+import javafx.application.Platform;
+import org.h2.tools.Server;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.InputStream;
+import java.net.URI;
 import java.net.URL;
+import java.sql.SQLException;
 
 public class AppSwingMain {
 
     private static final String THEMES_FOLDER = "/themes/";
     private static final String DEFAULT_THEME = "light.theme.json";
 
+    // Mismo JDBC URL que db.properties
+    private static final String DB_JDBC_URL = "jdbc:h2:./AppDB;MODE=MySQL;AUTO_SERVER=TRUE";
+    private static final String H2_WEB_PORT = "8082";
+
+    private static Server dbInspector;
+
     private final JFrame frame;
 
     public static void main(String[] args) {
+        System.setProperty("prism.order", "sw");
+        // To ensure proper javaFx behaviour
+        Platform.setImplicitExit(false);
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
 
@@ -34,9 +49,9 @@ public class AppSwingMain {
 
     public AppSwingMain() {
         this.frame = new JFrame();
-        this.frame.setMinimumSize(new Dimension(500, 250));
+        this.frame.setMinimumSize(new Dimension(750, 320));
         this.frame.setLocationRelativeTo(null);
-        this.frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        this.frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         this.frame.setTitle("App management window");
         this.frame.setLayout(new BorderLayout(10, 10));
 
@@ -45,9 +60,11 @@ public class AppSwingMain {
         this.frame.add(northPanel, BorderLayout.NORTH);
 
         // Center panel containing existing action buttons
-        JPanel centerPanel = new JPanel(new GridLayout(3, 1, 5, 5));
+        JPanel centerPanel = new JPanel(new GridLayout(4, 1, 5, 5));
         addButtons(centerPanel);
         this.frame.add(centerPanel, BorderLayout.CENTER);
+
+        registerFxExitListener(this.frame);
     }
 
     private JPanel createThemeSelectionPanel() {
@@ -109,7 +126,8 @@ public class AppSwingMain {
     private void addButtons(JPanel panel) {
         panel.add(getResetDbButton());
         panel.add(getPopulateDb());
-        panel.add(getLaunchApp());
+        panel.add(getLaunchEmployeeApp());
+        panel.add(getLaunchMemberApp());
     }
 
     private JButton getResetDbButton() {
@@ -131,13 +149,35 @@ public class AppSwingMain {
         return button;
     }
 
-    private JButton getLaunchApp() {
-        JButton button = new JButton("Lanzar la aplicación");
+    private JButton getLaunchEmployeeApp() {
+        JButton button = new JButton("Lanzar la aplicación de empleados");
         button.addActionListener(event -> {
             ClubManagementWindow window = new ClubManagementWindow();
             DialogUtil.setDefaultParent(window);
             window.setVisible(true);
         });
         return button;
+    }
+
+    private JButton getLaunchMemberApp() {
+        JButton button = new JButton("Lanzar la aplicación de socios");
+        button.addActionListener(event -> {
+            var window = new ClubMemberWindow();
+            DialogUtil.setDefaultParent(window);
+            window.setVisible(true);
+        });
+        return button;
+    }
+
+    private void registerFxExitListener(JFrame frame) {
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                // Explicitly turn off the javaFx runtime
+                javafx.application.Platform.exit();
+                frame.dispose();
+                System.exit(0);
+            }
+        });
     }
 }

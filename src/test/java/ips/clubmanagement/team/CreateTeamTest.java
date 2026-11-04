@@ -8,7 +8,7 @@ import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.entity.creation.TeamBuilder;
+import ips.clubmanagement.model.entity.creation.TeamCreator;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.team.impl.command.CreateTeam;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,7 +68,7 @@ class CreateTeamTest {
         Facility facility = mock(Facility.class);
         when(facility.getId()).thenReturn(id);
         when(facility.getTeam()).thenReturn(
-                new TeamBuilder().withName("Equipo " + teamId).withId(teamId).build());
+                new TeamCreator().withName("Equipo " + teamId).withId(teamId).build());
         return facility;
     }
 

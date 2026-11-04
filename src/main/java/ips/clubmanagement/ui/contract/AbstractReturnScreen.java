@@ -5,21 +5,16 @@ import ips.clubmanagement.model.entity.Employee;
 import javax.swing.*;
 import java.awt.*;
 
-public abstract class AbstractReturnScreen extends JPanel implements ChildScreen {
+public abstract class AbstractReturnScreen<T> extends JPanel implements ChildScreen<T> {
 
     private final ParentScreen parentScreen;
     private boolean initialized;
 
-    /**
-     * Left blank so subclasses are not forced to create many blank methods,
-     * Can still be overridden if needed.
-     * @param employee the employee that is accessing the screen
-     */
     @Override
-    public void onShow(Employee employee) {}
+    public void onShow(T selected) {}
 
     @Override
-    public boolean isAvailable(Employee selected) {
+    public boolean isAvailable(T selected) {
         return true;
     }
 

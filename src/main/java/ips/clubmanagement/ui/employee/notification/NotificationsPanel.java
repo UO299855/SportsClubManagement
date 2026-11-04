@@ -13,7 +13,7 @@ import java.awt.*;
 import java.text.SimpleDateFormat;
 import java.util.List;
 
-public class NotificationsPanel extends AbstractReturnScreen {
+public class NotificationsPanel extends AbstractReturnScreen<Employee> {
 
     private final NotificationService service;
 

@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-public class ConsultReceiptsPanel extends AbstractReturnScreen {
+public class ConsultReceiptsPanel extends AbstractReturnScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Consultar recibos";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");

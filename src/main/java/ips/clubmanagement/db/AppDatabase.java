@@ -66,7 +66,7 @@ public class AppDatabase extends AppDbUtil {
 	}
 
 	/** 
-	 * Creacion de una base de datos limpia a partir del script schema.sql en src/main/properties
+	 * Creacion de una base de datos limpia a partir del script reset.sql en src/main/properties
 	 * (si onlyOnce=true solo ejecutara el script la primera vez
 	 */
 	public void createDatabase(boolean onlyOnce) {
@@ -79,7 +79,7 @@ public class AppDatabase extends AppDbUtil {
 	}
 
 	/** 
-	 * Carga de datos iniciales a partir del script data.sql en src/main/properties
+	 * Carga de datos iniciales a partir del script populate.sql
 	 * (si onlyOnce=true solo ejecutara el script la primera vez
 	 */
 	public void populateDatabase() {

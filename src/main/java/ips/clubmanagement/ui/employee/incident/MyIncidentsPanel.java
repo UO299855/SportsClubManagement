@@ -20,7 +20,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
-public class MyIncidentsPanel extends AbstractReturnScreen {
+public class MyIncidentsPanel extends AbstractReturnScreen<Employee> {
 
     @Serial
     private static final long serialVersionUID = 1L;

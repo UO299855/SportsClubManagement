@@ -10,7 +10,7 @@ DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS receipt;
 DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
-DROP TABLE IF EXISTS member;
+DROP TABLE IF EXISTS club_member;
 DROP TABLE IF EXISTS water_measurement;
 DROP TABLE IF EXISTS incident_reporter;
 DROP TABLE IF EXISTS incident_comment;
@@ -58,6 +58,7 @@ CREATE TABLE facility (
                           name VARCHAR(100) NOT NULL,
                           type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
                           capacity INT NOT NULL DEFAULT 0 CHECK (capacity >= 0),
+                          alias VARCHAR(50),
                           team_id INT NOT NULL,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
@@ -67,7 +68,7 @@ CREATE TABLE facility (
 -- SOCIOS
 -- ==========================================
 
-CREATE TABLE member (
+CREATE TABLE club_member (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         name VARCHAR(100) NOT NULL,
                         birth_date DATE,
@@ -116,7 +117,7 @@ CREATE TABLE inscriptions (
                         course_id INT NOT NULL,
                         inscription_date DATE NOT NULL,
                         inscription_month DATE NOT NULL,
-                        FOREIGN KEY (member_id) REFERENCES member(id),
+                        FOREIGN KEY (member_id) REFERENCES club_member(id),
                         FOREIGN KEY (course_id) REFERENCES course(id),
                         UNIQUE (member_id, course_id, inscription_month)
 );
@@ -148,7 +149,7 @@ CREATE TABLE voucher_purchase (
                                   member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
 
-                                  FOREIGN KEY (member_id) REFERENCES member(id),
+                                  FOREIGN KEY (member_id) REFERENCES club_member(id),
 
                                   CHECK (quantity_discount_pct BETWEEN 0 AND 100),
                                   CHECK (member_discount_pct BETWEEN 0 AND 100),
@@ -345,5 +346,5 @@ CREATE TABLE receipt (
                          status VARCHAR(20) NOT NULL, -- 'GENERATED', 'ISSUED', 'ACCEPTED', 'RETURNED'
                             UNIQUE (member_id, course_id, value_date),
                             FOREIGN KEY (course_id) REFERENCES course(id),
-                            FOREIGN KEY (member_id) REFERENCES member(id)
+                            FOREIGN KEY (member_id) REFERENCES club_member(id)
 );

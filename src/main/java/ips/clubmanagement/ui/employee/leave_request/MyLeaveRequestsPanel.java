@@ -29,7 +29,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MyLeaveRequestsPanel extends AbstractReturnScreen {
+public class MyLeaveRequestsPanel extends AbstractReturnScreen<Employee> {
 
     private static final String TITLE = "Mis solicitudes de ausencia";
     private static final String MESSAGE_INVALID_EMPLOYEE =

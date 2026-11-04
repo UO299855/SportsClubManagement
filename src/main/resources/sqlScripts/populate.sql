@@ -104,8 +104,8 @@ VALUES
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Piscina Interior', 'POOL', 1, 30);
 
-INSERT INTO facility (name, type, team_id, capacity)
-VALUES ('Piscina Exterior', 'POOL', 1, 50);
+INSERT INTO facility (name, type, alias, team_id,capacity)
+VALUES ('Piscina Exterior', 'POOL', 'piscinaExterior', 1,50);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1, 20);
@@ -116,8 +116,8 @@ VALUES ('Vestuario Principal', 'LOCKER_ROOM', 1, 20);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Gimnasio Principal', 'GYM', 2, 40);
 
-INSERT INTO facility (name, type, team_id, capacity)
-VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 2, 4);
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
@@ -789,13 +789,17 @@ VALUES (
 -- 8. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
 -- =========================================================
 
-INSERT INTO member (name, birth_date, large_family)
-VALUES
-    ('Lucía Fernández', '1990-05-14', FALSE),
-    ('Javier Pérez', '1985-11-02', TRUE),
-    ('Marta Suárez', '2001-03-21', FALSE),
-    ('Diego Ramos', '1978-08-09', FALSE),
-    ('Elena Torres', '1995-12-30', TRUE);
+INSERT INTO CLUB_MEMBER (name, birth_date, large_family) VALUES
+    ('Carlos García', '1990-05-12', TRUE),
+    ('Laura Martínez', '1985-11-23', FALSE),
+    ('Miguel López', '2000-02-15', TRUE),
+    ('Ana Sánchez', '1995-07-30', FALSE),
+    ('David Fernández', '1988-09-10', TRUE),
+    ('Lucía Pérez', '2002-03-18', FALSE),
+    ('Javier Gómez', '1975-12-05', TRUE),
+    ('Marta Ruiz', '1998-06-22', FALSE),
+    ('Pablo Díaz', '1992-01-14', TRUE),
+    ('Elena Moreno', '2001-08-09', FALSE);
 
 
 INSERT INTO course (
@@ -918,3 +922,5 @@ VALUES
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'GENERATED');
+
+commit;
