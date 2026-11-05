@@ -82,15 +82,20 @@ class FacilitySidePanel extends JPanel {
 
         // Only allow dates for today or later
         settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
+        // No 'Delete' button
+        settings.setAllowEmptyDates(false);
 
         // Listener to pick the date
         this.datePicker.addDateChangeListener(event -> {
-            LocalDate date = event.getNewDate();
-            getSchedulePanel().updateSchedules(this.splitter.facilityAvailableOn(date));
+            onDateSelect(event.getNewDate());
+
         });
         return this.datePicker;
     }
 
+    private void onDateSelect(LocalDate date) {
+        getSchedulePanel().updateSchedules(this.splitter.facilityAvailableOn(date));
+    }
 
     private JPanel getInfoPanel() {
         JPanel panel = PanelUtil.panelBoxY();
@@ -131,6 +136,9 @@ class FacilitySidePanel extends JPanel {
         getFacilityCapacityLabel().setText(String.format(
                 "Aforo: %d personas", facility.getCapacity()
         ));
+
+        onDateSelect(getDatePicker().getDate());
+
         setVisible(true);
     }
 
