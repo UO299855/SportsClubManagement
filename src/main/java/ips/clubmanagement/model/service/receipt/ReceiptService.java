@@ -22,25 +22,62 @@ public interface ReceiptService {
         }
     }
 
+    /**
+     * Conjunto de inscripciones de un mismo socio y mes que todavía no tienen recibo.
+     * El recibo resultante incluirá todos los cursillos del grupo.
+     */
     record PendingReceipt(
-            Integer inscriptionId,
+            String key,
+            List<Integer> inscriptionIds,
             Integer memberId,
             String memberName,
-            Integer courseId,
-            String courseName,
-            LocalDate inscriptionDate,
+            List<CourseOption> courses,
+            LocalDate valueDate,
             double amount
-    ) {}
+    ) {
+        public String concept() {
+            return courses.stream()
+                    .map(CourseOption::name)
+                    .reduce((left, right) -> left + ", " + right)
+                    .orElse("");
+        }
+
+        public Integer inscriptionId() {
+            return inscriptionIds.isEmpty() ? null : inscriptionIds.get(0);
+        }
+
+        public Integer courseId() {
+            return courses.isEmpty() ? null : courses.get(0).id();
+        }
+
+        public String courseName() {
+            return concept();
+        }
+
+        public LocalDate inscriptionDate() {
+            return valueDate;
+        }
+    }
 
     record ReceiptView(
             Integer id,
+            Integer memberId,
             String memberName,
-            String courseName,
+            List<Integer> courseIds,
+            String concept,
             LocalDate emissionDate,
             LocalDate valueDate,
             double amount,
             ReceiptStatus status
-    ) {}
+    ) {
+        public Integer courseId() {
+            return courseIds.isEmpty() ? null : courseIds.get(0);
+        }
+
+        public String courseName() {
+            return concept;
+        }
+    }
 
     List<MemberOption> findAllMembers();
 

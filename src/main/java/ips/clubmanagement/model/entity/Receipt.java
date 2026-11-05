@@ -1,6 +1,8 @@
 package ips.clubmanagement.model.entity;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public class Receipt {
@@ -8,10 +10,10 @@ public class Receipt {
     private Integer id;
     private ReceiptStatus status;
     private Integer memberId;
-    private Integer courseId;
     private LocalDate emissionDate;
     private LocalDate valueDate;
     private Double amount;
+    private List<ReceiptCourse> courses = new ArrayList<>();
 
     public Receipt() {
 
@@ -41,14 +43,6 @@ public class Receipt {
         this.memberId = memberId;
     }
 
-    public Integer getCourseId() {
-        return courseId;
-    }
-
-    public void setCourseId(Integer courseId) {
-        this.courseId = courseId;
-    }
-
     public LocalDate getEmissionDate() {
         return emissionDate;
     }
@@ -73,16 +67,24 @@ public class Receipt {
         this.amount = amount;
     }
 
+    public List<ReceiptCourse> getCourses() {
+        return courses;
+    }
+
+    public void setCourses(List<ReceiptCourse> courses) {
+        this.courses = courses == null ? new ArrayList<>() : new ArrayList<>(courses);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Receipt receipt = (Receipt) o;
-        return Objects.equals(memberId, receipt.memberId) && Objects.equals(courseId, receipt.courseId) && Objects.equals(valueDate, receipt.valueDate);
+        return Objects.equals(memberId, receipt.memberId) && Objects.equals(valueDate, receipt.valueDate);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(memberId, courseId, valueDate);
+        return Objects.hash(memberId, valueDate);
     }
 
     @Override
@@ -91,10 +93,10 @@ public class Receipt {
                 "id=" + id +
                 ", status=" + status +
                 ", memberId=" + memberId +
-                ", courseId=" + courseId +
                 ", emissionDate=" + emissionDate +
                 ", valueDate=" + valueDate +
                 ", amount=" + amount +
+                ", courses=" + courses.size() +
                 '}';
     }
 }

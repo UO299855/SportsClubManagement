@@ -10,7 +10,9 @@ import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.member.impl.MemberServiceImpl;
 import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
+import ips.clubmanagement.model.service.receipt.impl.ReceiptBatchServiceImpl;
 import ips.clubmanagement.model.service.receipt.impl.ReceiptServiceImpl;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.model.service.reservation.impl.ReservationServiceImpl;
@@ -43,6 +45,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final MemberService memberService = new MemberServiceImpl();
     private final ReceiptService receiptService = new ReceiptServiceImpl();
     private final ReservationService reservationService = new ReservationServiceImpl();
+    private final ReceiptBatchService receiptBatchService = new ReceiptBatchServiceImpl();
 
 
     public static ServiceFactory getInstance() {
@@ -98,6 +101,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public ReceiptService createReceiptService() {
         return this.receiptService;
+    }
+
+    @Override
+    public ReceiptBatchService createReceiptBatchService() {
+        return this.receiptBatchService;
     }
 
     @Override

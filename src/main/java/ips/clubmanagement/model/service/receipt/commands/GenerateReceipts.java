@@ -3,6 +3,7 @@ package ips.clubmanagement.model.service.receipt.commands;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway.InscriptionDto;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
+import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
@@ -11,10 +12,11 @@ import ips.clubmanagement.model.service.receipt.CoursePrice;
 
 import java.sql.Connection;
 import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class GenerateReceipts implements Command<Integer> {
@@ -39,50 +41,63 @@ public class GenerateReceipts implements Command<Integer> {
             uniqueIds.add(inscriptionId);
         }
 
-        Set<ReceiptKey> receiptKeys = new HashSet<>();
-        for (ReceiptDto receipt : Factories.persistence.createReceiptGateway().findAll(conn)) {
-            receiptKeys.add(new ReceiptKey(receipt.memberId(), receipt.courseId(), receipt.valueDate()));
-        }
-
-        double amount = CoursePrice.value();
-        LocalDate emissionDate = LocalDate.now();
-        int generated = 0;
-
+        Map<ReceiptKey, List<InscriptionDto>> groups = new LinkedHashMap<>();
         for (Integer inscriptionId : uniqueIds) {
             InscriptionDto inscription = Factories.persistence.createInscriptionGateway()
                     .findById(inscriptionId, conn)
                     .orElseThrow(() -> new BusinessException(
                             "La inscripción " + inscriptionId + " no existe."));
 
-            ReceiptKey key = new ReceiptKey(
-                    inscription.memberId(),
-                    inscription.courseId(),
-                    inscription.inscriptionMonth());
+            ReceiptKey key = new ReceiptKey(inscription.memberId(), inscription.inscriptionMonth());
+            groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(inscription);
+        }
 
-            if (receiptKeys.contains(key)) {
+        double courseAmount = CoursePrice.value();
+        LocalDate emissionDate = LocalDate.now();
+        int generated = 0;
+
+        for (Map.Entry<ReceiptKey, List<InscriptionDto>> entry : groups.entrySet()) {
+            ReceiptKey key = entry.getKey();
+            List<InscriptionDto> inscriptions = entry.getValue();
+
+            if (Factories.persistence.createReceiptGateway()
+                    .findByMemberAndValueDate(key.memberId(), key.valueDate(), conn)
+                    .isPresent()) {
                 throw new BusinessException("Ya existe un recibo para el socio "
-                        + inscription.memberId() + ", el cursillo " + inscription.courseId()
-                        + " y el mes " + YearMonth.from(inscription.inscriptionMonth()) + ".");
+                        + key.memberId() + " y el mes " + key.valueDate() + ".");
             }
 
-            ReceiptDto receipt = new ReceiptDto(
-                    null,
-                    inscription.courseId(),
-                    inscription.memberId(),
-                    emissionDate,
-                    inscription.inscriptionMonth(),
-                    amount,
-                    ReceiptStatus.GENERATED.name()
+            double amount = courseAmount * inscriptions.size();
+            int receiptId = Factories.persistence.createReceiptGateway().insert(
+                    new ReceiptDto(
+                            null,
+                            key.memberId(),
+                            emissionDate,
+                            key.valueDate(),
+                            amount,
+                            ReceiptStatus.GENERATED.name()
+                    ),
+                    conn
             );
 
-            Factories.persistence.createReceiptGateway().insert(receipt, conn);
-            receiptKeys.add(key);
+            for (InscriptionDto inscription : inscriptions) {
+                Factories.persistence.createReceiptCourseGateway().insert(
+                        new ReceiptCourseDto(
+                                null,
+                                receiptId,
+                                inscription.courseId(),
+                                courseAmount
+                        ),
+                        conn
+                );
+            }
+
             generated++;
         }
 
         return generated;
     }
 
-    private record ReceiptKey(Integer memberId, Integer courseId, LocalDate valueDate) {
+    private record ReceiptKey(Integer memberId, LocalDate valueDate) {
     }
 }

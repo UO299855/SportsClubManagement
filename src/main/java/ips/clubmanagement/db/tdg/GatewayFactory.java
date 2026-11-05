@@ -8,7 +8,10 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
+import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
+import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
+import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.member.MemberGateway;
 import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
@@ -52,6 +55,12 @@ public interface GatewayFactory {
     VoucherGateway createVoucherGateway();
 
     ReceiptGateway createReceiptGateway();
+
+    ReceiptCourseGateway createReceiptCourseGateway();
+
+    ReceiptBatchGateway createReceiptBatchGateway();
+
+    BankFileGateway createBankFileGateway();
 
     InscriptionGateway createInscriptionGateway();
 

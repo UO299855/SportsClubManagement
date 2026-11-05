@@ -7,7 +7,6 @@ import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 public class ReceiptDtoBuilder {
 
     private Integer id;
-    private Integer course_id;
     private Integer member_id;
     private LocalDate emission_date;
     private LocalDate value_date;
@@ -19,7 +18,6 @@ public class ReceiptDtoBuilder {
     public ReceiptDtoBuilder(ReceiptDto dto) {
         if (dto != null) {
             this.id = dto.id();
-            this.course_id = dto.courseId();
             this.member_id = dto.memberId();
             this.emission_date = dto.emissionDate();
             this.value_date = dto.valueDate();
@@ -33,13 +31,13 @@ public class ReceiptDtoBuilder {
         return this;
     }
 
-    public ReceiptDtoBuilder withCourseId(Integer course_id) {
-        this.course_id = course_id;
+    public ReceiptDtoBuilder withClientId(Integer client_id) {
+        this.member_id = client_id;
         return this;
     }
 
-    public ReceiptDtoBuilder withClientId(Integer client_id) {
-        this.member_id = client_id;
+    public ReceiptDtoBuilder withMemberId(Integer member_id) {
+        this.member_id = member_id;
         return this;
     }
 
@@ -66,7 +64,6 @@ public class ReceiptDtoBuilder {
     public ReceiptDto build() {
         return new ReceiptDto(
                 id,
-                course_id,
                 member_id,
                 emission_date,
                 value_date,

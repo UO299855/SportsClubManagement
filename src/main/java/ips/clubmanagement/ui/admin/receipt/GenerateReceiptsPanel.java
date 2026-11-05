@@ -47,7 +47,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
             Locale.forLanguageTag("es-ES"));
 
     private final ReceiptService service;
-    private final Map<Integer, PendingReceipt> selected;
+    private final Map<String, PendingReceipt> selected;
 
     private JPanel centerPanel;
     private JComboBox<MemberOption> memberCombo;
@@ -214,7 +214,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
 
             List<PendingReceipt> visible = new ArrayList<>();
             for (PendingReceipt receipt : pending) {
-                if (!selected.containsKey(receipt.inscriptionId())) {
+                if (!selected.containsKey(receipt.key())) {
                     visible.add(receipt);
                 }
             }
@@ -242,7 +242,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
             return;
         }
 
-        if (selected.putIfAbsent(pending.inscriptionId(), pending) == null) {
+        if (selected.putIfAbsent(pending.key(), pending) == null) {
             pendingTableModel.removeRow(row);
             refreshSelectedTable();
             statusLabel.setText("Recibo añadido a la selección.");
@@ -256,7 +256,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
             return;
         }
 
-        selected.remove(pending.inscriptionId());
+        selected.remove(pending.key());
         refreshSelectedTable();
         loadPendingTable();
         statusLabel.setText("Recibo devuelto a pendientes.");
@@ -269,7 +269,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
 
         List<PendingReceipt> rows = pendingTableModel.getRows();
         for (PendingReceipt pending : rows) {
-            selected.putIfAbsent(pending.inscriptionId(), pending);
+            selected.putIfAbsent(pending.key(), pending);
         }
         pendingTableModel.setRows(List.of());
         refreshSelectedTable();
@@ -288,7 +288,11 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
         }
 
         try {
-            int generated = service.generateReceipts(new ArrayList<>(selected.keySet()));
+            List<Integer> inscriptionIds = new ArrayList<>();
+            for (PendingReceipt pending : selected.values()) {
+                inscriptionIds.addAll(pending.inscriptionIds());
+            }
+            int generated = service.generateReceipts(inscriptionIds);
             selected.clear();
             refreshSelectedTable();
             loadFilterOptions();
@@ -395,7 +399,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
     private static final class PendingTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Socio", "Cursillo", "Fecha de inscripción", "Importe", "Añadir"
+                "Socio", "Concepto", "Fecha de valor", "Importe", "Añadir"
         };
 
         private List<PendingReceipt> rows = new ArrayList<>();
@@ -430,8 +434,8 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
             PendingReceipt pending = rows.get(rowIndex);
             return switch (columnIndex) {
                 case 0 -> pending.memberName();
-                case 1 -> pending.courseName();
-                case 2 -> pending.inscriptionDate().format(DATE_FORMATTER);
+                case 1 -> pending.concept();
+                case 2 -> pending.valueDate().format(DATE_FORMATTER);
                 case 3 -> CURRENCY_FORMAT.format(pending.amount());
                 case 4 -> "Añadir";
                 default -> "";
@@ -462,7 +466,7 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
     private static final class SelectedTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Socio", "Cursillo", "Fecha de inscripción", "Importe", "Quitar"
+                "Socio", "Concepto", "Fecha de valor", "Importe", "Quitar"
         };
 
         private List<PendingReceipt> rows = new ArrayList<>();
@@ -497,8 +501,8 @@ public class GenerateReceiptsPanel extends AbstractReturnScreen<Employee> {
             PendingReceipt pending = rows.get(rowIndex);
             return switch (columnIndex) {
                 case 0 -> pending.memberName();
-                case 1 -> pending.courseName();
-                case 2 -> pending.inscriptionDate().format(DATE_FORMATTER);
+                case 1 -> pending.concept();
+                case 2 -> pending.valueDate().format(DATE_FORMATTER);
                 case 3 -> CURRENCY_FORMAT.format(pending.amount());
                 case 4 -> "Quitar";
                 default -> "";

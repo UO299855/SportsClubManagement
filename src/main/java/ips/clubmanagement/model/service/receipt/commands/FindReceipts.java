@@ -4,6 +4,7 @@ import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseSummaryDto;
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
+import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.service.command.Command;
@@ -43,6 +44,13 @@ public class FindReceipts implements Command<List<ReceiptView>> {
             courseNames.put(course.id(), course.name());
         }
 
+        Map<Integer, List<Integer>> courseIdsByReceipt = new HashMap<>();
+        for (ReceiptCourseDto line : Factories.persistence.createReceiptCourseGateway().findAll(conn)) {
+            courseIdsByReceipt
+                    .computeIfAbsent(line.receiptId(), key -> new ArrayList<>())
+                    .add(line.courseId());
+        }
+
         List<ReceiptView> receipts = new ArrayList<>();
         for (ReceiptDto receipt : Factories.persistence.createReceiptGateway().findAll(conn)) {
             if (memberId != null && !memberId.equals(receipt.memberId())) {
@@ -51,17 +59,26 @@ public class FindReceipts implements Command<List<ReceiptView>> {
             if (month != null && !month.equals(YearMonth.from(receipt.valueDate()))) {
                 continue;
             }
-            if (courseId != null && !courseId.equals(receipt.courseId())) {
-                continue;
-            }
             if (status != null && !status.name().equals(receipt.status())) {
                 continue;
             }
 
+            List<Integer> receiptCourseIds = courseIdsByReceipt.getOrDefault(receipt.id(), List.of());
+            if (courseId != null && !receiptCourseIds.contains(courseId)) {
+                continue;
+            }
+
+            List<String> names = receiptCourseIds.stream()
+                    .map(id -> courseNames.getOrDefault(id, "Cursillo desconocido"))
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .toList();
+
             receipts.add(new ReceiptView(
                     receipt.id(),
+                    receipt.memberId(),
                     memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
-                    courseNames.getOrDefault(receipt.courseId(), "Cursillo desconocido"),
+                    receiptCourseIds,
+                    String.join(", ", names),
                     receipt.emissionDate(),
                     receipt.valueDate(),
                     receipt.amount(),

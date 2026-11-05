@@ -25,14 +25,13 @@ public class FindPendingMonths implements Command<List<YearMonth>> {
 
         Set<ReceiptKey> receiptKeys = new HashSet<>();
         for (ReceiptDto receipt : receipts) {
-            receiptKeys.add(new ReceiptKey(receipt.memberId(), receipt.courseId(), receipt.valueDate()));
+            receiptKeys.add(new ReceiptKey(receipt.memberId(), receipt.valueDate()));
         }
 
         Set<YearMonth> months = new TreeSet<>(Comparator.reverseOrder());
         for (InscriptionDto inscription : inscriptions) {
             ReceiptKey key = new ReceiptKey(
                     inscription.memberId(),
-                    inscription.courseId(),
                     inscription.inscriptionMonth());
             if (!receiptKeys.contains(key)) {
                 months.add(YearMonth.from(inscription.inscriptionMonth()));
@@ -41,6 +40,6 @@ public class FindPendingMonths implements Command<List<YearMonth>> {
         return new ArrayList<>(months);
     }
 
-    private record ReceiptKey(Integer memberId, Integer courseId, LocalDate valueDate) {
+    private record ReceiptKey(Integer memberId, LocalDate valueDate) {
     }
 }
