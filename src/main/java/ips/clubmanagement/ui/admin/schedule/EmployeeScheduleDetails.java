@@ -4,7 +4,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
-import ips.clubmanagement.model.service.schedule.ScheduleService.TimeInterval;
+import ips.clubmanagement.model.type.TimeInterval;
 import ips.clubmanagement.ui.util.*;
 
 import java.time.LocalDate;
