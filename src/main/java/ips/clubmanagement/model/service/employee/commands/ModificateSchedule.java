@@ -14,6 +14,7 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.employee.validators.EmployeeValidator;
 import ips.clubmanagement.model.service.employee.validators.TeamCoverageValidator;
+import ips.clubmanagement.model.service.employee.validators.TrainerCoursesValidator;
 
 import java.sql.Connection;
 import java.time.DayOfWeek;
@@ -45,6 +46,7 @@ public class ModificateSchedule implements Command<Void> {
             throw new BusinessException("Debes seleccionar una jornada existente.");
         }
         int employeeId = employee.getId();
+        TrainerCoursesValidator.lockEmployee(employeeId, conn);
         EmployeeGateway employees = Factories.persistence.createEmployeeGateway();
         ScheduleGateway schedules = Factories.persistence.createScheduleGateway();
         EmployeeDto storedEmployee = employees.findById(employeeId, conn)
@@ -59,6 +61,7 @@ public class ModificateSchedule implements Command<Void> {
         if (previous != null && storedEmployee.teamId() != null) {
             validateTeamCoverage(storedEmployee.teamId(), storedEmployee.teamName(), previous, employees, schedules, conn);
         }
+        TrainerCoursesValidator.validateSchedule(employeeId, conn);
     }
 
     private ScheduleDto validateStoredSchedule(int employeeId, ScheduleGateway gateway, Connection conn) throws PersistenceException {

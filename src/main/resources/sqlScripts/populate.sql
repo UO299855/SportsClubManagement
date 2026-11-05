@@ -788,17 +788,17 @@ VALUES (
 -- 10. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
 -- =========================================================
 
-INSERT INTO club_member (name, birth_date, large_family) VALUES
-                                                             ('Carlos García', '1990-05-12', TRUE),
-                                                             ('Laura Martínez', '1985-11-23', FALSE),
-                                                             ('Miguel López', '2000-02-15', TRUE),
-                                                             ('Ana Sánchez', '1995-07-30', FALSE),
-                                                             ('David Fernández', '1988-09-10', TRUE),
-                                                             ('Lucía Pérez', '2002-03-18', FALSE),
-                                                             ('Javier Gómez', '1975-12-05', TRUE),
-                                                             ('Marta Ruiz', '1998-06-22', FALSE),
-                                                             ('Pablo Díaz', '1992-01-14', TRUE),
-                                                             ('Elena Moreno', '2001-08-09', FALSE);
+INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
+    ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z'),
+    ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X'),
+    ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D'),
+    ('Ana Sánchez', '1995-07-30', FALSE, 'ES9420805801101234567891', '34567890V'),
+    ('David Fernández', '1988-09-10', TRUE, 'ES6621000418401234567891', '45678901H'),
+    ('Lucía Pérez', '2002-03-18', FALSE, 'ES7100302053091234567895', '56789012J'),
+    ('Javier Gómez', '1975-12-05', TRUE, 'ES1000492352082414205416', '67890123L'),
+    ('Marta Ruiz', '1998-06-22', FALSE, 'ES7921000813610123456789', '78901234P'),
+    ('Pablo Díaz', '1992-01-14', TRUE, 'ES1521000418450200051333', '89012345R'),
+    ('Elena Moreno', '2001-08-09', FALSE, 'ES4421000418450200051334', '90123456M');
 
 
 INSERT INTO course (
@@ -863,7 +863,17 @@ VALUES
     (5, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
     (1, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
     (2, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-    (3, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE));
+    (3, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    -- Inscripciones sin recibo: el administrador debe generar el recibo manualmente
+    -- desde la ventana "Generar recibos".
+    (6, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (6, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (7, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (8, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (8, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (9, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (10, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+    (10, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE));
 
 
 -- Inscripciones del mes anterior.
@@ -886,61 +896,162 @@ VALUES
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
     (5, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    -- Inscripciones del mes anterior sin recibo, pendientes de generación manual.
+    (6, 1,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (7, 2,
+     DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
 
 
--- Recibos del mes actual.
-INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+-- Recibos del mes actual. Cada recibo agrupa todos los cursillos del socio ese mes.
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
 VALUES
-    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED'),
-    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ISSUED'),
-    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'ACCEPTED'),
-    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED');
+    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'GENERATED'),
+    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'ISSUED'),
+    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'ACCEPTED'),
+    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED'),
+    (5, 5, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED');
+
+INSERT INTO receipt_course (receipt_id, course_id, amount)
+VALUES
+    (1, 1, 25.00),
+    (1, 2, 25.00),
+    (2, 2, 25.00),
+    (2, 3, 25.00),
+    (3, 3, 25.00),
+    (3, 4, 25.00),
+    (4, 4, 25.00),
+    (5, 1, 25.00);
 
 
 -- Recibos del mes anterior.
-INSERT INTO receipt (course_id, member_id, emission_date, value_date, amount, status)
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
 VALUES
-    (1, 1,
+    (6, 1,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'GENERATED'),
-    (2, 2,
+    (7, 2,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'ISSUED'),
-    (3, 3,
+    (8, 3,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'ACCEPTED'),
-    (4, 4,
+    (9, 4,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      25.00, 'RETURNED'),
-    (1, 5,
+    (10, 5,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'GENERATED');
+     50.00, 'GENERATED');
+
+INSERT INTO receipt_course (receipt_id, course_id, amount)
+VALUES
+    (6, 1, 25.00),
+    (7, 2, 25.00),
+    (8, 3, 25.00),
+    (9, 4, 25.00),
+    (10, 1, 25.00),
+    (10, 2, 25.00);
+
+-- =========================================================
+-- 10. ENTRENADORES Y CURSILLOS
+--
+-- Entrenadores sin equipo, con jornadas vigentes 90 días.
+-- Los cursillos coincidentes reservan su máximo de plazas.
+-- =========================================================
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Laura', 'TRAINER', TRUE, 22, 11, NULL),
+    ('Marcos', 'TRAINER', TRUE, 22, 11, NULL),
+    ('Sara', 'TRAINER', TRUE, 22, 11, NULL);
+
+-- Laura (10): lunes-viernes, 08:00-16:00.
+-- Marcos (11): lunes-viernes, 12:00-20:00.
+-- Sara (12): martes-sábado, 08:00-16:00.
+INSERT INTO schedule (
+    employee_id, start_date, end_date, shift_type,
+    monday_start, tuesday_start, wednesday_start, thursday_start,
+    friday_start, saturday_start, sunday_start
+)
+VALUES
+    (10, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+     '08:00', '08:00', '08:00', '08:00', '08:00', NULL, NULL),
+    (11, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+     '12:00', '12:00', '12:00', '12:00', '12:00', NULL, NULL),
+    (12, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+     NULL, '08:00', '08:00', '08:00', '08:00', '08:00', NULL);
+
+-- Natación y aquagym coinciden martes y jueves de 10:30 a 11:00:
+-- 12 + 10 = 22 plazas de las 30 de la piscina interior.
+INSERT INTO course (
+    name, description, start_date, end_date,
+    monday, tuesday, wednesday, thursday, friday, saturday,
+    start_time, end_time, max_places, trainer_id, facility_id
+)
+VALUES
+    ('Natación iniciación', 'Aprendizaje de las técnicas básicas de natación.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:00', '11:00', 12, 10, 1),
+    ('Aquagym', 'Ejercicio suave en el agua.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:30', '11:30', 10, 12, 1),
+    ('Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, '17:00', '18:00', 15, 11, 4),
+    ('Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, '18:00', '19:00', 20, 11, 4),
+    ('Tenis iniciación', 'Introducción al tenis en grupos reducidos.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5);
+
+-- Cursillo 9 completo, con tres socios en una única lista de espera.
+-- Se reutilizan los socios existentes; la espera no genera inscripciones ni recibos.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
+FROM club_member m CROSS JOIN course c
+WHERE c.id = 9 AND m.id IN (1, 2, 3, 4);
+
+INSERT INTO course_waiting_list (member_id, course_id, requested_at)
+SELECT 5, id, DATEADD('HOUR', -3, CURRENT_TIMESTAMP)
+FROM course WHERE id = 9;
+
+INSERT INTO course_waiting_list (member_id, course_id, requested_at)
+SELECT 6, id, DATEADD('HOUR', -2, CURRENT_TIMESTAMP)
+FROM course WHERE id = 9;
+
+INSERT INTO course_waiting_list (member_id, course_id, requested_at)
+SELECT 7, id, DATEADD('HOUR', -1, CURRENT_TIMESTAMP)
+FROM course WHERE id = 9;
 
 -- =========================================================
 -- 11. SOCIOS DE PRUEBA - HU 35924
 -- =========================================================
 
 -- Menor de edad y familia numerosa (+10 %)
-INSERT INTO club_member (name, birth_date, large_family)
-VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE);
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE, 'ES9721000418455000000000', '11111111H');
 
 -- Adulto sin condiciones especiales (0 %)
-INSERT INTO club_member (name, birth_date, large_family)
-VALUES ('Socio adulto', '1990-04-20', FALSE);
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio adulto', '1990-04-20', FALSE, 'ES7021000418455000000001', '22222222J');
 
 -- Mayor de 65 años (+5 %)
-INSERT INTO club_member (name, birth_date, large_family)
-VALUES ('Socio mayor', '1950-01-10', FALSE);
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio mayor', '1950-01-10', FALSE, 'ES4321000418455000000002', '33333333P');
 
 -- Adulto y familia numerosa (+5 %)
-INSERT INTO club_member (name, birth_date, large_family)
-VALUES ('Socio familia numerosa', '1985-08-12', TRUE);
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A');
 
 
 -- =========================================================
@@ -958,3 +1069,4 @@ INSERT INTO voucher_type (name, facility_type, price)
 VALUES ('Bono tenis', 'TENNIS_COURT', 15.00);
 
 COMMIT;
+

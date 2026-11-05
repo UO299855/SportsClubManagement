@@ -2,14 +2,13 @@ package ips.clubmanagement.db.tdg.facility.impl;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.util.PropertiesUtil;
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
-import java.util.Map;
+
+import java.util.*;
 
 import java.sql.Connection;
-import java.util.List;
-import java.util.Optional;
-import java.util.Properties;
 import java.util.stream.Collectors;
 
 public class FacilityGatewayImpl implements FacilityGateway {
@@ -24,9 +23,17 @@ public class FacilityGatewayImpl implements FacilityGateway {
 
     @Override
     public Optional<FacilityDto> findById(int id, Connection conn) throws PersistenceException {
-        String query = QUERIES.getProperty("facility.findById");
-        List<FacilityDto> dtos = AppDatabase.executeQueryPojo(FacilityDto.class, query, conn, id);
-        return dtos.stream().findFirst();
+        return this.findByIds(
+                List.of(id),
+                conn
+        ).stream().findFirst();
+    }
+
+    @Override
+    public List<FacilityDto> findByIds(Collection<Integer> ids, Connection conn) throws PersistenceException {
+        if(ids.isEmpty()) return List.of();
+        String query = PropertiesUtil.fillPlaceholders(QUERIES, "facility.findByIds", ids);
+        return AppDatabase.executeQueryPojo(FacilityDto.class, query, conn, ids.toArray());
     }
 
     @Override
@@ -72,12 +79,6 @@ public class FacilityGatewayImpl implements FacilityGateway {
         String query = QUERIES.getProperty("facility.delete");
         int rowsAffected = AppDatabase.executeUpdate(query, conn, id);
         return rowsAffected > 0;
-    }
-
-    @Override
-    public List<FacilityDto> findWithoutTeam(Connection conn) throws PersistenceException {
-        String query = QUERIES.getProperty("facility.findWithoutTeam");
-        return AppDatabase.executeQueryPojo(FacilityDto.class, query, conn);
     }
 
     @Override

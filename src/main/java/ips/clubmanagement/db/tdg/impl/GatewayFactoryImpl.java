@@ -2,6 +2,9 @@ package ips.clubmanagement.db.tdg.impl;
 
 import ips.clubmanagement.db.tdg.GatewayFactory;
 
+import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
+import ips.clubmanagement.db.tdg.bank_file.impl.BankFileGatewayImpl;
+
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
 
@@ -33,6 +36,15 @@ import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt.impl.ReceiptGatewayImpl;
 
+import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
+import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
+
+import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
+import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
+
+import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
+import ips.clubmanagement.db.tdg.reservation.impl.ReservationGatewayImpl;
+
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
 
@@ -54,9 +66,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private static final GatewayFactory INSTANCE =
             new GatewayFactoryImpl();
 
-    private final TeamGateway teamGateway;
     private final CourseGateway courseGateway;
     private final EmployeeGateway employeeGateway;
+    private final TeamGateway teamGateway;
     private final ScheduleGateway scheduleGateway;
     private final FacilityGateway facilityGateway;
 
@@ -69,19 +81,27 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final NotificationGateway notificationGateway;
 
     private final MemberGateway memberGateway;
-    private final ReceiptGateway receiptGateway;
-    private final InscriptionGateway inscriptionGateway;
 
-    // HU 35924 - Gateways necesarios
+    // HU 35924 - Compra de bonos
+
     private final VoucherTypeGateway voucherTypeGateway;
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
 
+    // Funcionalidades incorporadas desde main
+
+    private final ReceiptGateway receiptGateway;
+    private final ReceiptCourseGateway receiptCourseGateway;
+    private final ReceiptBatchGateway receiptBatchGateway;
+    private final BankFileGateway bankFileGateway;
+    private final InscriptionGateway inscriptionGateway;
+    private final ReservationGateway reservationGateway;
+
     private GatewayFactoryImpl() {
 
         this.courseGateway = new CourseGatewayImpl();
-        this.teamGateway = new TeamGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
+        this.teamGateway = new TeamGatewayImpl();
         this.scheduleGateway = new ScheduleGatewayImpl();
         this.facilityGateway = new FacilityGatewayImpl();
 
@@ -94,13 +114,19 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.notificationGateway = new NotificationGatewayImpl();
 
         this.memberGateway = new MemberGatewayImpl();
-        this.receiptGateway = new ReceiptGatewayImpl();
-        this.inscriptionGateway = new InscriptionGatewayImpl();
 
         // HU 35924
         this.voucherTypeGateway = new VoucherTypeGatewayImpl();
         this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
         this.voucherGateway = new VoucherGatewayImpl();
+
+        // Funcionalidades incorporadas desde main
+        this.receiptGateway = new ReceiptGatewayImpl();
+        this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
+        this.receiptBatchGateway = new ReceiptBatchGatewayImpl();
+        this.bankFileGateway = new BankFileGatewayImpl();
+        this.inscriptionGateway = new InscriptionGatewayImpl();
+        this.reservationGateway = new ReservationGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -109,86 +135,106 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     @Override
     public CourseGateway createCourseGateway() {
-        return this.courseGateway;
+        return courseGateway;
     }
 
     @Override
     public EmployeeGateway createEmployeeGateway() {
-        return this.employeeGateway;
+        return employeeGateway;
     }
 
     @Override
     public TeamGateway createTeamGateway() {
-        return this.teamGateway;
+        return teamGateway;
     }
 
     @Override
     public ScheduleGateway createScheduleGateway() {
-        return this.scheduleGateway;
+        return scheduleGateway;
     }
 
     @Override
     public FacilityGateway createFacilityGateway() {
-        return this.facilityGateway;
+        return facilityGateway;
     }
 
     @Override
     public IncidentGateway createIncidentGateway() {
-        return this.incidentGateway;
+        return incidentGateway;
     }
 
     @Override
     public IncidentCommentGateway createIncidentCommentGateway() {
-        return this.incidentCommentGateway;
+        return incidentCommentGateway;
     }
 
     @Override
     public IncidentHistoryGateway createIncidentHistoryGateway() {
-        return this.incidentHistoryGateway;
+        return incidentHistoryGateway;
     }
 
     @Override
     public WaterMeasurementGateway createWaterMeasurementGateway() {
-        return this.waterMeasurementGateway;
+        return waterMeasurementGateway;
     }
 
     @Override
     public LeaveRequestGateway createLeaveRequestGateway() {
-        return this.leaveRequestGateway;
+        return leaveRequestGateway;
     }
 
     @Override
     public NotificationGateway createNotificationGateway() {
-        return this.notificationGateway;
+        return notificationGateway;
     }
 
     @Override
     public MemberGateway createMemberGateway() {
-        return this.memberGateway;
+        return memberGateway;
     }
 
     @Override
     public VoucherTypeGateway createVoucherTypeGateway() {
-        return this.voucherTypeGateway;
+        return voucherTypeGateway;
     }
 
     @Override
     public VoucherPurchaseGateway createVoucherPurchaseGateway() {
-        return this.voucherPurchaseGateway;
+        return voucherPurchaseGateway;
     }
 
     @Override
     public VoucherGateway createVoucherGateway() {
-        return this.voucherGateway;
+        return voucherGateway;
     }
 
     @Override
     public ReceiptGateway createReceiptGateway() {
-        return this.receiptGateway;
+        return receiptGateway;
+    }
+
+    @Override
+    public ReceiptCourseGateway createReceiptCourseGateway() {
+        return receiptCourseGateway;
+    }
+
+    @Override
+    public ReceiptBatchGateway createReceiptBatchGateway() {
+        return receiptBatchGateway;
+    }
+
+    @Override
+    public BankFileGateway createBankFileGateway() {
+        return bankFileGateway;
     }
 
     @Override
     public InscriptionGateway createInscriptionGateway() {
-        return this.inscriptionGateway;
+        return inscriptionGateway;
+    }
+
+    @Override
+    public ReservationGateway createReservationGateway() {
+        return reservationGateway;
     }
 }

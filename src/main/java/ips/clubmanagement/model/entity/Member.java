@@ -8,6 +8,8 @@ public class Member {
     private String name;
     private LocalDate birthDate;
     private boolean largeFamily;
+    private String iban;
+    private String nif;
 
     public Member() {
     }
@@ -42,5 +44,21 @@ public class Member {
 
     public void setLargeFamily(boolean largeFamily) {
         this.largeFamily = largeFamily;
+    }
+
+    public String getIban() {
+        return iban;
+    }
+
+    public void setIban(String iban) {
+        this.iban = iban;
+    }
+
+    public String getNif() {
+        return nif;
+    }
+
+    public void setNif(String nif) {
+        this.nif = nif;
     }
 }

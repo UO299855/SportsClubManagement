@@ -2,6 +2,10 @@ target
 .sonar
 #sqlite databases
 *.db 
+# generated SEPA files
+exports/
+
+node_modules
 
 .project
 .classpath

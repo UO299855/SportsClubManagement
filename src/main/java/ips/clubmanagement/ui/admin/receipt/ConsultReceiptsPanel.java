@@ -267,7 +267,7 @@ public class ConsultReceiptsPanel extends AbstractReturnScreen<Employee> {
     private static final class ReceiptsTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Nº recibo", "Socio", "Cursillo", "Fecha de emisión",
+                "Nº recibo", "Socio", "Concepto", "Fecha de emisión",
                 "Fecha de valor", "Importe", "Estado"
         };
 
@@ -304,7 +304,7 @@ public class ConsultReceiptsPanel extends AbstractReturnScreen<Employee> {
             return switch (columnIndex) {
                 case 0 -> String.valueOf(receipt.id());
                 case 1 -> receipt.memberName();
-                case 2 -> receipt.courseName();
+                case 2 -> receipt.concept();
                 case 3 -> receipt.emissionDate().format(DATE_FORMATTER);
                 case 4 -> receipt.valueDate().format(DATE_FORMATTER);
                 case 5 -> CURRENCY_FORMAT.format(receipt.amount());

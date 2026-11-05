@@ -2,12 +2,19 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS reservation_member;
+DROP TABLE IF EXISTS reservation;
 DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
+DROP TABLE IF EXISTS bank_files;
+DROP TABLE IF EXISTS receipt_batch_item;
+DROP TABLE IF EXISTS receipt_batch;
+DROP TABLE IF EXISTS receipt_course;
 DROP TABLE IF EXISTS receipt;
+DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS club_member;
@@ -74,7 +81,9 @@ CREATE TABLE club_member (
                              id INT AUTO_INCREMENT PRIMARY KEY,
                              name VARCHAR(100) NOT NULL,
                              birth_date DATE,
-                             large_family BOOLEAN NOT NULL DEFAULT FALSE
+                             large_family BOOLEAN NOT NULL DEFAULT FALSE,
+                             iban VARCHAR(34),
+                             nif VARCHAR(20)
 );
 
 
@@ -122,6 +131,21 @@ CREATE TABLE inscriptions (
                               FOREIGN KEY (member_id) REFERENCES club_member(id),
                               FOREIGN KEY (course_id) REFERENCES course(id),
                               UNIQUE (member_id, course_id, inscription_month)
+);
+
+
+-- ==========================================
+-- LISTA DE ESPERA DE CURSILLOS
+-- ==========================================
+
+CREATE TABLE course_waiting_list (
+                                     id INT AUTO_INCREMENT PRIMARY KEY,
+                                     member_id INT NOT NULL,
+                                     course_id INT NOT NULL,
+                                     requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                     FOREIGN KEY (member_id) REFERENCES club_member(id),
+                                     FOREIGN KEY (course_id) REFERENCES course(id),
+                                     UNIQUE (member_id, course_id)
 );
 
 
@@ -219,8 +243,8 @@ CREATE TABLE leave_request (
                                employee_id INT NOT NULL,
                                start_date DATE NOT NULL,
                                end_date DATE NOT NULL,
-                               type VARCHAR(20) NOT NULL,
-                               status VARCHAR(20) NOT NULL,
+                               type VARCHAR(20) NOT NULL,   -- VACATION / PERSONAL_LEAVE
+                               status VARCHAR(20) NOT NULL, -- PENDING / APPROVED / REJECTED
                                FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
@@ -339,14 +363,92 @@ CREATE TABLE water_measurement (
 
 CREATE TABLE receipt (
                          id INT AUTO_INCREMENT PRIMARY KEY,
-                         course_id INT NOT NULL,
                          member_id INT NOT NULL,
                          emission_date DATE NOT NULL,
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL,
-
-                         UNIQUE (member_id, course_id, value_date),
-                         FOREIGN KEY (course_id) REFERENCES course(id),
+                         UNIQUE (member_id, value_date),
                          FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
+
+
+-- ==========================================
+-- CURSILLOS INCLUIDOS EN CADA RECIBO
+-- ==========================================
+
+CREATE TABLE receipt_course (
+                                id INT AUTO_INCREMENT PRIMARY KEY,
+                                receipt_id INT NOT NULL,
+                                course_id INT NOT NULL,
+                                amount DECIMAL(10,2) NOT NULL,
+                                UNIQUE (receipt_id, course_id),
+                                FOREIGN KEY (receipt_id) REFERENCES receipt(id) ON DELETE CASCADE,
+                                FOREIGN KEY (course_id) REFERENCES course(id)
+);
+
+
+-- ==========================================
+-- LOTES DE COBRO
+-- ==========================================
+
+CREATE TABLE receipt_batch (
+                               id INT AUTO_INCREMENT PRIMARY KEY,
+                               created_at TIMESTAMP NOT NULL
+);
+
+
+CREATE TABLE receipt_batch_item (
+                                    batch_id INT NOT NULL,
+                                    receipt_id INT NOT NULL,
+                                    PRIMARY KEY (batch_id, receipt_id),
+                                    UNIQUE (receipt_id),
+                                    FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
+                                    FOREIGN KEY (receipt_id) REFERENCES receipt(id)
+);
+
+
+-- ==========================================
+-- FICHEROS BANCARIOS GENERADOS
+-- ==========================================
+
+CREATE TABLE bank_files (
+                            id INT AUTO_INCREMENT PRIMARY KEY,
+                            batch_id INT NOT NULL,
+                            receipt_id INT NOT NULL,
+                            file_name VARCHAR(255) NOT NULL,
+                            created_at TIMESTAMP NOT NULL,
+                            UNIQUE (receipt_id),
+                            FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
+                            FOREIGN KEY (receipt_id) REFERENCES receipt(id)
+);
+
+
+-- ==========================================
+-- RESERVAS
+-- ==========================================
+
+CREATE TABLE reservation (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             facility_id INT NOT NULL,
+                             start_datetime DATETIME NOT NULL,
+                             duration_hours INT NOT NULL,
+
+                             FOREIGN KEY (facility_id) REFERENCES facility(id)
+);
+
+
+-- ==========================================
+-- SOCIOS PARTICIPANTES EN RESERVAS
+-- ==========================================
+
+CREATE TABLE reservation_member (
+                                    reservation_id INT NOT NULL,
+                                    member_id INT NOT NULL,
+
+                                    PRIMARY KEY (reservation_id, member_id),
+                                    FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                                    FOREIGN KEY (member_id) REFERENCES club_member(id)
+);
+
+COMMIT;
