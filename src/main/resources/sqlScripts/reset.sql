@@ -9,6 +9,10 @@ DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
 DROP TABLE IF EXISTS notification;
+DROP TABLE IF EXISTS bank_files;
+DROP TABLE IF EXISTS receipt_batch_item;
+DROP TABLE IF EXISTS receipt_batch;
+DROP TABLE IF EXISTS receipt_course;
 DROP TABLE IF EXISTS receipt;
 DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
@@ -75,7 +79,9 @@ CREATE TABLE club_member (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         name VARCHAR(100) NOT NULL,
                         birth_date DATE,
-                        large_family BOOLEAN NOT NULL DEFAULT FALSE
+                        large_family BOOLEAN NOT NULL DEFAULT FALSE,
+                        iban VARCHAR(34),
+                        nif VARCHAR(20)
 );
 
 
@@ -356,15 +362,64 @@ CREATE TABLE water_measurement (
 
 CREATE TABLE receipt (
                          id INT AUTO_INCREMENT PRIMARY KEY,
-                         course_id INT NOT NULL,
                          member_id INT NOT NULL,
                          emission_date DATE NOT NULL,
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL, -- 'GENERATED', 'ISSUED', 'ACCEPTED', 'RETURNED'
-                            UNIQUE (member_id, course_id, value_date),
-                            FOREIGN KEY (course_id) REFERENCES course(id),
-                            FOREIGN KEY (member_id) REFERENCES club_member(id)
+                         UNIQUE (member_id, value_date),
+                         FOREIGN KEY (member_id) REFERENCES club_member(id)
+);
+
+
+-- ==========================================
+-- CURSILLOS INCLUIDOS EN CADA RECIBO
+-- ==========================================
+
+CREATE TABLE receipt_course (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         receipt_id INT NOT NULL,
+                         course_id INT NOT NULL,
+                         amount DECIMAL(10,2) NOT NULL,
+                         UNIQUE (receipt_id, course_id),
+                         FOREIGN KEY (receipt_id) REFERENCES receipt(id) ON DELETE CASCADE,
+                         FOREIGN KEY (course_id) REFERENCES course(id)
+);
+
+
+-- ==========================================
+-- LOTES DE COBRO
+-- ==========================================
+
+CREATE TABLE receipt_batch (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         created_at TIMESTAMP NOT NULL
+);
+
+
+CREATE TABLE receipt_batch_item (
+                         batch_id INT NOT NULL,
+                         receipt_id INT NOT NULL,
+                         PRIMARY KEY (batch_id, receipt_id),
+                         UNIQUE (receipt_id),
+                         FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
+                         FOREIGN KEY (receipt_id) REFERENCES receipt(id)
+);
+
+
+-- ==========================================
+-- FICHEROS BANCARIOS GENERADOS
+-- ==========================================
+
+CREATE TABLE bank_files (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         batch_id INT NOT NULL,
+                         receipt_id INT NOT NULL,
+                         file_name VARCHAR(255) NOT NULL,
+                         created_at TIMESTAMP NOT NULL,
+                         UNIQUE (receipt_id),
+                         FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
+                         FOREIGN KEY (receipt_id) REFERENCES receipt(id)
 );
 
 -- ==========================================

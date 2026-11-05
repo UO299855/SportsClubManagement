@@ -1,0 +1,331 @@
+package ips.clubmanagement.ui.admin.receipt;
+
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.ReceiptStatus;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
+import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingConstants;
+import javax.swing.table.AbstractTableModel;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Pantalla de consulta de lotes de cobro y de los recibos que contiene cada uno.
+ */
+public class ConsultReceiptBatchesPanel extends AbstractReturnScreen<Employee> {
+
+    private static final String SCREEN_TITLE = "Lotes de cobro generados";
+    private static final String LIST_CARD = "LIST";
+    private static final String DETAIL_CARD = "DETAIL";
+    private static final DateTimeFormatter DATE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final NumberFormat CURRENCY_FORMAT = NumberFormat.getCurrencyInstance(
+            Locale.forLanguageTag("es-ES"));
+
+    private final ReceiptBatchService service;
+
+    private JPanel centerPanel;
+    private CardLayout cardLayout;
+    private JPanel cards;
+    private BatchTableModel batchTableModel;
+    private JTable batchTable;
+    private JButton detailButton;
+    private JLabel statusLabel;
+    private JLabel detailTitleLabel;
+    private JLabel detailDateLabel;
+    private JLabel detailCountLabel;
+    private JLabel detailTotalLabel;
+    private BatchReceiptTableModel detailTableModel;
+
+    public ConsultReceiptBatchesPanel(ReceiptManagementPanel parent) {
+        super(parent, true);
+        this.service = Factories.service.createReceiptBatchService();
+        initCenterPanel();
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return SCREEN_TITLE;
+    }
+
+    @Override
+    protected JPanel getCenterPanel() {
+        if (centerPanel != null) {
+            return centerPanel;
+        }
+
+        centerPanel = new JPanel(new BorderLayout());
+        cardLayout = new CardLayout();
+        cards = new JPanel(cardLayout);
+        cards.add(createListView(), LIST_CARD);
+        cards.add(createDetailView(), DETAIL_CARD);
+        centerPanel.add(cards, BorderLayout.CENTER);
+        return centerPanel;
+    }
+
+    private JPanel createListView() {
+        JPanel view = new JPanel(new BorderLayout(10, 10));
+        view.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        batchTableModel = new BatchTableModel();
+        batchTable = new JTable(batchTableModel);
+        batchTable.setFillsViewportHeight(true);
+        batchTable.setRowHeight(26);
+        batchTable.getSelectionModel().addListSelectionListener(event -> updateDetailButton());
+        batchTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2) {
+                    openSelectedBatch();
+                }
+            }
+        });
+        view.add(new JScrollPane(batchTable), BorderLayout.CENTER);
+
+        statusLabel = new JLabel(" ");
+        statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
+
+        detailButton = new JButton("Ver detalle");
+        detailButton.setEnabled(false);
+        detailButton.addActionListener(event -> openSelectedBatch());
+
+        JButton refreshButton = new JButton("Actualizar");
+        refreshButton.addActionListener(event -> loadBatches());
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.add(refreshButton);
+        buttons.add(detailButton);
+
+        JPanel south = new JPanel(new BorderLayout());
+        south.add(statusLabel, BorderLayout.WEST);
+        south.add(buttons, BorderLayout.EAST);
+        view.add(south, BorderLayout.SOUTH);
+
+        return view;
+    }
+
+    private JPanel createDetailView() {
+        JPanel view = new JPanel(new BorderLayout(10, 10));
+        view.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        detailTitleLabel = new JLabel(" ");
+        detailTitleLabel.setFont(detailTitleLabel.getFont().deriveFont(
+                detailTitleLabel.getFont().getStyle() | java.awt.Font.BOLD,
+                16f));
+        detailDateLabel = new JLabel(" ");
+        detailCountLabel = new JLabel(" ");
+        detailTotalLabel = new JLabel(" ");
+
+        JPanel info = new JPanel(new GridLayout(0, 1, 2, 2));
+        info.add(detailTitleLabel);
+        info.add(detailDateLabel);
+        info.add(detailCountLabel);
+        info.add(detailTotalLabel);
+
+        JButton backButton = new JButton("Volver a lotes");
+        backButton.addActionListener(event -> backToList());
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.add(info, BorderLayout.WEST);
+        header.add(backButton, BorderLayout.EAST);
+        view.add(header, BorderLayout.NORTH);
+
+        detailTableModel = new BatchReceiptTableModel();
+        JTable detailTable = new JTable(detailTableModel);
+        detailTable.setFillsViewportHeight(true);
+        detailTable.setRowHeight(26);
+        view.add(new JScrollPane(detailTable), BorderLayout.CENTER);
+
+        return view;
+    }
+
+    @Override
+    public void onShow(Employee employee) {
+        loadBatches();
+        cardLayout.show(cards, LIST_CARD);
+    }
+
+    private void loadBatches() {
+        try {
+            List<BatchSummary> batches = service.findAllBatches();
+            batchTableModel.setRows(batches);
+            statusLabel.setText(batches.isEmpty()
+                    ? "No hay lotes de cobro registrados."
+                    : "Lotes registrados: " + batches.size());
+            updateDetailButton();
+        } catch (RuntimeException exception) {
+            batchTableModel.setRows(List.of());
+            statusLabel.setText("No se han podido cargar los lotes de cobro.");
+            updateDetailButton();
+        }
+    }
+
+    private void updateDetailButton() {
+        if (detailButton != null && batchTable != null) {
+            detailButton.setEnabled(batchTable.getSelectedRow() >= 0);
+        }
+    }
+
+    private void openSelectedBatch() {
+        int row = batchTable.getSelectedRow();
+        if (row < 0) {
+            return;
+        }
+
+        BatchSummary summary = batchTableModel.getAt(row);
+        try {
+            BatchDetails details = service.findBatch(summary.id());
+            showDetails(details);
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    exception.getMessage(),
+                    "Error al abrir el lote",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void showDetails(BatchDetails details) {
+        detailTitleLabel.setText("Lote " + details.id());
+        detailDateLabel.setText("Fecha de creación: "
+                + details.createdAt().format(DATE_TIME_FORMATTER));
+        detailCountLabel.setText("Nº de recibos: " + details.receiptCount());
+        detailTotalLabel.setText("Importe total: "
+                + CURRENCY_FORMAT.format(details.totalAmount()));
+        detailTableModel.setRows(details.receipts());
+        cardLayout.show(cards, DETAIL_CARD);
+    }
+
+    private void backToList() {
+        loadBatches();
+        cardLayout.show(cards, LIST_CARD);
+    }
+
+    private static String statusDisplayName(ReceiptStatus status) {
+        return switch (status) {
+            case GENERATED -> "Generado";
+            case ISSUED -> "Emitido";
+            case ACCEPTED -> "Aceptado";
+            case RETURNED -> "Devuelto";
+        };
+    }
+
+    private static final class BatchTableModel extends AbstractTableModel {
+
+        private static final String[] COLUMNS = {
+                "Lote", "Fecha creación", "Nº recibos", "Importe"
+        };
+
+        private List<BatchSummary> rows = new ArrayList<>();
+
+        @Override
+        public int getRowCount() {
+            return rows.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return COLUMNS.length;
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            return COLUMNS[column];
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            return String.class;
+        }
+
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            BatchSummary batch = rows.get(rowIndex);
+            return switch (columnIndex) {
+                case 0 -> String.valueOf(batch.id());
+                case 1 -> batch.createdAt().format(DATE_TIME_FORMATTER);
+                case 2 -> String.valueOf(batch.receiptCount());
+                case 3 -> CURRENCY_FORMAT.format(batch.totalAmount());
+                default -> "";
+            };
+        }
+
+        private void setRows(List<BatchSummary> newRows) {
+            this.rows = new ArrayList<>(newRows);
+            fireTableDataChanged();
+        }
+
+        private BatchSummary getAt(int row) {
+            return rows.get(row);
+        }
+    }
+
+    private static final class BatchReceiptTableModel extends AbstractTableModel {
+
+        private static final String[] COLUMNS = {
+                "Nº recibo", "Cliente", "Concepto", "Importe", "Estado", "Fichero"
+        };
+
+        private List<BatchReceipt> rows = new ArrayList<>();
+
+        @Override
+        public int getRowCount() {
+            return rows.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return COLUMNS.length;
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            return COLUMNS[column];
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            return String.class;
+        }
+
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            BatchReceipt receipt = rows.get(rowIndex);
+            return switch (columnIndex) {
+                case 0 -> String.valueOf(receipt.id());
+                case 1 -> receipt.memberName();
+                case 2 -> receipt.concept();
+                case 3 -> CURRENCY_FORMAT.format(receipt.amount());
+                case 4 -> statusDisplayName(receipt.status());
+                case 5 -> receipt.fileName() == null ? "" : receipt.fileName();
+                default -> "";
+            };
+        }
+
+        private void setRows(List<BatchReceipt> newRows) {
+            this.rows = new ArrayList<>(newRows);
+            fireTableDataChanged();
+        }
+    }
+}

@@ -8,13 +8,27 @@ import java.util.Optional;
 public interface ReceiptGateway {
     record ReceiptDto(
             Integer id,
-            Integer courseId,
             Integer memberId,
             LocalDate emissionDate,
             LocalDate valueDate,
             Double amount,
             String status
-    ) {}
+    ) {
+        /**
+         * Constructor de compatibilidad con el modelo anterior (un recibo por cursillo).
+         * El curso se guarda ahora en receipt_course, no en el recibo.
+         */
+        public ReceiptDto(
+                Integer id,
+                Integer courseId,
+                Integer memberId,
+                LocalDate emissionDate,
+                LocalDate valueDate,
+                Double amount,
+                String status) {
+            this(id, memberId, emissionDate, valueDate, amount, status);
+        }
+    }
 
     /**
      * Finds a receipt by its id.
@@ -24,6 +38,16 @@ public interface ReceiptGateway {
      * @return An Optional containing the receipt if found, or empty if not found.
      */
     Optional<ReceiptDto> findById(int id, Connection conn);
+
+    /**
+     * Finds the receipt of a member for a given value date (month).
+     *
+     * @param memberId The id of the member.
+     * @param valueDate The value date of the receipt.
+     * @param conn The database connection to use.
+     * @return An Optional containing the receipt if found, or empty if not found.
+     */
+    Optional<ReceiptDto> findByMemberAndValueDate(int memberId, LocalDate valueDate, Connection conn);
 
     /**
      * Finds all receipts in the database.
