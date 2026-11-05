@@ -5,7 +5,7 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.type.TimeInterval;
 import ips.clubmanagement.ui.util.ColorUtil;
-import ips.clubmanagement.ui.util.DateUtil;
+import ips.clubmanagement.util.DateUtil;
 import ips.clubmanagement.ui.util.LabelUtil;
 
 import javax.swing.*;

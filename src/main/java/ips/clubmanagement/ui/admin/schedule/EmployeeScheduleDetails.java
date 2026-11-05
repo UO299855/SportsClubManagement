@@ -5,7 +5,9 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.type.TimeInterval;
+import ips.clubmanagement.ui.component.SchedulePanel;
 import ips.clubmanagement.ui.util.*;
+import ips.clubmanagement.util.DateUtil;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -46,15 +48,14 @@ public class EmployeeScheduleDetails  extends JPanel {
         Optional<TimeInterval> optInterval = this.scheduleService.shiftForDate(employeeSchedules, date);
         if(optInterval.isEmpty()) {
             getLabelInterval().setText(date == null ? "" : "No trabaja el día " + date.format(DateUtil.SPAIN_DATE));
-            getSchedulePanel().updateSchedule(-1,-1);
+            getSchedulePanel().updateSchedules(List.of());
         } else {
             TimeInterval interval = optInterval.get();
             getLabelInterval().setText(String.format(
                     "%s-%s", interval.startTime(), interval.endTime()
             ));
-            getSchedulePanel().updateSchedule(
-                    interval.startTime().getHour(),
-                    interval.endTime().getHour()
+            getSchedulePanel().updateSchedules(
+                    List.of(interval)
             );
         }
     }
@@ -116,100 +117,5 @@ public class EmployeeScheduleDetails  extends JPanel {
         if(this.schedulePanel != null) return this.schedulePanel;
         this.schedulePanel = new SchedulePanel();
         return this.schedulePanel;
-    }
-
-    private static class SchedulePanel extends JPanel {
-
-        private final int openingTime;
-        private final int closingTime;
-
-        private int employeeStart;
-        private int employeeEnd;
-
-        public SchedulePanel() {
-            this.openingTime = Schedule.OPENING_TIME.getHour();
-            this.closingTime = Schedule.CLOSING_TIME.getHour();
-
-
-            this.employeeStart = -1;
-            this.employeeEnd = -1;
-
-        }
-
-
-        public void updateSchedule(int employeeStart, int employeeEnd) {
-            this.employeeStart = employeeStart;
-            this.employeeEnd = employeeEnd;
-
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            Graphics2D g2d = (Graphics2D) g;
-            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            int totalHoras = closingTime - openingTime;
-            if (totalHoras <= 0) return;
-
-            int leftPadding = 50;
-            int rightPadding = 20;
-            int marginTop = 20;
-            int availableHeight = getHeight() - (2 * marginTop);
-
-            double heightPerHour = (double) availableHeight / totalHoras;
-            int lineWidth = getWidth() - leftPadding - rightPadding;
-
-            // Draw shady background if there is a valid shift
-            // Draw shady background with gradient
-            if (employeeStart >= 0 && employeeEnd >= 0 &&
-                    employeeStart >= openingTime && employeeEnd <= closingTime &&
-                    employeeStart < employeeEnd) {
-
-                double yStart = marginTop + (employeeStart - openingTime) * heightPerHour;
-                double shadowHeight = (employeeEnd - employeeStart) * heightPerHour;
-
-                int xFill = leftPadding + 30;
-                int filledWidth = lineWidth - 60;
-
-                Color accent = ColorUtil.accent(new Color(70, 130, 180));
-                Color background = UIManager.getColor("Panel.background");
-                if (background == null) background = Color.WHITE;
-
-                // Lower corner
-                Color top = ColorUtil.withAlpha(accent, 220);
-                Color bottom = ColorUtil.withAlpha(
-                        ColorUtil.blend(accent, background, 0.35f), 220);
-
-                GradientPaint gradient = new GradientPaint(
-                        0, (int) yStart, top,
-                        0, (int) (yStart + shadowHeight), bottom
-                );
-                g2d.setPaint(gradient);
-                g2d.fillRoundRect(xFill, (int) yStart, filledWidth, (int) shadowHeight, 15, 15);
-
-                // Border
-                g2d.setColor(ColorUtil.withAlpha(accent, 255));
-                g2d.setStroke(new BasicStroke(2));
-                g2d.drawRoundRect(xFill, (int) yStart, filledWidth, (int) shadowHeight, 15, 15);
-            }
-
-            // Dividers and time labels
-            g2d.setColor(ColorUtil.getFromLaf("Label.disabledForeground", Color.DARK_GRAY));
-            g2d.setFont(new Font("Sans Seriff", Font.PLAIN, 14));
-            g2d.setStroke(new BasicStroke(1));
-            for (int i = 0; i <= totalHoras; i++) {
-                int currentTime = openingTime + i;
-                int yPos = (int) (marginTop + (i * heightPerHour));
-
-                // Time number
-                String timeStr = String.format("%s%d", currentTime<10 ? "0":"" ,currentTime);
-                g2d.drawString(timeStr, 15, yPos + 5);
-
-                // Horizontal line
-                g2d.drawLine(leftPadding, yPos, leftPadding + lineWidth, yPos);
-            }
-        }
     }
 }
