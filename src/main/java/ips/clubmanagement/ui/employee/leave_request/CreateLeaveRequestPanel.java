@@ -9,7 +9,7 @@ import ips.clubmanagement.model.service.leave_request.CreateLeaveRequestResult;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.ui.contract.AbstractReturnScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
-import ips.clubmanagement.ui.util.DateUtil;
+import ips.clubmanagement.util.DateUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.LabelUtil;
 import ips.clubmanagement.ui.util.PanelUtil;

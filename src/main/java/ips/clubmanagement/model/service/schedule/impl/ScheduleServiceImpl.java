@@ -13,6 +13,7 @@ import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.model.type.TimeInterval;
 
 import java.sql.Connection;
 import java.sql.SQLException;

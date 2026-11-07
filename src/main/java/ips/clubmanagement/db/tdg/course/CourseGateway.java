@@ -38,4 +38,5 @@ public interface CourseGateway {
     int insert(CourseDto course, Connection conn) throws PersistenceException;
 
     List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException;
+    List<CourseDto> findByFacilityOn(int facilityId, LocalDate date, Connection conn) throws PersistenceException;
 }
