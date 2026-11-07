@@ -1,12 +1,8 @@
 package ips.clubmanagement.db.tdg.impl;
 
-import ips.clubmanagement.db.tdg.*;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
 import ips.clubmanagement.db.tdg.GatewayFactory;
-
-import ips.clubmanagement.db.tdg.course.CourseGateway;
-import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
 
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
