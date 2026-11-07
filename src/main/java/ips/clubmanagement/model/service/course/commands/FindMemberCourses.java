@@ -1,0 +1,45 @@
+package ips.clubmanagement.model.service.course.commands;
+
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.command.Command;
+import ips.clubmanagement.model.service.course.CourseService.MemberCourse;
+import ips.clubmanagement.model.entity.MemberCourseStatus;
+import java.sql.Connection;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class FindMemberCourses implements Command<List<MemberCourse>> {
+
+    private final int memberId;
+
+    public FindMemberCourses(int memberId) {
+        this.memberId = memberId;
+    }
+
+    @Override
+    public List<MemberCourse> execute(Connection conn) {
+        var gateway = Factories.persistence.createInscriptionGateway();
+        List<MemberCourse> result = new ArrayList<>();
+        for (var course : new FindCourses().execute(conn)) {
+            if (course.getEndDate().isBefore(LocalDate.now())) continue;
+
+            var inscriptions = gateway.findByCourse(course.getId(), conn);
+            long occupied = inscriptions.stream().map(entry -> entry.memberId()).distinct().count();
+            int available = (int) Math.max(0, course.getMaxPlaces() - occupied);
+            boolean enrolled = inscriptions.stream().anyMatch(entry -> entry.memberId() == memberId);
+            var waiting = gateway.findWaitingList(course.getId(), conn);
+            Integer position = null;
+            for (int i = 0; i < waiting.size(); i++) {
+                if (waiting.get(i).memberId() == memberId) {
+                    position = i + 1;
+                    break;
+                }
+            }
+            MemberCourseStatus status = enrolled ? MemberCourseStatus.ENROLLED
+                    : position != null ? MemberCourseStatus.WAITING : MemberCourseStatus.NOT_ENROLLED;
+            result.add(new MemberCourse(course, available, status, enrolled ? null : position));
+        }
+        return result;
+    }
+}

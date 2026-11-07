@@ -11,6 +11,7 @@ import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
 import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
 import ips.clubmanagement.model.service.course.commands.FindCourses;
+import ips.clubmanagement.model.service.course.commands.FindMemberCourses;
 import java.util.List;
 
 public class CourseServiceImpl implements CourseService {
@@ -55,5 +56,10 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public List<Course> findAllCourses() {
         return CommandExecutor.execute(new FindCourses());
+    }
+
+    @Override
+    public List<MemberCourse> findCoursesForMember(int memberId) {
+        return CommandExecutor.execute(new FindMemberCourses(memberId));
     }
 }

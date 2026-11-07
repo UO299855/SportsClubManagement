@@ -1,12 +1,15 @@
 package ips.clubmanagement.model.service.course;
 
 import ips.clubmanagement.model.entity.Course;
+import ips.clubmanagement.model.entity.MemberCourseStatus;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
 public interface CourseService {
     record WaitingMember(int position, int memberId, String memberName, LocalDateTime requestedAt) {}
     record WaitingList(int availablePlaces, List<WaitingMember> members) {}
+    record MemberCourse(Course course, int availablePlaces, MemberCourseStatus status, Integer waitingPosition) {}
 
     int getAvailablePlaces(Course course);
     int validateCapacity(Course course);
@@ -15,4 +18,5 @@ public interface CourseService {
     void removeMemberFromCourse(int courseId, int memberId);
     WaitingList getWaitingList(int courseId);
     List<Course> findAllCourses();
+    List<MemberCourse> findCoursesForMember(int memberId);
 }
