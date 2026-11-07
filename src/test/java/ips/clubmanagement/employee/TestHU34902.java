@@ -11,6 +11,7 @@ import ips.clubmanagement.model.service.employee.commands.DeleteEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModifyEmployee;
 import ips.clubmanagement.model.service.employee.commands.ModificateSchedule;
 import ips.clubmanagement.ui.admin.employee.ModifyEmployeeAndSchedulesPanel;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,6 +26,7 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 /** HU: editar los datos o jornadas y desactivar empleados sin dejar al equipo sin personal. */
 class TestHU34902 extends EmployeeTestDatabase {
@@ -383,11 +385,9 @@ class TestHU34902 extends EmployeeTestDatabase {
     @Test
     void selectorPermiteNuevaJornadaYRestableceElFormulario() throws Exception {
         javax.swing.SwingUtilities.invokeAndWait(() -> {
-            var panel = new ModifyEmployeeAndSchedulesPanel(
-                    new ips.clubmanagement.ui.contract.ParentScreen() {
-                        public void backToParent() {}
-                        public void registerScreen(ips.clubmanagement.ui.contract.AbstractReturnScreen screen) {}
-                    });
+            @SuppressWarnings("unchecked")
+            AbstractSectionPanel<Employee> parent = mock(AbstractSectionPanel.class);
+            var panel = new ModifyEmployeeAndSchedulesPanel(parent);
             employee.setName("Empleado 1");
             panel.setEmployees(java.util.List.of(employee));
             javax.swing.JComboBox<?> employees = panelField(panel, "employeeComboBox");
