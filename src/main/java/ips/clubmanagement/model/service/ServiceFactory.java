@@ -7,6 +7,7 @@ import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.notification.NotificationService;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
@@ -26,4 +27,6 @@ public interface ServiceFactory {
     MemberService createMemberService();
     ReceiptService createReceiptService();
     ReservationService createReservationService();
+    ReceiptBatchService createReceiptBatchService();
+
 }
