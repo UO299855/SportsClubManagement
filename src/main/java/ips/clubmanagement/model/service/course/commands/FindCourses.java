@@ -22,6 +22,7 @@ public class FindCourses implements Command<List<Course>> {
             Course course = new Course();
             course.setId(summary.id());
             course.setName(dto.name());
+            course.setSport(dto.sport());
             course.setDescription(dto.description());
             course.setStartDate(dto.startDate());
             course.setEndDate(dto.endDate());

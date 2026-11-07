@@ -12,6 +12,7 @@ public class Course {
 
     private Integer id;
     private String name;
+    private String sport;
     private String description;
 
     private LocalDate startDate;
@@ -41,6 +42,14 @@ public class Course {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getSport() {
+        return sport;
+    }
+
+    public void setSport(String sport) {
+        this.sport = sport;
     }
 
     public String getDescription() {

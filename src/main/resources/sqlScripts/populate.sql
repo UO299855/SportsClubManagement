@@ -804,6 +804,7 @@ INSERT INTO CLUB_MEMBER (name, birth_date, large_family, iban, nif) VALUES
 
 INSERT INTO course (
     name,
+    sport,
     description,
     start_date,
     end_date,
@@ -822,6 +823,7 @@ INSERT INTO course (
 VALUES
     (
         'Natación Infantil',
+        'Natación',
         'Cursillo mensual de natación para socios infantiles.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -829,7 +831,8 @@ VALUES
         '17:00', '18:00', 12, 2, 1
     ),
     (
-        'AquaGym',
+        'Aquagym para adultos',
+        'Aquagym',
         'Cursillo mensual de actividad física en el agua.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -838,6 +841,7 @@ VALUES
     ),
     (
         'Tenis Iniciación',
+        'Tenis',
         'Cursillo mensual de iniciación al tenis.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -846,6 +850,7 @@ VALUES
     ),
     (
         'Gimnasio Funcional',
+        'Entrenamiento funcional',
         'Cursillo mensual de entrenamiento funcional.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -994,24 +999,24 @@ VALUES
 -- Natación y aquagym coinciden martes y jueves de 10:30 a 11:00:
 -- 12 + 10 = 22 plazas de las 30 de la piscina interior.
 INSERT INTO course (
-    name, description, start_date, end_date,
+    name, sport, description, start_date, end_date,
     monday, tuesday, wednesday, thursday, friday, saturday,
     start_time, end_time, max_places, trainer_id, facility_id
 )
 VALUES
-    ('Natación iniciación', 'Aprendizaje de las técnicas básicas de natación.',
+    ('Natación iniciación', 'Natación', 'Aprendizaje de las técnicas básicas de natación.',
      CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:00', '11:00', 12, 10, 1),
-    ('Aquagym', 'Ejercicio suave en el agua.',
+    ('Iniciación a aquagym', 'Aquagym', 'Ejercicio suave en el agua.',
      CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:30', '11:30', 10, 12, 1),
-    ('Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+    ('Pilates para mejorar la postura', 'Pilates', 'Movilidad, postura y fortalecimiento muscular.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, '17:00', '18:00', 15, 11, 4),
-    ('Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
+    ('Fuerza y resistencia funcional', 'Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, '18:00', '19:00', 20, 11, 4),
-    ('Tenis iniciación', 'Introducción al tenis en grupos reducidos.',
+    ('Tenis iniciación', 'Tenis', 'Introducción al tenis en grupos reducidos.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5);
 

@@ -62,4 +62,9 @@ public class CourseServiceImpl implements CourseService {
     public List<MemberCourse> findCoursesForMember(int memberId) {
         return CommandExecutor.execute(new FindMemberCourses(memberId));
     }
+
+    @Override
+    public List<MemberCourse> findCoursesForMember(int memberId, String sport) {
+        return CommandExecutor.execute(new FindMemberCourses(memberId, sport));
+    }
 }

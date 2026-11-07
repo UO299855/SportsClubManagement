@@ -12,9 +12,15 @@ import java.util.List;
 public class FindMemberCourses implements Command<List<MemberCourse>> {
 
     private final int memberId;
+    private final String sport;
 
     public FindMemberCourses(int memberId) {
+        this(memberId, null);
+    }
+
+    public FindMemberCourses(int memberId, String sport) {
         this.memberId = memberId;
+        this.sport = sport == null ? "" : sport.trim();
     }
 
     @Override
@@ -23,6 +29,7 @@ public class FindMemberCourses implements Command<List<MemberCourse>> {
         List<MemberCourse> result = new ArrayList<>();
         for (var course : new FindCourses().execute(conn)) {
             if (course.getEndDate().isBefore(LocalDate.now())) continue;
+            if (!sport.isEmpty() && !course.getSport().equalsIgnoreCase(sport)) continue;
 
             var inscriptions = gateway.findByCourse(course.getId(), conn);
             long occupied = inscriptions.stream().map(entry -> entry.memberId()).distinct().count();

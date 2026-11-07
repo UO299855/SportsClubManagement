@@ -92,6 +92,7 @@ CREATE TABLE club_member (
 CREATE TABLE course (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         name VARCHAR(100) NOT NULL,
+                        sport VARCHAR(100) NOT NULL,
                         description TEXT,
                         start_date DATE NOT NULL,
                         end_date DATE NOT NULL,

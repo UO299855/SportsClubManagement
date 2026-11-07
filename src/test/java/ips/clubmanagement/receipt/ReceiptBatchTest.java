@@ -64,14 +64,14 @@ class ReceiptBatchTest {
         sql("INSERT INTO team(id,name) VALUES (1,'Equipo')");
         sql("INSERT INTO employee(id,name,role,is_active,team_id) VALUES (1,'Entrenador','TRAINER',TRUE,1)");
         sql("INSERT INTO facility(id,name,type,team_id) VALUES (1,'Piscina','POOL',1)");
-        sql("INSERT INTO course(id,name,description,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,start_time,end_time,max_places,trainer_id,facility_id) "
-                + "VALUES (1,'Natación','Natación',?,?,TRUE,FALSE,FALSE,FALSE,FALSE,FALSE,'17:00','18:00',10,1,1)",
+        sql("INSERT INTO course(id,name,sport,description,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,start_time,end_time,max_places,trainer_id,facility_id) "
+                + "VALUES (1,'Natación','Natación','Natación',?,?,TRUE,FALSE,FALSE,FALSE,FALSE,FALSE,'17:00','18:00',10,1,1)",
                 currentMonth.minusMonths(2), currentMonth.plusMonths(2));
-        sql("INSERT INTO course(id,name,description,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,start_time,end_time,max_places,trainer_id,facility_id) "
-                + "VALUES (2,'AquaGym','AquaGym',?,?,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,'18:00','19:00',10,1,1)",
+        sql("INSERT INTO course(id,name,sport,description,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,start_time,end_time,max_places,trainer_id,facility_id) "
+                + "VALUES (2,'AquaGym','Aquagym','AquaGym',?,?,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,'18:00','19:00',10,1,1)",
                 currentMonth.minusMonths(2), currentMonth.plusMonths(2));
-        sql("INSERT INTO course(id,name,description,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,start_time,end_time,max_places,trainer_id,facility_id) "
-                + "VALUES (3,'Tenis','Tenis',?,?,FALSE,FALSE,FALSE,FALSE,FALSE,TRUE,'10:00','11:30',10,1,1)",
+        sql("INSERT INTO course(id,name,sport,description,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,start_time,end_time,max_places,trainer_id,facility_id) "
+                + "VALUES (3,'Tenis','Tenis','Tenis',?,?,FALSE,FALSE,FALSE,FALSE,FALSE,TRUE,'10:00','11:30',10,1,1)",
                 currentMonth.minusMonths(2), currentMonth.plusMonths(2));
 
         insertMember(1, "Carlos García", "ES9121000418450200051332", "12345678Z");

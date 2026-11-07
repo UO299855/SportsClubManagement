@@ -54,7 +54,7 @@ public class CreateCourse implements Command<Void> {
         }
 
         var days = course.getDaysOfWeek();
-        gateway.insert(new CourseDto(course.getName().trim(), course.getDescription(),
+        gateway.insert(new CourseDto(course.getName().trim(), course.getSport().trim(), course.getDescription(),
                 course.getStartDate(), course.getEndDate(), course.getStartTime(), course.getEndTime(),
                 course.getMaxPlaces(), trainer.id(), course.getFacility().getId(),
                 days.contains(DayOfWeek.MONDAY), days.contains(DayOfWeek.TUESDAY),
@@ -69,6 +69,12 @@ public class CreateCourse implements Command<Void> {
         }
         if (course.getName().trim().length() > 100) {
             throw new BusinessException("El nombre del cursillo no puede superar los 100 caracteres.");
+        }
+        if (course.getSport() == null || course.getSport().isBlank()) {
+            throw new BusinessException("El deporte del cursillo es obligatorio.");
+        }
+        if (course.getSport().trim().length() > 100) {
+            throw new BusinessException("El deporte no puede superar los 100 caracteres.");
         }
         if (course.getId() != null) {
             throw new BusinessException("El cursillo debe ser nuevo.");

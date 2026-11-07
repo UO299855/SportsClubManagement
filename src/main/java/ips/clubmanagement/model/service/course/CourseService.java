@@ -19,4 +19,5 @@ public interface CourseService {
     WaitingList getWaitingList(int courseId);
     List<Course> findAllCourses();
     List<MemberCourse> findCoursesForMember(int memberId);
+    List<MemberCourse> findCoursesForMember(int memberId, String sport);
 }

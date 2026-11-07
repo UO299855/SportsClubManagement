@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public interface CourseGateway {
 
-    record CourseDto(String name, String description, LocalDate startDate, LocalDate endDate,
+    record CourseDto(String name, String sport, String description, LocalDate startDate, LocalDate endDate,
                      LocalTime startTime, LocalTime endTime, Integer maxPlaces,
                      Integer trainerId, Integer facilityId, Boolean monday, Boolean tuesday,
                      Boolean wednesday, Boolean thursday, Boolean friday, Boolean saturday) {}

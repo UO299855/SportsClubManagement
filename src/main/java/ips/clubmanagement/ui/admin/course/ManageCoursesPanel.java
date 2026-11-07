@@ -36,6 +36,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
     private final Course newCourse = new Course();
     private final JComboBox<Course> courseComboBox = new JComboBox<>();
     private final JTextField nameField = new JTextField(20);
+    private final JTextField sportField = new JTextField(20);
     private final JTextField descriptionField = new JTextField(20);
     private final List<JCheckBox> dayCheckBoxes = new ArrayList<>();
     private final TimePicker startTimePicker = createTimePicker();
@@ -84,6 +85,8 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
                 new EmptyBorder(10, 10, 10, 10)));
         addDetail(details, "Nombre:", nameField);
         nameField.setToolTipText("Nombre obligatorio (máximo 100 caracteres)");
+        addDetail(details, "Deporte:", sportField);
+        sportField.setToolTipText("Deporte obligatorio (máximo 100 caracteres)");
         addDetail(details, "Descripción (opcional):", descriptionField);
         addDetail(details, "Días de la semana:", createDaysOfWeekPanel());
         JPanel dates = new JPanel(new GridLayout(1, 2, 10, 0));
@@ -212,6 +215,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         endDatePicker.getComponentDateTextField().getDocument().addDocumentListener(listener);
         getPlacesField().getDocument().addDocumentListener(listener);
         nameField.getDocument().addDocumentListener(listener);
+        sportField.getDocument().addDocumentListener(listener);
     }
 
     private void updateFormState() {
@@ -228,6 +232,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
                 facilityComboBox.setSelectedIndex(-1);
             } else if (selected != null) {
                 nameField.setText(selected.getName());
+                sportField.setText(selected.getSport());
                 descriptionField.setText(selected.getDescription());
                 startDatePicker.setDate(selected.getStartDate());
                 endDatePicker.setDate(selected.getEndDate());
@@ -246,6 +251,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
             loadingData = false;
         }
         nameField.setEnabled(newCourse);
+        sportField.setEnabled(newCourse);
         descriptionField.setEnabled(newCourse);
         startTimePicker.setEnabled(newCourse);
         endTimePicker.setEnabled(newCourse);
@@ -295,6 +301,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         }
         boolean ready = courseComboBox.getSelectedItem() == newCourse
                 && !nameField.getText().isBlank()
+                && !sportField.getText().isBlank()
                 && dayCheckBoxes.stream().anyMatch(JCheckBox::isSelected)
                 && !startTimePicker.getComponentTimeTextField().getText().isBlank()
                 && !endTimePicker.getComponentTimeTextField().getText().isBlank()
@@ -314,6 +321,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
             validateInputFormat();
             Course course = getCapacityRequest();
             course.setName(nameField.getText().trim());
+            course.setSport(sportField.getText().trim());
             course.setDescription(descriptionField.getText().trim());
             course.setTrainer((Employee) trainerComboBox.getSelectedItem());
             courseService.createCourse(course);
@@ -333,6 +341,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
         loadingData = true;
         try {
             nameField.setText("");
+            sportField.setText("");
             descriptionField.setText("");
             for (JCheckBox checkBox : dayCheckBoxes) {
                 checkBox.setSelected(false);
