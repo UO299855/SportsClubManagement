@@ -20,6 +20,7 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
 
     private final CardLayout cardLayout;
     private JPanel centerPanel;
+    private LandingScreen defaultScreen;
 
     public AbstractSectionPanel(AbstractAppWindow<T> parentWindow) {
         this.parentWindow = parentWindow;
@@ -39,12 +40,16 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
     }
 
     private void registerDefaultScreen() {
-        // TODO
+        defaultScreen = new LandingScreen();
+        this.selectedMenuElement = defaultScreen;
+        this.selectedScreen = defaultScreen;
+
+        registerScreen(defaultScreen);
     }
 
     @Override
     public void backToParent() {
-        // TODO
+        requestShow(defaultScreen, defaultScreen);
     }
 
     private JPanel getReturnToLoginPanel() {
@@ -61,20 +66,20 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
     abstract protected List<NavMenuElement<T>> getMenuElements();
 
     private JPanel getPanelNorth() {
-        JPanel panel = new JPanel();
+        JPanel panel = new JPanel(new BorderLayout());
         JMenuBar menuBar = new JMenuBar();
 
         for (NavMenuElement<T> menuElement : menuElements) {
             menuBar.add(menuElement.getMenuItem());
         }
 
+        panel.add(menuBar, BorderLayout.CENTER);
         return panel;
     }
 
     private JPanel getPanelCenter() {
         if(this.centerPanel != null) return this.centerPanel;
         centerPanel = new JPanel(this.cardLayout);
-        centerPanel.add(new JLabel(), "DUMMY");
         return this.centerPanel;
     }
 
@@ -136,7 +141,7 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
         public JPanel getCenterPanel() {
             JPanel panel = new JPanel();
             panel.add(
-                    LabelUtil.createStyledLabel(getScreenName(), 16, true)
+                    new JLabel("LANDING PAGE") //TODO
             );
             return panel;
         }

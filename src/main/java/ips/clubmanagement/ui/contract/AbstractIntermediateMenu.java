@@ -7,7 +7,7 @@ import java.util.List;
 public abstract class AbstractIntermediateMenu<T> implements NavMenuElement<T>{
 
     private List<NavMenuElement<T>> menuElements = List.of();
-    private JMenuItem menuItem;
+    private JMenu menuItem;
 
     public AbstractIntermediateMenu(AbstractSectionPanel<T> panel) {
         this.menuElements = new ArrayList<>(getMenuElements(panel));
@@ -19,7 +19,7 @@ public abstract class AbstractIntermediateMenu<T> implements NavMenuElement<T>{
     @Override
     public JMenuItem getMenuItem() {
         if(this.menuItem != null) return this.menuItem;
-        this.menuItem = new JMenu(getScreenTitle());
+        this.menuItem = new JMenu(getScreenTitle() + "...");
         menuElements.forEach(e -> menuItem.add(e.getMenuItem()));
         return this.menuItem;
     }
