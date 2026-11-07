@@ -23,9 +23,10 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.admin.AdminPanel;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 
-public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
+
+public class ManageIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
     private final IncidentService incidentService =
             Factories.service.forIncident();
@@ -69,7 +70,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
 
         JPanel main = new JPanel(new BorderLayout(10, 10));
 
@@ -483,7 +484,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
         if (candidates.isEmpty()) {
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "No existen empleados disponibles "
                             + "del mismo equipo.");
 
@@ -493,7 +494,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
         // Seleccionar nuevo responsable
         EmployeeOption selected =
                 (EmployeeOption) JOptionPane.showInputDialog(
-                        this,
+                        hostPanel.getParentWindow(),
                         "Selecciona el nuevo responsable:",
                         "Reasignar incidencia #" + incident.id(),
                         JOptionPane.QUESTION_MESSAGE,
@@ -508,7 +509,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
         // Confirmar operación
         int confirm = JOptionPane.showConfirmDialog(
-                this,
+                hostPanel.getParentWindow(),
                 "¿Reasignar la incidencia #"
                         + incident.id()
                         + " a " + selected.name() + "?",
@@ -528,7 +529,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
             );
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "Incidencia reasignada correctamente.");
 
             loadIncidents();
@@ -564,7 +565,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
             if (history.isEmpty()) {
 
                 JOptionPane.showMessageDialog(
-                        this,
+                        hostPanel.getParentWindow(),
                         "No hay reasignaciones registradas.",
                         "Historial",
                         JOptionPane.INFORMATION_MESSAGE
@@ -636,7 +637,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
 
             // Mostrar ventana del historial
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     scroll,
                     "Reasignaciones - Incidencia #"
                             + incident.id(),
@@ -670,7 +671,7 @@ public class ManageIncidentsPanel extends AbstractReturnScreen<Employee> {
     private void showError(String message) {
 
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 message,
                 "Error",
                 JOptionPane.ERROR_MESSAGE

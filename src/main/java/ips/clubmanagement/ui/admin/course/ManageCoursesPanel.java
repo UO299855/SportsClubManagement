@@ -11,9 +11,10 @@ import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.ClubOpeningHours;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -27,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.EnumSet;
 
-public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
+public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
 
     public static final String SCREEN_NAME = "Gestionar cursillos";
     private static final String NEW_COURSE = "Nuevo cursillo";
@@ -53,7 +54,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
     private List<Employee> availableTrainers = List.of();
     private List<Facility> availableFacilities = List.of();
 
-    public ManageCoursesPanel(ParentScreen<Employee> parent) {
+    public ManageCoursesPanel(HostPanel<Employee> parent) {
         super(parent);
         initializePanel();
         initializeListeners();
@@ -283,7 +284,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
             waitingList.setListData(rows.length == 0 ? new String[]{"No hay socios en espera."} : rows);
         } catch (RuntimeException exception) {
             waitingList.setEnabled(false);
-            JOptionPane.showMessageDialog(this, exception.getMessage(), "Error al cargar la lista de espera",
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(), "Error al cargar la lista de espera",
                     JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -319,10 +320,10 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
             courseService.createCourse(course);
             loadCourses();
             clearForm();
-            JOptionPane.showMessageDialog(this, "El cursillo se ha creado correctamente.",
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "El cursillo se ha creado correctamente.",
                     "Cursillo creado", JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException exception) {
-            JOptionPane.showMessageDialog(this, exception.getMessage(), "Error al crear el cursillo",
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(), "Error al crear el cursillo",
                     JOptionPane.ERROR_MESSAGE);
         } finally {
             updateSaveButton();
@@ -375,7 +376,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
             loadCourses();
         } catch (RuntimeException exception) {
             saveButton.setEnabled(false);
-            JOptionPane.showMessageDialog(this, exception.getMessage(), "Error al cargar los datos",
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(), "Error al cargar los datos",
                     JOptionPane.ERROR_MESSAGE);
         } finally {
             loadingData = false;
@@ -415,7 +416,7 @@ public class ManageCoursesPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel == null) {
             centerPanel = new JPanel();
         }

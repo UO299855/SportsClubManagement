@@ -9,8 +9,9 @@ import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.ServiceFactory;
 import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -23,12 +24,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class CreateTeamScreen extends AbstractReturnScreen<Employee> {
+public class CreateTeamScreen extends AbstractTerminalScreen<Employee> {
 
     private final EmployeeService employeeService;
     private final FacilityService facilityService;
     private final TeamService teamService;
-    private final ParentScreen<Employee> parentWindow;
+    private final HostPanel<Employee> parentWindow;
 
     private TeamSelectedPane<Employee> employeesSelect;
     private JTextField teamNameField;
@@ -54,8 +55,8 @@ public class CreateTeamScreen extends AbstractReturnScreen<Employee> {
     }
 
 
-    public CreateTeamScreen(ParentScreen<Employee> parent) {
-        super(parent, true);
+    public CreateTeamScreen(HostPanel<Employee> parent) {
+        super(parent);
         this.parentWindow = parent;
 
         ServiceFactory serviceFactory = Factories.service;
@@ -71,7 +72,6 @@ public class CreateTeamScreen extends AbstractReturnScreen<Employee> {
         facilityTeamMemberGrouping.fillGroupings(this.facilityService.getFacilitiesByTeam());
         getTeamNameField().setText("");
 
-        initCenterPanel();
         getMembersPanel().revalidate();
         getMembersPanel().repaint();
     }
@@ -100,7 +100,7 @@ public class CreateTeamScreen extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(getPanelNorth(), BorderLayout.NORTH);
         panel.add(getMembersPanel(), BorderLayout.CENTER);
@@ -146,10 +146,10 @@ public class CreateTeamScreen extends AbstractReturnScreen<Employee> {
                     employees.stream().map(Employee::getId).toList(),
                     facilities
             );
-            DialogUtil.showInfo(this, "Equipo creado adecuadamente");
+            DialogUtil.showInfo(hostPanel, this, "Equipo creado adecuadamente");
             this.parentWindow.backToParent();
         } catch(BusinessException e) {
-            DialogUtil.showInfo(this, e.getMessage());
+            DialogUtil.showInfo(hostPanel, this, e.getMessage());
         }
     }
 

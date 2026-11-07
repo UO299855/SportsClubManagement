@@ -6,8 +6,9 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.DecimalDocumentFilter;
 import ips.clubmanagement.ui.util.FieldValidation;
@@ -20,7 +21,7 @@ import java.awt.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
+public class SwimmingpoolFormWindow extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE =
             "Formulario de medición de piscina";
@@ -98,7 +99,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
     private transient Employee employee;
     private JPanel panel;
 
-    public SwimmingpoolFormWindow(ParentScreen parent) {
+    public SwimmingpoolFormWindow(HostPanel<Employee> parent) {
         super(parent);
     }
 
@@ -141,7 +142,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
                 || calciumHardness.isEmpty()) {
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     MESSAGE_MISSING_DATA,
                     TITLE_MISSING_DATA,
                     JOptionPane.WARNING_MESSAGE
@@ -156,7 +157,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
                 || !FieldValidation.isDouble(calciumHardness)) {
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     MESSAGE_INVALID_DATA,
                     TITLE_INVALID_DATA,
                     JOptionPane.WARNING_MESSAGE
@@ -183,7 +184,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
                         + CONFIRMATION_QUESTION;
 
         int option = JOptionPane.showConfirmDialog(
-                this,
+                hostPanel.getParentWindow(),
                 confirmationMessage,
                 CONFIRMATION_TITLE,
                 JOptionPane.OK_CANCEL_OPTION,
@@ -206,7 +207,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
 
         if (!service.makesSense(measurement)) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     NO_SENSE_MESSAGE,
                     NO_SENSE_TITLE,
                     JOptionPane.WARNING_MESSAGE
@@ -218,7 +219,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
 
         if (employeeAssigned != null) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     String.format(
                             INCIDENCE_MESSAGE,
                             employeeAssigned.getName(),
@@ -229,7 +230,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
             );
         } else {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     NO_INCIDENCE_MESSAGE,
                     TITLE_MEASUREMENT_RECORDED,
                     JOptionPane.INFORMATION_MESSAGE
@@ -244,7 +245,7 @@ public class SwimmingpoolFormWindow extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (panel == null) {
             panel = createCenterPanel();
         }

@@ -12,21 +12,20 @@ import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.TerminalScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Map;
+import java.util.List;
 
-public class SeeEmployeeSchedule extends AbstractReturnScreen<Employee> {
+public class SeeEmployeeSchedule extends AbstractTerminalScreen<Employee> {
 
     private ViewModePanel teamsPane;
     private ViewModePanel facilitiesPanel;
@@ -38,6 +37,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen<Employee> {
     private Map<Employee, List<Schedule>> schedulesByEmployee;
     private EmployeeScheduleDetails employeeScheduleDetails;
     private ScheduleViewMode lastViewMode;
+
 
     enum ScheduleViewMode {
         BY_TEAM("Agrupar por equipos"),
@@ -68,7 +68,7 @@ public class SeeEmployeeSchedule extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         JPanel centerPanel = new JPanel(new BorderLayout());
         centerPanel.add(getConfigPanel(), BorderLayout.NORTH);
         centerPanel.add(getCardPanel(), BorderLayout.CENTER);

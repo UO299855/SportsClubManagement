@@ -1,16 +1,15 @@
 package ips.clubmanagement.ui.member.map;
 
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.ui.component.SearchableCombo;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
-import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.util.CollectionsUtil;
 import javafx.embed.swing.JFXPanel;
 
@@ -21,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class MapScreen extends AbstractReturnScreen<Member> {
+public class MapScreen extends AbstractTerminalScreen<Member> {
 
     private final static FacilityService facilityService = Factories.service.createFacilityService();
     private final static ReservationService reservationService = Factories.service.createReservationService();
@@ -38,12 +37,12 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JCheckBox reservedCheckBox;
 
 
-    public MapScreen(ParentScreen<Member> parent) {
-        super(parent,true); initCenterPanel();
+    public MapScreen(HostPanel<Member> parent) {
+        super(parent);
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (mainPanel != null) return mainPanel;
 
         mainPanel = new JPanel(new BorderLayout());

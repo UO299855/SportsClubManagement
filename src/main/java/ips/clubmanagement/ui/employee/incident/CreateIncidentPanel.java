@@ -5,7 +5,8 @@ import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 import ips.clubmanagement.ui.util.ColorUtil;
 import ips.clubmanagement.ui.util.ComboUtil;
@@ -16,9 +17,8 @@ import java.awt.*;
 import java.io.Serial;
 import java.util.List;
 
-public class CreateIncidentPanel extends AbstractReturnScreen<Employee> {
-    @Serial
-    private static final long serialVersionUID = 1L;
+public class CreateIncidentPanel extends AbstractTerminalScreen<Employee> {
+
     private JComboBox<Facility> cbFacility;
     private JComboBox<IncidentType> cbType;
     private JTextArea txtDescription;
@@ -40,7 +40,7 @@ public class CreateIncidentPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         JPanel panel = new JPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBackground(ColorUtil.getFromLaf("Panel.background",
@@ -177,7 +177,7 @@ public class CreateIncidentPanel extends AbstractReturnScreen<Employee> {
 
         if (facility == null) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "Debe seleccionar una instalación",
                     "Error",
                     JOptionPane.ERROR_MESSAGE
@@ -193,7 +193,7 @@ public class CreateIncidentPanel extends AbstractReturnScreen<Employee> {
                     description
             );
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     result.duplicate()
                             ? "Esta incidencia ya estaba registrada.\n"
                             + "Hemos añadido tu información a la incidencia #" + result.id() + ".\n"
@@ -207,7 +207,7 @@ public class CreateIncidentPanel extends AbstractReturnScreen<Employee> {
 
         } catch (IllegalArgumentException | IllegalStateException e) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     e.getMessage(),
                     "Error",
                     JOptionPane.ERROR_MESSAGE
