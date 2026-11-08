@@ -1,34 +1,42 @@
 package ips.clubmanagement.ui.member.map;
 
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.entity.Reservation;
+import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.ui.component.SearchableCombo;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
-import ips.clubmanagement.ui.util.DialogUtil;
+import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.util.CollectionsUtil;
 import javafx.embed.swing.JFXPanel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class MapScreen extends AbstractReturnScreen<Member> {
+public class MapScreen extends AbstractTerminalScreen<Member> {
 
     private final static FacilityService facilityService = Factories.service.createFacilityService();
     private final static ReservationService reservationService = Factories.service.createReservationService();
+    private final static CourseService courseService = Factories.service.createCourseService();
 
     private final JavaBridge javaBridge = new JavaBridge(this);
     private Map<String, Facility> facilitiesWithSupport;
     private Map<String, Facility> facilitiesForToday;
+    private Map<String, List<Course>> coursesByFacility;
+    private Map<String, List<Reservation>> reservationsByFacility;
 
 
     private JPanel mainPanel;
@@ -38,12 +46,12 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JCheckBox reservedCheckBox;
 
 
-    public MapScreen(ParentScreen<Member> parent) {
-        super(parent,true); initCenterPanel();
+    public MapScreen(HostPanel<Member> parent) {
+        super(parent);
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (mainPanel != null) return mainPanel;
 
         mainPanel = new JPanel(new BorderLayout());
@@ -52,13 +60,22 @@ public class MapScreen extends AbstractReturnScreen<Member> {
 
         this.javaBridge.loadWebView(fxPanel);
 
-        mainPanel.add(fxPanel, BorderLayout.CENTER);
+        mainPanel.add(getWrapperPanel(), BorderLayout.CENTER);
         mainPanel.add(getPanelNorth(), BorderLayout.NORTH);
-        mainPanel.add(
-                getFacilitySidePanel(),
-                BorderLayout.EAST
-        );
         return mainPanel;
+    }
+
+    private JPanel getWrapperPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.add(
+            fxPanel,
+            GbcUtil.hSplit(.75, 0,0)
+        );
+        panel.add(
+            getFacilitySidePanel(),
+            GbcUtil.hSplit(.25, 0, 1)
+        );
+        return panel;
     }
 
     private FacilitySidePanel getFacilitySidePanel() {
@@ -70,9 +87,9 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JPanel getPanelNorth() {
         JPanel panel = new JPanel();
         JButton button = new JButton("Resetear vista");
-        button.addActionListener( e -> {
-            this.javaBridge.zoomToBounds();
-        });
+        button.addActionListener( e ->
+            this.javaBridge.zoomToBounds()
+        );
         panel.add(button);
         panel.add(getFacilityCombo());
         panel.add(getReservedCheckBox());
@@ -82,9 +99,9 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JCheckBox getReservedCheckBox() {
         if(this.reservedCheckBox != null) return this.reservedCheckBox;
         this.reservedCheckBox = new JCheckBox("Solo instalaciones reservadas para hoy");
-        this.reservedCheckBox.addActionListener(e -> {
-            toggleReservedForToday(this.reservedCheckBox.isSelected());
-        });
+        this.reservedCheckBox.addActionListener(e ->
+            toggleReservedForToday(this.reservedCheckBox.isSelected())
+        );
         return this.reservedCheckBox;
     }
 
@@ -95,7 +112,7 @@ public class MapScreen extends AbstractReturnScreen<Member> {
             if (f != null) {
                 ComboUtil.deselectCombo(getFacilityCombo());
                 this.javaBridge.highlight(f.getAlias());
-                this.getFacilitySidePanel().showInfo(f);
+                showSideInfo(f);
             }
         });
         return  this.facilityCombo;
@@ -110,11 +127,38 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     public void onShow(Member m) {
         setFacilitiesWithSupport(GeoJsonFetcher.fetchFacilityData().keySet());
         setReservedForToday(m);
+        setCoursesByFacility();
+        setReservationsByFacility();
 
         this.getFacilityCombo().setChoices(facilitiesWithSupport.values());
         this.reservedCheckBox.setSelected(false);
         toggleReservedForToday(false);
         getFacilitySidePanel().setVisible(false);
+    }
+
+    private void setReservationsByFacility() {
+        this.reservationsByFacility =
+            CollectionsUtil.toMap(
+                    this.facilitiesWithSupport.values().stream(),
+                    Facility::getAlias,
+                    f -> reservationService.reservationsForFacility(f.getId())
+            );
+    }
+
+    private void setCoursesByFacility() {
+        this.coursesByFacility = CollectionsUtil.toMap(
+                courseService
+                .findAllCourses()
+                .stream()
+                .filter(c ->
+                        c.getFacility() != null
+                        && this.facilitiesWithSupport.containsKey(c.getFacility().getAlias())
+                ).collect(Collectors.groupingBy(
+                        c -> c.getFacility().getAlias()
+                )).entrySet()
+                    .stream()
+                    .filter(e -> this.facilitiesWithSupport.containsKey(e.getKey()))
+        );
     }
 
     private void setFacilitiesWithSupport(Set<String> supportedAliases) {
@@ -151,6 +195,15 @@ public class MapScreen extends AbstractReturnScreen<Member> {
         );
     }
 
+    private void showSideInfo(Facility f) {
+        this.facilitySidePanel.showInfo(
+                f,
+                coursesByFacility.get(f.getAlias()),
+                reservationsByFacility.get(f.getAlias())
+        );
+    }
+
+
     void repaintMap() {
         this.fxPanel.repaint();
     }
@@ -158,7 +211,7 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     void onFacilityClick(String facilityAlias) {
         var clickedFacility = this.facilitiesWithSupport.getOrDefault(facilityAlias, null);
         if(clickedFacility != null) {
-            this.facilitySidePanel.showInfo(clickedFacility);
+            showSideInfo(clickedFacility);
         }
     }
 }

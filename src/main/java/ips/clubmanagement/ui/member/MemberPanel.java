@@ -1,16 +1,16 @@
 package ips.clubmanagement.ui.member;
 
-import ips.clubmanagement.model.entity.Member;
-import ips.clubmanagement.ui.ClubManagementWindow;
-import ips.clubmanagement.ui.ClubMemberWindow;
-import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
-import ips.clubmanagement.ui.contract.ChildScreen;
-import ips.clubmanagement.ui.member.map.MapScreen;
-import ips.clubmanagement.ui.member.course.MemberCoursesPanel;
-
 import java.util.List;
 
-public class MemberPanel extends AbstractIntermediateScreen<Member> {
+import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.ui.ClubMemberWindow;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.NavMenuElement;
+import ips.clubmanagement.ui.member.map.MapScreen;
+import ips.clubmanagement.ui.member.voucher.PurchaseVouchersPanel;
+import ips.clubmanagement.ui.member.course.MemberCoursesPanel;
+
+public class MemberPanel extends AbstractSectionPanel<Member> {
 
     public static final String SCREEN_NAME = "Panel de socio";
 
@@ -19,12 +19,15 @@ public class MemberPanel extends AbstractIntermediateScreen<Member> {
     }
 
     @Override
-    protected List<ChildScreen<Member>> getMenuScreens() {
-        return List.of(new MapScreen(this), new MemberCoursesPanel(this));
+    protected List<NavMenuElement<Member>> getMenuElements() {
+        return List.of(
+                new MapScreen(this),
+                new PurchaseVouchersPanel(this)
+        );
     }
 
     @Override
-    public String getScreenTitle() {
+    public String getScreenName() {
         return SCREEN_NAME;
     }
 }

@@ -4,6 +4,9 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.ui.ClubManagementWindow;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.NavMenuElement;
+import ips.clubmanagement.ui.contract.TerminalScreen;
 import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
 import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.employee.course.TrainerCoursesPanel;
@@ -18,11 +21,11 @@ import ips.clubmanagement.ui.employee.swimmingpool.SwimmingpoolFormWindow;
 import java.util.ArrayList;
 import java.util.List;
 
-public class EmployeePanel extends AbstractIntermediateScreen<Employee> {
+public class EmployeePanel extends AbstractSectionPanel<Employee> {
 
     public static final String SCREEN_NAME = "Panel de empleado";
 
-    private List<ChildScreen<Employee>> menuScreens;
+    private List<NavMenuElement<Employee>> menuScreens;
     private NotificationsPanel notificationsPanel;
 
     private final NotificationService notificationService =
@@ -33,7 +36,7 @@ public class EmployeePanel extends AbstractIntermediateScreen<Employee> {
     }
 
     @Override
-    protected List<ChildScreen<Employee>> getMenuScreens() {
+    protected List<NavMenuElement<Employee>> getMenuElements() {
 
         if (menuScreens != null) {
             return menuScreens;
@@ -57,32 +60,7 @@ public class EmployeePanel extends AbstractIntermediateScreen<Employee> {
     }
 
     @Override
-    public void onShow(Employee employee) {
-
-        super.onShow(employee);
-
-        if (employee == null) {
-            return;
-        }
-
-        try {
-            int unread = notificationService
-                    .countUnreadNotifications(employee.getId());
-
-            String title = unread > 0
-                    ? "Notificaciones (" + unread + ")"
-                    : "Notificaciones";
-
-            setMenuButtonTitle(notificationsPanel, title);
-
-        } catch (RuntimeException e) {
-            setMenuButtonTitle(
-                    notificationsPanel, "Notificaciones");
-        }
-    }
-
-    @Override
-    public String getScreenTitle() {
+    public String getScreenName() {
         return SCREEN_NAME;
     }
 }

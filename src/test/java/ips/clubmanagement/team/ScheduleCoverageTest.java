@@ -66,14 +66,29 @@ class ScheduleCoverageTest {
         assertThrows(BusinessException.class, () -> service.checkWorkCoverage(team));
     }
 
+
     @Test
     void coverageMustStartAtToday() {
-        List<Schedule> team = List.of(
-                schedule(ShiftType.FULL_TIME, EIGHT, today.plusDays(1), farFuture),
-                schedule(ShiftType.FULL_TIME, TWELVE, today.plusDays(1), farFuture));
 
-        assertThrows(BusinessException.class, () -> service.checkWorkCoverage(team));
+        LocalDate firstRequiredDay = today;
+
+        // Los domingos no requieren cobertura
+        if (firstRequiredDay.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            firstRequiredDay = firstRequiredDay.plusDays(1);
+        }
+
+        // Dejamos sin cubrir el primer día obligatorio
+        LocalDate start = firstRequiredDay.plusDays(1);
+
+        List<Schedule> team = List.of(
+                schedule(ShiftType.FULL_TIME, EIGHT, start, farFuture),
+                schedule(ShiftType.FULL_TIME, TWELVE, start, farFuture)
+        );
+
+        assertThrows(BusinessException.class,
+                () -> service.checkWorkCoverage(team));
     }
+
 
     @Test
     void uncoveredDayAtEndOfHorizonIsRejected() {

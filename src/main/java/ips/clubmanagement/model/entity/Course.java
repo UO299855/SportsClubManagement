@@ -124,5 +124,4 @@ public class Course {
         this.facility = facility;
     }
 
-
 }

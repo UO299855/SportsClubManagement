@@ -1,7 +1,7 @@
 package ips.clubmanagement.model.service;
 
-import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.course.CourseService;
+import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
@@ -13,6 +13,7 @@ import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.team.TeamService;
+import ips.clubmanagement.model.service.voucher.VoucherService;
 
 public interface ServiceFactory {
     CourseService createCourseService();
@@ -25,8 +26,11 @@ public interface ServiceFactory {
     LeaveRequestService createLeaveRequestService();
     NotificationService createNotificationService();
     MemberService createMemberService();
+
     ReceiptService createReceiptService();
     ReservationService createReservationService();
     ReceiptBatchService createReceiptBatchService();
 
+    // HU 35924 - Compra de bonos
+    VoucherService createVoucherService();
 }

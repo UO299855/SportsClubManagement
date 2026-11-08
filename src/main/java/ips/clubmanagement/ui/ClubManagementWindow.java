@@ -3,22 +3,17 @@ package ips.clubmanagement.ui;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.ui.admin.AdminPanel;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ChildScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractAppWindow;
+
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.employee.EmployeePanel;
-import ips.clubmanagement.ui.member.MemberPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
-import ips.clubmanagement.ui.util.PanelUtil;
 import ips.clubmanagement.factory.Factories;
 
 import javax.swing.*;
-import java.awt.*;
 import java.text.Collator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 
 public class ClubManagementWindow extends AbstractAppWindow<Employee> {
@@ -27,7 +22,7 @@ public class ClubManagementWindow extends AbstractAppWindow<Employee> {
     private JComboBox<Employee> employeeCombo;
 
     @Override
-    protected List<AbstractReturnScreen<Employee>> getScreens() {
+    protected List<AbstractSectionPanel<Employee>> getSectionPanels() {
         return List.of(
                 new AdminPanel(this),
                 new EmployeePanel(this)

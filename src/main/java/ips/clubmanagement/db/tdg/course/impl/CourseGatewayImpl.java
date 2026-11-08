@@ -87,4 +87,18 @@ public class CourseGatewayImpl implements CourseGateway {
         return AppDatabase.executeQueryPojo(CourseSummaryDto.class,
                 QUERIES.getProperty("course.findAll"), conn);
     }
+
+    @Override
+    public List<CourseDto> findByFacilityOn(int facilityId, LocalDate date, Connection conn) throws PersistenceException {
+        String query = "course.findByFacilityOn";
+        return AppDatabase.executeQueryPojo(
+                CourseDto.class,
+                query,
+                conn,
+                facilityId,
+                date,
+                date
+        );
+    }
+
 }

@@ -1,6 +1,10 @@
 package ips.clubmanagement.ui.util;
 
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.GuestPanel;
+import ips.clubmanagement.ui.contract.HostPanel;
+import ips.clubmanagement.ui.contract.TerminalScreen;
+
 import java.awt.Component;
 import javax.swing.JOptionPane;
 
@@ -15,8 +19,8 @@ public class DialogUtil {
     }
 
     // INFORMATION
-    public static void showInfo(AbstractReturnScreen screen, String message) {
-        showInfo(screen, message, screen.getScreenTitle());
+    public static void showInfo(HostPanel<?> panel, TerminalScreen<?> screen, String message) {
+        showInfo(panel.getParentWindow(), message, screen.getScreenTitle());
     }
 
     public static void showInfo(Component parent, String message, String title) {
@@ -32,8 +36,8 @@ public class DialogUtil {
     }
 
     // WARNING
-    public static void showWarning(AbstractReturnScreen screen, String message) {
-        showWarning(screen, message, screen.getScreenTitle());
+    public static void showWarning(HostPanel<?> panel, TerminalScreen<?> screen, String message) {
+        showWarning(panel.getParentWindow(), message, screen.getScreenTitle());
     }
 
     public static void showWarning(Component parent, String message, String title) {
@@ -49,8 +53,8 @@ public class DialogUtil {
     }
 
     // ERROR
-    public static void showError(AbstractReturnScreen screen, String message) {
-        showError(screen, message, screen.getScreenTitle());
+    public static void showError(HostPanel<?> panel, TerminalScreen<?> screen, String message) {
+        showError(panel.getParentWindow(), message, screen.getScreenTitle());
     }
 
     public static void showError(Component parent, String message, String title) {
@@ -65,8 +69,8 @@ public class DialogUtil {
         showError(defaultParentComponent, message, "Error");
     }
 
-    public static String readString(AbstractReturnScreen screen, String message) {
-        return readString(screen, message, screen.getScreenTitle());
+    public static String readString(HostPanel<?> panel, TerminalScreen<?> screen, String message) {
+        return readString(panel.getParentWindow(), message, screen.getScreenTitle());
     }
 
     public static String readString(Component parent, String message, String title) {
