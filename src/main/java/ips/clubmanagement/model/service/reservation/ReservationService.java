@@ -1,3 +1,4 @@
+
 package ips.clubmanagement.model.service.reservation;
 
 import java.time.LocalDateTime;
@@ -19,6 +20,14 @@ public interface ReservationService {
 
     boolean checkReservationVouchers(
             int facilityId,
+            List<Integer> memberIds
+    );
+
+    // Save a reservation and consume voucher uses
+    int createReservation(
+            int facilityId,
+            LocalDateTime start,
+            int durationHours,
             List<Integer> memberIds
     );
 }

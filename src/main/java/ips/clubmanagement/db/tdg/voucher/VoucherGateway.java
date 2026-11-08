@@ -15,6 +15,8 @@ public interface VoucherGateway {
             BigDecimal unitPrice
     ) {}
 
+    record VoucherUseCountDto(Long usedUses) {}
+
     int add(
             int purchaseId,
             int voucherTypeId,
@@ -32,12 +34,15 @@ public interface VoucherGateway {
             Connection conn
     ) throws PersistenceException;
 
-
-    record VoucherUseCountDto(Long usedUses) {}
-
     long countUsesByVoucherId(
             int voucherId,
             Connection conn
     ) throws PersistenceException;
 
+    // Record one voucher use
+    int addUse(
+            int voucherId,
+            int facilityId,
+            Connection conn
+    ) throws PersistenceException;
 }

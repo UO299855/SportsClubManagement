@@ -59,7 +59,6 @@ public class VoucherGatewayImpl implements VoucherGateway {
         );
     }
 
-
     @Override
     public long countUsesByVoucherId(
             int voucherId,
@@ -76,4 +75,18 @@ public class VoucherGatewayImpl implements VoucherGateway {
         return result.get(0).usedUses();
     }
 
+    @Override
+    public int addUse(
+            int voucherId,
+            int facilityId,
+            Connection conn) throws PersistenceException {
+
+        // Consume one available use
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.insertUse"),
+                conn,
+                voucherId,
+                facilityId
+        );
+    }
 }
