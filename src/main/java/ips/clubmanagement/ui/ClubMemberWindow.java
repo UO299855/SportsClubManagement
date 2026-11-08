@@ -3,9 +3,10 @@ package ips.clubmanagement.ui;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.member.MemberService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractAppWindow;
+
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.member.MemberPanel;
-import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
@@ -20,7 +21,7 @@ public class ClubMemberWindow extends AbstractAppWindow<Member> {
 
 
     @Override
-    protected List<AbstractReturnScreen<Member>> getScreens() {
+    protected List<AbstractSectionPanel<Member>> getSectionPanels() {
         return List.of(
                 new MemberPanel(this)
         );

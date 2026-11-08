@@ -2,16 +2,18 @@ package ips.clubmanagement.ui.admin.member;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
+
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-public class AddMemberPanel extends AbstractReturnScreen {
+public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Crear socio";
 
@@ -20,7 +22,7 @@ public class AddMemberPanel extends AbstractReturnScreen {
     private final ThemeAwareDatePicker birthDatePicker = new ThemeAwareDatePicker();
     private final JCheckBox largeFamilyCheckBox = new JCheckBox("Familia numerosa");
 
-    public AddMemberPanel(ParentScreen parent) {
+    public AddMemberPanel(HostPanel<Employee> parent) {
         super(parent);
         JPanel panel = getCenterPanel();
         panel.setLayout(new GridBagLayout());
@@ -40,7 +42,7 @@ public class AddMemberPanel extends AbstractReturnScreen {
         panel.add(form);
     }
 
-    private void addMember(ParentScreen parent) {
+    private void addMember(HostPanel<Employee> parent) {
         try {
             if (!birthDatePicker.isTextFieldValid()) {
                 throw new BusinessException("Introduce una fecha de nacimiento válida.");
@@ -52,20 +54,20 @@ public class AddMemberPanel extends AbstractReturnScreen {
             member.setLargeFamily(largeFamilyCheckBox.isSelected());
             Factories.service.createMemberService().addMember(member);
 
-            JOptionPane.showMessageDialog(this, "El socio se ha creado correctamente.",
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "El socio se ha creado correctamente.",
                     "Socio creado", JOptionPane.INFORMATION_MESSAGE);
             nameField.setText("");
             birthDatePicker.clear();
             largeFamilyCheckBox.setSelected(false);
             parent.backToParent();
         } catch (RuntimeException exception) {
-            JOptionPane.showMessageDialog(this, exception.getMessage(),
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(),
                     "Error al crear el socio", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel == null) {
             centerPanel = new JPanel();
         }

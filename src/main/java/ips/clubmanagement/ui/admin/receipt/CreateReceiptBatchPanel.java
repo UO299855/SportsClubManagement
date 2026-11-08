@@ -7,7 +7,9 @@ import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.PendingReceipt;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
+
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -37,7 +39,7 @@ import java.util.Objects;
 /**
  * Pantalla para seleccionar recibos pendientes y agruparlos en un lote de cobro.
  */
-public class CreateReceiptBatchPanel extends AbstractReturnScreen<Employee> {
+public class CreateReceiptBatchPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Agrupar recibos pendientes";
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("MM/yyyy");
@@ -61,10 +63,9 @@ public class CreateReceiptBatchPanel extends AbstractReturnScreen<Employee> {
     private List<PendingReceipt> currentPending = List.of();
     private boolean updatingFilters;
 
-    public CreateReceiptBatchPanel(ReceiptManagementPanel parent) {
-        super(parent, true);
+    public CreateReceiptBatchPanel(HostPanel<Employee> parent) {
+        super(parent);
         this.service = Factories.service.createReceiptBatchService();
-        initCenterPanel();
     }
 
     @Override
@@ -73,7 +74,7 @@ public class CreateReceiptBatchPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel != null) {
             return centerPanel;
         }
@@ -269,7 +270,7 @@ public class CreateReceiptBatchPanel extends AbstractReturnScreen<Employee> {
     private void createBatch() {
         if (selected.isEmpty()) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "No hay recibos seleccionados.",
                     "Crear lote",
                     JOptionPane.WARNING_MESSAGE);
@@ -293,14 +294,14 @@ public class CreateReceiptBatchPanel extends AbstractReturnScreen<Employee> {
             }
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     message.toString(),
                     "Lote creado",
                     JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException exception) {
             statusLabel.setText("No se ha podido crear el lote.");
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     exception.getMessage(),
                     "Error al crear el lote",
                     JOptionPane.ERROR_MESSAGE);

@@ -784,12 +784,11 @@ VALUES (
            300.00
        );
 
-
 -- =========================================================
--- 8. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
+-- 10. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
 -- =========================================================
 
-INSERT INTO CLUB_MEMBER (name, birth_date, large_family, iban, nif) VALUES
+INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
     ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z'),
     ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X'),
     ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D'),
@@ -1034,4 +1033,48 @@ INSERT INTO course_waiting_list (member_id, course_id, requested_at)
 SELECT 7, id, DATEADD('HOUR', -1, CURRENT_TIMESTAMP)
 FROM course WHERE id = 9;
 
-commit;
+-- =========================================================
+-- 11. SOCIOS DE PRUEBA - HU 35924
+-- =========================================================
+
+-- Menor de edad y familia numerosa (+10 %)
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE, 'ES9721000418455000000000', '11111111H');
+
+-- Adulto sin condiciones especiales (0 %)
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio adulto', '1990-04-20', FALSE, 'ES7021000418455000000001', '22222222J');
+
+-- Mayor de 65 años (+5 %)
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio mayor', '1950-01-10', FALSE, 'ES4321000418455000000002', '33333333P');
+
+-- Adulto y familia numerosa (+5 %)
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
+VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A');
+
+
+-- =========================================================
+-- 12. TIPOS DE BONOS DE PRUEBA - HU 35924
+-- =========================================================
+-- HU 35924 - Tipos de bonos
+-- Mismo precio para el mismo numero de usos
+
+INSERT INTO voucher_type
+    (name, facility_type, price, included_uses)
+VALUES
+    ('Piscina - 5 usos', 'POOL', 5.00, 5),
+    ('Piscina - 10 usos', 'POOL', 9.00, 10),
+    ('Piscina - 15 usos', 'POOL', 13.00, 15),
+
+    ('Gimnasio - 5 usos', 'GYM', 5.00, 5),
+    ('Gimnasio - 10 usos', 'GYM', 9.00, 10),
+    ('Gimnasio - 15 usos', 'GYM', 13.00, 15),
+
+    ('Tenis - 5 usos', 'TENNIS_COURT', 5.00, 5),
+    ('Tenis - 10 usos', 'TENNIS_COURT', 9.00, 10),
+    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15);
+
+
+COMMIT;
+

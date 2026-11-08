@@ -7,7 +7,9 @@ import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.ReceiptView;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
+
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
@@ -27,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-public class ConsultReceiptsPanel extends AbstractReturnScreen<Employee> {
+public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Consultar recibos";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -46,7 +48,7 @@ public class ConsultReceiptsPanel extends AbstractReturnScreen<Employee> {
     private JLabel statusLabel;
     private boolean updatingFilters;
 
-    public ConsultReceiptsPanel(ReceiptManagementPanel parent) {
+    public ConsultReceiptsPanel(HostPanel<Employee> parent) {
         super(parent);
         this.service = Factories.service.createReceiptService();
     }
@@ -57,7 +59,7 @@ public class ConsultReceiptsPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel != null) {
             return centerPanel;
         }

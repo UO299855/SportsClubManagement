@@ -7,7 +7,9 @@ import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
+
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -33,7 +35,7 @@ import java.util.Locale;
 /**
  * Pantalla de consulta de lotes de cobro y de los recibos que contiene cada uno.
  */
-public class ConsultReceiptBatchesPanel extends AbstractReturnScreen<Employee> {
+public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Lotes de cobro generados";
     private static final String LIST_CARD = "LIST";
@@ -58,10 +60,9 @@ public class ConsultReceiptBatchesPanel extends AbstractReturnScreen<Employee> {
     private JLabel detailTotalLabel;
     private BatchReceiptTableModel detailTableModel;
 
-    public ConsultReceiptBatchesPanel(ReceiptManagementPanel parent) {
-        super(parent, true);
+    public ConsultReceiptBatchesPanel(HostPanel<Employee> parent) {
+        super(parent);
         this.service = Factories.service.createReceiptBatchService();
-        initCenterPanel();
     }
 
     @Override
@@ -70,7 +71,7 @@ public class ConsultReceiptBatchesPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel != null) {
             return centerPanel;
         }
@@ -199,7 +200,7 @@ public class ConsultReceiptBatchesPanel extends AbstractReturnScreen<Employee> {
             showDetails(details);
         } catch (RuntimeException exception) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     exception.getMessage(),
                     "Error al abrir el lote",
                     JOptionPane.ERROR_MESSAGE);

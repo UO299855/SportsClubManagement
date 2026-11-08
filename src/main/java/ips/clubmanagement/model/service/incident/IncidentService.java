@@ -33,7 +33,7 @@ public interface IncidentService {
 
 
     AdminIncidentDto findIncidentDetailsForAdmin(int adminId, int incidentId);
-    void reassignIncident(int adminId, int incidentId, int newEmployeeId);
+    void reassignIncident(int adminId, int incidentId, Integer newEmployeeId);
     List<IncidentHistoryDto> findReassignmentsForAdmin(
             int adminId,
             int incidentId

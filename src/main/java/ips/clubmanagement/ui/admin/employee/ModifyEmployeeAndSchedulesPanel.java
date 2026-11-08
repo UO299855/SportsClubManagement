@@ -3,15 +3,15 @@ package ips.clubmanagement.ui.admin.employee;
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.service.schedule.ScheduleService;
-import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.ShiftType;
+import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.schedule.ScheduleService;
+import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
@@ -25,15 +25,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
-import java.util.Comparator;
-import java.util.Arrays;
-import java.util.EnumMap;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
 
-public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employee> {
+public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Employee> {
 
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
@@ -59,12 +54,12 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employ
             //Usada unicamente para mostrar todos los schedules del empleado
     private Map<Employee, List<Schedule>> schedulesByEmployee = Map.of();
 
-    public ModifyEmployeeAndSchedulesPanel(ParentScreen<Employee> parent) {
+    public ModifyEmployeeAndSchedulesPanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
         initializePanel(parent);
     }
 
-    private void initializePanel(ParentScreen<Employee> parent) {
+    private void initializePanel(AbstractSectionPanel<Employee> parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -316,7 +311,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employ
         return field.getFormatter().stringToValue(field.getText());
     }
 
-    private void saveChanges(ParentScreen<Employee> parent) {
+    private void saveChanges(AbstractSectionPanel<Employee> parent) {
         if (employeeComboBox.getSelectedItem() == null) {
             showError("Debes seleccionar un empleado.");
             return;
@@ -343,7 +338,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employ
         }
         showSuccess();
         setEmployees(List.of());
-        parent.backToParent();
+        hostPanel.backToParent();
     }
 
     private Employee buildEmployee() throws ParseException {
@@ -383,17 +378,17 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employ
     }
 
     protected void showSuccess() {
-        JOptionPane.showMessageDialog(this, "Los cambios se han guardado correctamente.",
+        JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "Los cambios se han guardado correctamente.",
                 "Empleado actualizado", JOptionPane.INFORMATION_MESSAGE);
     }
 
     protected void showNoChanges() {
-        JOptionPane.showMessageDialog(this, "No hay cambios para guardar.",
+        JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "No hay cambios para guardar.",
                 "Sin cambios", JOptionPane.INFORMATION_MESSAGE);
     }
 
     protected void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(hostPanel.getParentWindow(), message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     private void updateTimes() {
@@ -426,7 +421,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employ
 
     @Override
     public void onShow(Employee employee) {
-        Window window = SwingUtilities.getWindowAncestor(this);
+        Window window = hostPanel.getParentWindow();
         if (window != null) window.setMinimumSize(new Dimension(850, 660));
         schedulesByEmployee = Map.of();
         setEmployees(List.of());
@@ -440,7 +435,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractReturnScreen<Employ
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel == null) {
             centerPanel = new JPanel();
         }
