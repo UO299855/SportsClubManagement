@@ -23,7 +23,7 @@ public interface VoucherTypeGateway {
             Connection conn
     ) throws PersistenceException;
 
-    List<VoucherTypeDto> findByIds(Collection<Integer> ids, Connection conn) throw PersistenceException;
+    List<VoucherTypeDto> findByIds(Collection<Integer> ids, Connection conn) throws PersistenceException;
 
     List<VoucherTypeDto> findAll(
             Connection conn
