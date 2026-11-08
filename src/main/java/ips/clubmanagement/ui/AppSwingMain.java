@@ -60,7 +60,7 @@ public class AppSwingMain {
         this.frame.add(northPanel, BorderLayout.NORTH);
 
         // Center panel containing existing action buttons
-        JPanel centerPanel = new JPanel(new GridLayout(4, 1, 5, 5));
+        JPanel centerPanel = new JPanel(new GridLayout(5, 1, 5, 5));
         addButtons(centerPanel);
         this.frame.add(centerPanel, BorderLayout.CENTER);
 
@@ -126,6 +126,7 @@ public class AppSwingMain {
     private void addButtons(JPanel panel) {
         panel.add(getResetDbButton());
         panel.add(getPopulateDb());
+        panel.add(getInspectDB());
         panel.add(getLaunchEmployeeApp());
         panel.add(getLaunchMemberApp());
     }
@@ -168,6 +169,13 @@ public class AppSwingMain {
         });
         return button;
     }
+
+    private JButton getInspectDB() {
+        JButton button = new JButton("Inspeccionar la BBDD");
+        button.addActionListener(e -> AppDatabase.openSwingConsole());
+        return button;
+    }
+
 
     private void registerFxExitListener(JFrame frame) {
         frame.addWindowListener(new WindowAdapter() {
