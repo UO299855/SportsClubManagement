@@ -438,7 +438,7 @@ public class PurchaseVouchersPanel extends AbstractTerminalScreen<Member> {
 
             if (quantities.isEmpty()) {
                 JOptionPane.showMessageDialog(
-                        this,
+                        hostPanel.getParentWindow(),
                         "Selecciona al menos un bono."
                 );
                 return;
@@ -509,7 +509,7 @@ public class PurchaseVouchersPanel extends AbstractTerminalScreen<Member> {
         }
 
         int answer = JOptionPane.showConfirmDialog(
-                this,
+                hostPanel.getParentWindow(),
                 "¿Deseas registrar la compra de "
                         + preview.quantity()
                         + " bonos por "
@@ -535,7 +535,7 @@ public class PurchaseVouchersPanel extends AbstractTerminalScreen<Member> {
             );
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "Compra registrada correctamente.\n"
                             + "Identificador: "
                             + result.purchaseId()
@@ -601,7 +601,7 @@ public class PurchaseVouchersPanel extends AbstractTerminalScreen<Member> {
             RuntimeException ex) {
 
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 message + "\n" + ex.getMessage(),
                 TITLE,
                 JOptionPane.ERROR_MESSAGE

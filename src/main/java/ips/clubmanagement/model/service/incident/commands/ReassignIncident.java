@@ -174,6 +174,22 @@ public class ReassignIncident implements Command<Void> {
                 conn
         );
 
+
+        // Registrar el cambio de estado cuando se quita el responsable
+        if (newEmployeeId == null
+                && !IncidentStatus.OPEN.name().equals(status)) {
+
+            history.add(
+                    incidentId,
+                    adminId,
+                    IncidentChangeType.STATUS.name(),
+                    status,
+                    IncidentStatus.OPEN.name(),
+                    conn
+            );
+        }
+
+
         // 9. Notificar únicamente si hay nuevo responsable
         if (newEmployeeId != null) {
 

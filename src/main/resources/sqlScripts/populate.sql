@@ -1057,30 +1057,23 @@ VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003'
 -- =========================================================
 -- 12. TIPOS DE BONOS DE PRUEBA - HU 35924
 -- =========================================================
-
--- Precios provisionales exclusivamente para pruebas
-
--- =========================================================
--- 12. TIPOS DE BONOS DE PRUEBA - HU 35924
--- =========================================================
-
--- Precios configurables de ejemplo.
--- Los bonos tienen usos limitados, pero no caducan.
+-- HU 35924 - Tipos de bonos
+-- Mismo precio para el mismo numero de usos
 
 INSERT INTO voucher_type
-(name, facility_type, price, included_uses)
+    (name, facility_type, price, included_uses)
 VALUES
     ('Piscina - 5 usos', 'POOL', 5.00, 5),
     ('Piscina - 10 usos', 'POOL', 9.00, 10),
     ('Piscina - 15 usos', 'POOL', 13.00, 15),
 
-    ('Gimnasio - 5 usos', 'GYM', 8.00, 5),
-    ('Gimnasio - 10 usos', 'GYM', 14.00, 10),
-    ('Gimnasio - 15 usos', 'GYM', 20.00, 15),
+    ('Gimnasio - 5 usos', 'GYM', 5.00, 5),
+    ('Gimnasio - 10 usos', 'GYM', 9.00, 10),
+    ('Gimnasio - 15 usos', 'GYM', 13.00, 15),
 
-    ('Tenis - 5 usos', 'TENNIS_COURT', 7.00, 5),
-    ('Tenis - 10 usos', 'TENNIS_COURT', 12.00, 10),
-    ('Tenis - 15 usos', 'TENNIS_COURT', 16.00, 15);
+    ('Tenis - 5 usos', 'TENNIS_COURT', 5.00, 5),
+    ('Tenis - 10 usos', 'TENNIS_COURT', 9.00, 10),
+    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15);
 
 
 COMMIT;

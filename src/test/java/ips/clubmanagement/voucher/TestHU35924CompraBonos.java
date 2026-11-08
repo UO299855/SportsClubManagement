@@ -106,15 +106,13 @@ class TestHU35924CompraBonos {
 
         // Tipos de bono con precios de prueba.
         poolId = insertVoucherType(
-                "Bono piscina",
-                "POOL",
-                new BigDecimal("20.00")
+                "Bono piscina", "POOL",
+                new BigDecimal("20.00"), 5
         );
 
         gymId = insertVoucherType(
-                "Bono gimnasio",
-                "GYM",
-                new BigDecimal("30.00")
+                "Bono gimnasio", "GYM",
+                new BigDecimal("30.00"), 10
         );
 
         // A partir de aquí, la compra es transaccional.
@@ -594,16 +592,18 @@ class TestHU35924CompraBonos {
         }
     }
 
+
     private int insertVoucherType(
             String name,
             String facilityType,
-            BigDecimal price) throws Exception {
+            BigDecimal price,
+            int includedUses) throws Exception {
 
         String sql = """
-                INSERT INTO voucher_type
-                    (name, facility_type, price)
-                VALUES (?, ?, ?)
-                """;
+            INSERT INTO voucher_type
+                (name, facility_type, price, included_uses)
+            VALUES (?, ?, ?, ?)
+            """;
 
         try (PreparedStatement ps =
                      conn.prepareStatement(
@@ -613,6 +613,7 @@ class TestHU35924CompraBonos {
             ps.setString(1, name);
             ps.setString(2, facilityType);
             ps.setBigDecimal(3, price);
+            ps.setInt(4, includedUses);
 
             ps.executeUpdate();
 
@@ -622,6 +623,7 @@ class TestHU35924CompraBonos {
             }
         }
     }
+
 
     private int countPurchases() throws Exception {
 
