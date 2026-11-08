@@ -8,6 +8,7 @@ import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchItemDto;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
@@ -63,6 +64,16 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
             linesByReceipt
                     .computeIfAbsent(line.receiptId(), ignored -> new ArrayList<>())
                     .add(line);
+        }
+
+        Map<Integer, List<RetroactiveFeeDto>> feesByReceipt = new HashMap<>();
+        for (RetroactiveFeeDto fee : Factories.persistence.createRetroactiveFeeGateway().findAll(conn)) {
+            if (fee.receiptId() == null) {
+                continue;
+            }
+            feesByReceipt
+                    .computeIfAbsent(fee.receiptId(), ignored -> new ArrayList<>())
+                    .add(fee);
         }
 
         Map<Integer, String> courseNames = new HashMap<>();
@@ -134,8 +145,9 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
                         .map(receipt -> new Transaction(
                                 receipt.id(),
                                 receipt.amount(),
-                                FindPendingReceiptsForBatch.concept(
+                                ReceiptConcept.format(
                                         linesByReceipt.getOrDefault(receipt.id(), List.of()),
+                                        feesByReceipt.getOrDefault(receipt.id(), List.of()),
                                         courseNames),
                                 receipt.emissionDate(),
                                 receipt.valueDate()))

@@ -13,7 +13,8 @@ public interface InscriptionGateway {
             Integer memberId,
             Integer courseId,
             LocalDate inscriptionDate,
-            LocalDate inscriptionMonth
+            LocalDate inscriptionMonth,
+            boolean active
     ) {}
 
     record WaitingMemberDto(Integer id, Integer memberId, String memberName,
@@ -34,12 +35,34 @@ public interface InscriptionGateway {
     Optional<InscriptionDto> findById(int id, Connection conn);
 
     /**
-     * Finds all inscriptions in the database.
+     * Finds all active inscriptions in the database.
+     *
+     * @param conn The database connection to use.
+     * @return A list of active inscriptions.
+     */
+    List<InscriptionDto> findAll(Connection conn);
+
+    /**
+     * Finds every inscription, including the ones cancelled by the member.
+     * This is used only to detect retroactive course fees.
      *
      * @param conn The database connection to use.
      * @return A list of all inscriptions.
      */
-    List<InscriptionDto> findAll(Connection conn);
+    List<InscriptionDto> findAllIncludingInactive(Connection conn);
+
+    /**
+     * Finds the inscription of a member in a course for a month, if it exists.
+     * The inscription may be active or inactive.
+     *
+     * @param memberId The id of the member.
+     * @param courseId The id of the course.
+     * @param inscriptionMonth The first day of the inscription month.
+     * @param conn The database connection to use.
+     * @return The inscription if it exists.
+     */
+    Optional<InscriptionDto> findByMemberCourseAndMonth(
+            int memberId, int courseId, LocalDate inscriptionMonth, Connection conn);
 
     /**
      * Inserts a new inscription into the database.
@@ -58,6 +81,16 @@ public interface InscriptionGateway {
      * @return true if the update was successful, false otherwise.
      */
     boolean update(InscriptionDto inscription, Connection conn);
+
+    /**
+     * Marks an inscription as inactive. The row is kept so that a late
+     * enrolment can still be detected and charged retroactively.
+     *
+     * @param id The id of the inscription to deactivate.
+     * @param conn The database connection to use.
+     * @return true if the update was successful, false otherwise.
+     */
+    boolean deactivate(int id, Connection conn);
 
     /**
      * Deletes an inscription from the database by its id.

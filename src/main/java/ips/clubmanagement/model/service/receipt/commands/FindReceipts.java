@@ -5,6 +5,7 @@ import ips.clubmanagement.db.tdg.course.CourseGateway.CourseSummaryDto;
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.service.command.Command;
@@ -15,8 +16,10 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class FindReceipts implements Command<List<ReceiptView>> {
 
@@ -44,11 +47,21 @@ public class FindReceipts implements Command<List<ReceiptView>> {
             courseNames.put(course.id(), course.name());
         }
 
-        Map<Integer, List<Integer>> courseIdsByReceipt = new HashMap<>();
+        Map<Integer, List<ReceiptCourseDto>> linesByReceipt = new HashMap<>();
         for (ReceiptCourseDto line : Factories.persistence.createReceiptCourseGateway().findAll(conn)) {
-            courseIdsByReceipt
+            linesByReceipt
                     .computeIfAbsent(line.receiptId(), key -> new ArrayList<>())
-                    .add(line.courseId());
+                    .add(line);
+        }
+
+        Map<Integer, List<RetroactiveFeeDto>> feesByReceipt = new HashMap<>();
+        for (RetroactiveFeeDto fee : Factories.persistence.createRetroactiveFeeGateway().findAll(conn)) {
+            if (fee.receiptId() == null) {
+                continue;
+            }
+            feesByReceipt
+                    .computeIfAbsent(fee.receiptId(), key -> new ArrayList<>())
+                    .add(fee);
         }
 
         List<ReceiptView> receipts = new ArrayList<>();
@@ -63,22 +76,27 @@ public class FindReceipts implements Command<List<ReceiptView>> {
                 continue;
             }
 
-            List<Integer> receiptCourseIds = courseIdsByReceipt.getOrDefault(receipt.id(), List.of());
+            List<ReceiptCourseDto> lines = linesByReceipt.getOrDefault(receipt.id(), List.of());
+            List<RetroactiveFeeDto> fees = feesByReceipt.getOrDefault(receipt.id(), List.of());
+
+            Set<Integer> receiptCourseIds = new LinkedHashSet<>();
+            for (ReceiptCourseDto line : lines) {
+                receiptCourseIds.add(line.courseId());
+            }
+            for (RetroactiveFeeDto fee : fees) {
+                receiptCourseIds.add(fee.courseId());
+            }
+
             if (courseId != null && !receiptCourseIds.contains(courseId)) {
                 continue;
             }
-
-            List<String> names = receiptCourseIds.stream()
-                    .map(id -> courseNames.getOrDefault(id, "Cursillo desconocido"))
-                    .sorted(String.CASE_INSENSITIVE_ORDER)
-                    .toList();
 
             receipts.add(new ReceiptView(
                     receipt.id(),
                     receipt.memberId(),
                     memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
-                    receiptCourseIds,
-                    String.join(", ", names),
+                    new ArrayList<>(receiptCourseIds),
+                    ReceiptConcept.format(lines, fees, courseNames),
                     receipt.emissionDate(),
                     receipt.valueDate(),
                     receipt.amount(),

@@ -100,6 +100,8 @@ public class CreateReceiptBatchPanel extends AbstractTerminalScreen<Employee> {
         pendingTable.setFillsViewportHeight(true);
         pendingTable.setRowHeight(26);
         pendingTable.getColumnModel().getColumn(0).setMaxWidth(36);
+        pendingTable.getColumnModel().getColumn(3)
+                .setCellRenderer(new MultilineTableCellRenderer());
 
         JPanel pendingPanel = new JPanel(new BorderLayout(5, 5));
         pendingPanel.setBorder(BorderFactory.createTitledBorder("Recibos pendientes"));

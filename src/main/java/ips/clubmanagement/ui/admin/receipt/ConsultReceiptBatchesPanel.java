@@ -156,6 +156,8 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
         JTable detailTable = new JTable(detailTableModel);
         detailTable.setFillsViewportHeight(true);
         detailTable.setRowHeight(26);
+        detailTable.getColumnModel().getColumn(2)
+                .setCellRenderer(new MultilineTableCellRenderer());
         view.add(new JScrollPane(detailTable), BorderLayout.CENTER);
 
         return view;
