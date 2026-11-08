@@ -9,22 +9,24 @@ import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.ui.component.SearchableCombo;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.util.CollectionsUtil;
 import javafx.embed.swing.JFXPanel;
 
 import javax.swing.*;
-import java.util.List;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class MapScreen extends AbstractReturnScreen<Member> {
+public class MapScreen extends AbstractTerminalScreen<Member> {
 
     private final static FacilityService facilityService = Factories.service.createFacilityService();
     private final static ReservationService reservationService = Factories.service.createReservationService();
@@ -44,12 +46,12 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JCheckBox reservedCheckBox;
 
 
-    public MapScreen(ParentScreen<Member> parent) {
-        super(parent,true); initCenterPanel();
+    public MapScreen(HostPanel<Member> parent) {
+        super(parent);
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (mainPanel != null) return mainPanel;
 
         mainPanel = new JPanel(new BorderLayout());
@@ -85,9 +87,9 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JPanel getPanelNorth() {
         JPanel panel = new JPanel();
         JButton button = new JButton("Resetear vista");
-        button.addActionListener( e -> {
-            this.javaBridge.zoomToBounds();
-        });
+        button.addActionListener( e ->
+            this.javaBridge.zoomToBounds()
+        );
         panel.add(button);
         panel.add(getFacilityCombo());
         panel.add(getReservedCheckBox());
@@ -97,9 +99,9 @@ public class MapScreen extends AbstractReturnScreen<Member> {
     private JCheckBox getReservedCheckBox() {
         if(this.reservedCheckBox != null) return this.reservedCheckBox;
         this.reservedCheckBox = new JCheckBox("Solo instalaciones reservadas para hoy");
-        this.reservedCheckBox.addActionListener(e -> {
-            toggleReservedForToday(this.reservedCheckBox.isSelected());
-        });
+        this.reservedCheckBox.addActionListener(e ->
+            toggleReservedForToday(this.reservedCheckBox.isSelected())
+        );
         return this.reservedCheckBox;
     }
 

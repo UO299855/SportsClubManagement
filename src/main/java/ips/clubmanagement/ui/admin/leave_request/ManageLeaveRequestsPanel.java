@@ -7,7 +7,8 @@ import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.ui.admin.AdminPanel;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -24,7 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
-public class ManageLeaveRequestsPanel extends AbstractReturnScreen {
+public class ManageLeaveRequestsPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE =
             "Gestión de solicitudes de ausencia";
@@ -79,7 +80,7 @@ public class ManageLeaveRequestsPanel extends AbstractReturnScreen {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel == null) {
             centerPanel = new JPanel(new BorderLayout(10, 10));
             centerPanel.setBorder(

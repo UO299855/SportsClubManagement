@@ -7,7 +7,8 @@ import ips.clubmanagement.model.entity.LeaveRequest;
 import ips.clubmanagement.model.entity.LeaveStatus;
 import ips.clubmanagement.model.entity.LeaveType;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 import ips.clubmanagement.util.DateUtil;
 
@@ -29,7 +30,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MyLeaveRequestsPanel extends AbstractReturnScreen<Employee> {
+public class MyLeaveRequestsPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String TITLE = "Mis solicitudes de ausencia";
     private static final String MESSAGE_INVALID_EMPLOYEE =
@@ -67,7 +68,7 @@ public class MyLeaveRequestsPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel != null) {
             return centerPanel;
         }
@@ -318,7 +319,7 @@ public class MyLeaveRequestsPanel extends AbstractReturnScreen<Employee> {
 
     private void showError(String message) {
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 message,
                 TITLE,
                 JOptionPane.ERROR_MESSAGE

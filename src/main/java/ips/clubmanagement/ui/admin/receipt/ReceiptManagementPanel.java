@@ -1,37 +1,37 @@
 package ips.clubmanagement.ui.admin.receipt;
 
+import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
-import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
-import ips.clubmanagement.ui.contract.ChildScreen;
+import ips.clubmanagement.ui.contract.AbstractIntermediateMenu;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.NavMenuElement;
+import ips.clubmanagement.ui.contract.TerminalScreen;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ReceiptManagementPanel extends AbstractIntermediateScreen {
+public class ReceiptManagementPanel extends AbstractIntermediateMenu<Employee> {
 
     public static final String SCREEN_NAME = "Gestión de recibos";
 
-    private List<ChildScreen> menuScreens;
+    private List<NavMenuElement<Employee>> menuScreens;
 
-    public ReceiptManagementPanel(ClubManagementWindow window) {
-        super(window);
-    }
 
-    public ReceiptManagementPanel(AbstractIntermediateScreen parent) {
+    public ReceiptManagementPanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
     }
 
     @Override
-    protected List<ChildScreen> getMenuScreens() {
+    protected List<NavMenuElement<Employee>> getMenuElements(AbstractSectionPanel<Employee> panel) {
         if (this.menuScreens != null) {
             return this.menuScreens;
         }
 
         menuScreens = new ArrayList<>();
-        menuScreens.add(new GenerateReceiptsPanel(this));
-        menuScreens.add(new ConsultReceiptsPanel(this));
-        menuScreens.add(new CreateReceiptBatchPanel(this));
-        menuScreens.add(new ConsultReceiptBatchesPanel(this));
+        menuScreens.add(new GenerateReceiptsPanel(panel));
+        menuScreens.add(new ConsultReceiptsPanel(panel));
+        menuScreens.add(new CreateReceiptBatchPanel(panel));
+        menuScreens.add(new ConsultReceiptBatchesPanel(panel));
         return menuScreens;
     }
 

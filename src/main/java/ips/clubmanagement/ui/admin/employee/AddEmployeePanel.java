@@ -1,8 +1,8 @@
 package ips.clubmanagement.ui.admin.employee;
 
+import ips.clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway.ScheduleDto;
-import ips.clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
@@ -11,8 +11,8 @@ import ips.clubmanagement.model.entity.ShiftType;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.ui.ClubManagementWindow;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
@@ -24,7 +24,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 
-public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
+public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
 
     private final Role DEFAULT_ROLE = Role.EMPLOYEE;
     private static final String SCREEN_TITLE = "Añadir empleado";
@@ -64,7 +64,7 @@ public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
 
 
 
-    public AddEmployeePanel(ParentScreen<Employee> parent) {
+    public AddEmployeePanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
         ComboUtil.setComboBoxDisplay(this.roleComboBox, role -> role.name);
 
@@ -79,20 +79,20 @@ public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
 
     @Override
     public void onShow(Employee employee) {
-        Window window = SwingUtilities.getWindowAncestor(this);
+        Window window = hostPanel.getParentWindow();
         this.lastWindowSize = window.getSize();
         window.setMinimumSize(new Dimension(850, 650));
     }
 
     @Override
     public void onLeave() {
-        Window window = SwingUtilities.getWindowAncestor(this);
+        Window window = hostPanel.getParentWindow();
         window.setMinimumSize(ClubManagementWindow.DEFAULT_MIN_SIZE);
         window.setSize(this.lastWindowSize);
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel == null) {
             centerPanel = new JPanel();
         }
@@ -104,7 +104,7 @@ public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
         return SCREEN_TITLE;
     }
 
-    private void initializePanel(ParentScreen<Employee> parent) {
+    private void initializePanel(AbstractSectionPanel<Employee> parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -299,7 +299,7 @@ public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
         }
     }
 
-    private void addEmployee(ParentScreen<Employee> parent) {
+    private void addEmployee(AbstractSectionPanel<Employee> parent) {
         try {
             startDateSpinner.commitEdit();
             endDateSpinner.commitEdit();
@@ -314,7 +314,7 @@ public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
             Factories.service.createEmployeeService().addEmployee(employee, schedule);
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "El empleado se ha añadido correctamente.",
                     "Empleado añadido",
                     JOptionPane.INFORMATION_MESSAGE
@@ -412,14 +412,11 @@ public class AddEmployeePanel extends AbstractReturnScreen<Employee> {
 
     private void showError(String message) {
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 message,
                 "Error",
                 JOptionPane.ERROR_MESSAGE
         );
     }
-
-
-
 
 }
