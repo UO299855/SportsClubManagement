@@ -26,8 +26,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
-import ips.clubmanagement.model.service.voucher.VoucherService.PurchaseResult;
-import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
+import ips.clubmanagement.model.service.voucher.entity.VoucherService.PurchaseResult;
+import ips.clubmanagement.model.service.voucher.entity.commands.PurchaseVouchers;
 
 /**
  * HU 35924 - Comprar bonos.

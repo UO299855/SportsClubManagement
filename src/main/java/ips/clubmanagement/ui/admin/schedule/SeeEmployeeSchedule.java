@@ -13,6 +13,7 @@ import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.ui.admin.AdminPanel;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.contract.TerminalScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -58,7 +59,7 @@ public class SeeEmployeeSchedule extends AbstractTerminalScreen<Employee> {
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();
 
-    public SeeEmployeeSchedule(AdminPanel adminPanel) {
+    public SeeEmployeeSchedule(HostPanel<Employee> adminPanel) {
         super(adminPanel);
     }
 

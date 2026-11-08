@@ -2,6 +2,8 @@ package ips.clubmanagement.db.tdg.voucher.impl;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -53,5 +55,27 @@ public class VoucherPurchaseGatewayImpl
                 );
 
         return result.stream().findFirst();
+    }
+
+    @Override
+    public List<VoucherPurchaseDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn) {
+        LocalDateTime startTime = start.atStartOfDay();
+        LocalDateTime endTime = end.atTime(23,59,59);
+        String query = QUERIES.getProperty("voucherPurchase.findInTimeInterval");
+        return AppDatabase.executeQueryPojo(
+                VoucherPurchaseDto.class,
+                query,
+                conn,
+                startTime,
+                endTime
+        );
+    }
+
+    @Override
+    public List<Integer> voucherTypesInTimeInterval(LocalDate start, LocalDate end, Connection conn) {
+        LocalDateTime startTime = start.atStartOfDay();
+        LocalDateTime endTime = end.atTime(23,59,59);
+        String query = QUERIES.getProperty("voucherPurchase.voucherTypesInTimeInterval");
+        return AppDatabase.executeQuerySingleColumn(query, conn, startTime, endTime);
     }
 }

@@ -19,6 +19,10 @@ public class CollectionsUtil {
                 .collect(Collectors.toSet());
     }
 
+    public static <T> Set<T> toSet(Collection<T> input) {
+        return toSet(input, t -> t);
+    }
+
     public static <S,T> Map<S,T> toMap(Stream<Entry<S,T>> entries) {
         return toMap(entries, Entry::getKey, Entry::getValue);
     }

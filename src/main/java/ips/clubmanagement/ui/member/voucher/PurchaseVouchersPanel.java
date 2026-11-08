@@ -29,8 +29,8 @@ import javax.swing.SpinnerNumberModel;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
-import ips.clubmanagement.model.service.voucher.VoucherService;
-import ips.clubmanagement.model.service.voucher.VoucherService.PurchasePreview;
+import ips.clubmanagement.model.service.voucher.entity.VoucherService;
+import ips.clubmanagement.model.service.voucher.entity.VoucherService.PurchasePreview;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 

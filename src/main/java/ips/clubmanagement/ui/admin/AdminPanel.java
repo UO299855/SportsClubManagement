@@ -2,6 +2,7 @@ package ips.clubmanagement.ui.admin;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
+import ips.clubmanagement.ui.admin.dashboard.DashboardScreen;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
@@ -38,7 +39,6 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
 
         menuElements = new ArrayList<>();
 
-        menuElements.add(new SeeEmployeeSchedule(this));
         menuElements.add(new DeselectTeamMembers(this));
         menuElements.add(new ManageEmployeesPanel(this));
         menuElements.add(new AddMemberPanel(this));
@@ -47,6 +47,7 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
         menuElements.add(new ManageLeaveRequestsPanel(this));
         menuElements.add(new ManageIncidentsPanel(this));
         menuElements.add(new ReceiptManagementPanel(this));
+        menuElements.add(new DashboardScreen(this));
 
         return menuElements;
     }
