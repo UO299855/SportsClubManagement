@@ -4,7 +4,8 @@ import ips.clubmanagement.db.tdg.notification.NotificationGateway.NotificationDt
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.notification.NotificationService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 
 import javax.swing.*;
@@ -13,7 +14,7 @@ import java.awt.*;
 import java.text.SimpleDateFormat;
 import java.util.List;
 
-public class NotificationsPanel extends AbstractReturnScreen<Employee> {
+public class NotificationsPanel extends AbstractTerminalScreen<Employee> {
 
     private final NotificationService service;
 
@@ -37,7 +38,7 @@ public class NotificationsPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
 
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(
@@ -157,7 +158,7 @@ public class NotificationsPanel extends AbstractReturnScreen<Employee> {
 
         } catch (RuntimeException e) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "Error al cargar las notificaciones:\n"
                             + e.getMessage(),
                     "Error",
@@ -236,7 +237,7 @@ public class NotificationsPanel extends AbstractReturnScreen<Employee> {
 
             if (!updated) {
                 JOptionPane.showMessageDialog(
-                        this,
+                        hostPanel.getParentWindow(),
                         "La notificación ya estaba leída "
                                 + "o no está disponible."
                 );
@@ -246,7 +247,7 @@ public class NotificationsPanel extends AbstractReturnScreen<Employee> {
 
         } catch (RuntimeException e) {
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "No se pudo marcar como leída:\n"
                             + e.getMessage(),
                     "Error",

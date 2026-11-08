@@ -83,13 +83,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final MemberGateway memberGateway;
 
     // HU 35924 - Compra de bonos
-
     private final VoucherTypeGateway voucherTypeGateway;
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
 
     // Funcionalidades incorporadas desde main
-
     private final ReceiptGateway receiptGateway;
     private final ReceiptCourseGateway receiptCourseGateway;
     private final ReceiptBatchGateway receiptBatchGateway;
@@ -115,12 +113,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
         this.memberGateway = new MemberGatewayImpl();
 
-        // HU 35924
         this.voucherTypeGateway = new VoucherTypeGatewayImpl();
         this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
         this.voucherGateway = new VoucherGatewayImpl();
 
-        // Funcionalidades incorporadas desde main
         this.receiptGateway = new ReceiptGatewayImpl();
         this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
         this.receiptBatchGateway = new ReceiptBatchGatewayImpl();

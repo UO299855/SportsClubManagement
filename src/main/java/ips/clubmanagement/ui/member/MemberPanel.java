@@ -4,13 +4,12 @@ import java.util.List;
 
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.ui.ClubMemberWindow;
-import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
-import ips.clubmanagement.ui.contract.ChildScreen;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.NavMenuElement;
 import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.ui.member.voucher.PurchaseVouchersPanel;
 
-public class MemberPanel
-        extends AbstractIntermediateScreen<Member> {
+public class MemberPanel extends AbstractSectionPanel<Member> {
 
     public static final String SCREEN_NAME = "Panel de socio";
 
@@ -19,15 +18,15 @@ public class MemberPanel
     }
 
     @Override
-    protected List<ChildScreen<Member>> getMenuScreens() {
+    protected List<NavMenuElement<Member>> getMenuElements() {
         return List.of(
                 new MapScreen(this),
-                new PurchaseVouchersPanel(this) // Panel compra de bonos
+                new PurchaseVouchersPanel(this)
         );
     }
 
     @Override
-    public String getScreenTitle() {
+    public String getScreenName() {
         return SCREEN_NAME;
     }
 }

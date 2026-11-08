@@ -6,7 +6,8 @@ import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistory
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 import ips.clubmanagement.ui.util.ColorUtil;
 
@@ -20,7 +21,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
-public class MyIncidentsPanel extends AbstractReturnScreen<Employee> {
+public class MyIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -52,7 +53,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         initComponents(panel);
         return panel;
@@ -402,7 +403,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen<Employee> {
             loadIncidents();
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "Comentario añadido correctamente",
                     "Comentario",
                     JOptionPane.INFORMATION_MESSAGE
@@ -414,7 +415,7 @@ public class MyIncidentsPanel extends AbstractReturnScreen<Employee> {
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
                 message == null
                         ? "Se ha producido un error"
                         : message,

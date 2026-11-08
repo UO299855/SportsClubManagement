@@ -4,11 +4,11 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Team;
-import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.employee.EmployeeService;
+import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.team.TeamService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -21,12 +21,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class DeselectTeamMembers extends AbstractReturnScreen<Employee> {
+public class DeselectTeamMembers extends AbstractTerminalScreen<Employee> {
 
     private final FacilityService facilityService = Factories.service.createFacilityService();
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final TeamService teamService = Factories.service.createTeamService();
-    private final ParentScreen<Employee> parentScreen;
     private TabView lastView;
 
     private JTabbedPane tabbedPane;
@@ -36,6 +35,7 @@ public class DeselectTeamMembers extends AbstractReturnScreen<Employee> {
                     Team.MIN_EMPLOYEES,
                     "empleados",
                     Employee::getName);
+
 
     private enum TabView {
         EMPLOYEES("Empleados", "Desvincular empleados de su equipo");
@@ -54,17 +54,16 @@ public class DeselectTeamMembers extends AbstractReturnScreen<Employee> {
     private void deselect() {
         try {
             this.teamService.leaveTeamless(this.employeeTeamMemberGrouping.getSelected());
-            DialogUtil.showInfo(this,
+            DialogUtil.showInfo(hostPanel, this,
                     "Se han desvinculado los empleados de sus equipos");
-            parentScreen.backToParent();
+            hostPanel.backToParent();
         } catch (BusinessException e) {
-            DialogUtil.showError(this, e.getMessage());
+            DialogUtil.showError(hostPanel, this, e.getMessage());
         }
     }
 
     @Override
     public void onShow(Employee employee) {
-        initCenterPanel();
 //        this.facilityTeamMemberGrouping.fillGroupings(
 //                this.facilityService.getFacilitiesByTeam(false)
 //        );
@@ -74,13 +73,12 @@ public class DeselectTeamMembers extends AbstractReturnScreen<Employee> {
         );
     }
 
-    public DeselectTeamMembers(ParentScreen<Employee> parent) {
-        super(parent, true);
-        this.parentScreen = parent;
+    public DeselectTeamMembers(AbstractSectionPanel<Employee> parent) {
+        super(parent);
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(getPanelSouth(), BorderLayout.SOUTH);
         panel.add(getTabbedPane(), BorderLayout.CENTER);

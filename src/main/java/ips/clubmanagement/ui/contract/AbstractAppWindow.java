@@ -1,10 +1,5 @@
-package ips.clubmanagement.ui;
+package ips.clubmanagement.ui.contract;
 
-import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ChildScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
 
@@ -14,15 +9,14 @@ import java.awt.*;
 import java.util.HashMap;
 import java.util.Map;
 
-public abstract class AbstractAppWindow<T> extends JFrame implements ParentScreen<T> {
+public abstract class AbstractAppWindow<T> extends JFrame {
 
     private final static String LOGIN_SCREEN_NAME = "LOGIN";
     public static final Dimension DEFAULT_MIN_SIZE = new Dimension(1100,600);
 
     private final JPanel mainPanel;
     private final CardLayout cardLayout;
-    private final EmployeeService employeeService = Factories.service.createEmployeeService();
-    private final Map<String, ChildScreen<T>> screenAliasMap = new HashMap<>();
+    private final Map<String, AbstractSectionPanel<T>> panelAliasMap = new HashMap<>();
     private T selected;
     private JButton loginButton;
 
@@ -39,7 +33,7 @@ public abstract class AbstractAppWindow<T> extends JFrame implements ParentScree
         mainPanel.add(this.getLoginPanel(), LOGIN_SCREEN_NAME);
 
         // Add the admin and employee panels
-        getScreens().forEach(this::registerScreen);
+        getSectionPanels().forEach(this::registerScreen);
 
         // Ensures that the login screen is the first screen we see
         backToParent();
@@ -48,7 +42,7 @@ public abstract class AbstractAppWindow<T> extends JFrame implements ParentScree
     /**
      * @return List of views associated to the window
      */
-    protected abstract List<AbstractReturnScreen<T>> getScreens();
+    protected abstract List<AbstractSectionPanel<T>> getSectionPanels();
 
 
 
@@ -118,16 +112,15 @@ public abstract class AbstractAppWindow<T> extends JFrame implements ParentScree
      * If it has an onShow event, it will be executed for the current logged in entity
      * @param screenName Name of the screen to show
      */
-    public void switchScreen(String screenName) {
-        ChildScreen<T> nextScreen = this.screenAliasMap.get(screenName);
-        if (nextScreen != null) {
-            nextScreen.onShow(this.selected);
+    private void switchScreen(String screenName) {
+        AbstractSectionPanel<T> nextPanel = this.panelAliasMap.get(screenName);
+        if (nextPanel != null) {
+            nextPanel.notifySelection(this.selected);
             this.cardLayout.show(this.mainPanel, screenName);
         }
     }
 
-    @Override
-    public void backToParent() {
+    void backToParent() {
         getLoginCombo().setEnabled(false);
         getLoginButton().setEnabled(false);
         this.cardLayout.show(this.mainPanel, LOGIN_SCREEN_NAME);
@@ -144,10 +137,9 @@ public abstract class AbstractAppWindow<T> extends JFrame implements ParentScree
      */
     protected abstract List<T> computeLoginComboValues();
 
-    @Override
-    public void registerScreen(AbstractReturnScreen<T> screen) {
-        String screenTitle = screen.getScreenTitle();
-        this.screenAliasMap.put(screenTitle, screen);
-        this.mainPanel.add(screenTitle, screen);
+    private void registerScreen(AbstractSectionPanel<T> panel) {
+        String screenTitle = panel.getScreenName();
+        this.panelAliasMap.put(screenTitle, panel);
+        this.mainPanel.add(screenTitle, panel);
     }
 }

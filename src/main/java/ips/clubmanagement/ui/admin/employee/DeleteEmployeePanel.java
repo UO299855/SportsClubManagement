@@ -2,10 +2,10 @@ package ips.clubmanagement.ui.admin.employee;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.employee.EmployeeService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
@@ -13,7 +13,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.List;
 
-public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
+public class DeleteEmployeePanel extends AbstractTerminalScreen<Employee> {
 
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
@@ -23,12 +23,12 @@ public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
     private final JButton deleteButton = new JButton("Eliminar empleado");
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
 
-    public DeleteEmployeePanel(ParentScreen<Employee> parent) {
+    public DeleteEmployeePanel(HostPanel<Employee> parent) {
         super(parent);
         initializePanel(parent);
     }
 
-    private void initializePanel(ParentScreen<Employee> parent) {
+    private void initializePanel(HostPanel<Employee> parent) {
         JPanel panel = getCenterPanel();
         panel.setLayout(new BorderLayout(10, 20));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -64,7 +64,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
 
     @Override
     public void onShow(Employee employee) {
-        Window window = SwingUtilities.getWindowAncestor(this);
+        Window window = hostPanel.getParentWindow();
         if (window != null) window.setMinimumSize(new Dimension(1000, 430));
         setEmployees(List.of());
         try {
@@ -74,7 +74,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
         }
     }
 
-    private void deleteEmployee(ParentScreen<Employee> parent) {
+    private void deleteEmployee(HostPanel<Employee> parent) {
         Employee employee = (Employee) employeeComboBox.getSelectedItem();
         if (employee == null) return;
         int answer = confirmDeletion(employee);
@@ -92,18 +92,18 @@ public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
     }
 
     protected int confirmDeletion(Employee employee) {
-        return JOptionPane.showConfirmDialog(this,
+        return JOptionPane.showConfirmDialog(hostPanel.getParentWindow(),
                 "¿Quieres desactivar a " + employee.getName() + "?",
                 "Eliminar empleado", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
     }
 
     protected void showSuccess() {
-        JOptionPane.showMessageDialog(this, "El empleado se ha desactivado correctamente.",
+        JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "El empleado se ha desactivado correctamente.",
                 "Empleado desactivado", JOptionPane.INFORMATION_MESSAGE);
     }
 
     protected void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(hostPanel.getParentWindow(), message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     private void addDetail(JPanel panel, String label, JTextField field) {
@@ -129,7 +129,7 @@ public class DeleteEmployeePanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel == null) {
             centerPanel = new JPanel();
         }

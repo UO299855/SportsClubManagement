@@ -6,7 +6,8 @@ import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistory
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 import ips.clubmanagement.ui.util.ColorUtil;
 
@@ -20,10 +21,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
-public class AssignedIncidentsPanel extends AbstractReturnScreen<Employee> {
-
-    @Serial
-    private static final long serialVersionUID = 1L;
+public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
     private JTable tableIncidents;
     private DefaultTableModel tableModel;
@@ -51,7 +49,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBackground(ColorUtil.getFromLaf(
                 "Panel.background", new Color(245, 247, 250)));
@@ -504,7 +502,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen<Employee> {
         );
 
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 scrollPane,
                 "Actividad de la incidencia "
                         + getSelectedIncidentId(),
@@ -529,7 +527,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen<Employee> {
         }
 
         String resolution = JOptionPane.showInputDialog(
-                this,
+                hostPanel.getParentWindow(),
                 "Introduce la resolución de la incidencia:",
                 "Cerrar incidencia",
                 JOptionPane.QUESTION_MESSAGE
@@ -553,7 +551,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen<Employee> {
             );
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     "Incidencia cerrada correctamente",
                     "Incidencia",
                     JOptionPane.INFORMATION_MESSAGE
@@ -610,7 +608,7 @@ public class AssignedIncidentsPanel extends AbstractReturnScreen<Employee> {
     private void showError(String message) {
 
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 message == null
                         ? "Se ha producido un error"
                         : message,

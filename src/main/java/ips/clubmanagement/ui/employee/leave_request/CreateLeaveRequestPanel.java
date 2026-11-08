@@ -7,9 +7,10 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.LeaveType;
 import ips.clubmanagement.model.service.leave_request.CreateLeaveRequestResult;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
-import ips.clubmanagement.ui.util.DateUtil;
+import ips.clubmanagement.util.DateUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
 import ips.clubmanagement.ui.util.LabelUtil;
 import ips.clubmanagement.ui.util.PanelUtil;
@@ -30,7 +31,7 @@ import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-public class CreateLeaveRequestPanel extends AbstractReturnScreen<Employee> {
+public class CreateLeaveRequestPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String TITLE = "Solicitar ausencia";
     private static final String DATE_FORMAT_HINT = "dd/MM/yyyy";
@@ -70,7 +71,7 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (txtStartDate == null) {
             txtStartDate = new JTextField(12);
         }
@@ -201,7 +202,7 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen<Employee> {
         }
 
         int confirmation = JOptionPane.showConfirmDialog(
-                this,
+                hostPanel.getParentWindow(),
                 MESSAGE_CONFIRM + "\n\n"
                         + "Inicio: " + startDate.format(DateUtil.SPAIN_DATE) + "\n"
                         + "Fin: " + endDate.format(DateUtil.SPAIN_DATE) + "\n"
@@ -235,7 +236,7 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen<Employee> {
             }
 
             JOptionPane.showMessageDialog(
-                    this,
+                    hostPanel.getParentWindow(),
                     message + "\nReferencia: " + result.requestId(),
                     TITLE,
                     JOptionPane.INFORMATION_MESSAGE
@@ -275,7 +276,7 @@ public class CreateLeaveRequestPanel extends AbstractReturnScreen<Employee> {
 
     private void showError(String message) {
         JOptionPane.showMessageDialog(
-                this,
+                hostPanel.getParentWindow(),
                 message,
                 TITLE,
                 JOptionPane.ERROR_MESSAGE

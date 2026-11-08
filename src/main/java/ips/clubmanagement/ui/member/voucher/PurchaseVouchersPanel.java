@@ -31,10 +31,10 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.voucher.VoucherService;
 import ips.clubmanagement.model.service.voucher.VoucherService.PurchasePreview;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
-import ips.clubmanagement.ui.contract.ParentScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.member.MemberPanel;
 
-public class PurchaseVouchersPanel extends AbstractReturnScreen<Member> {
+public class PurchaseVouchersPanel extends AbstractTerminalScreen<Member> {
 
     private static final String TITLE = "Comprar bonos";
 
@@ -65,9 +65,8 @@ public class PurchaseVouchersPanel extends AbstractReturnScreen<Member> {
     private PurchasePreview preview;
     private Map<Integer, Integer> previewQuantities = Map.of();
 
-    public PurchaseVouchersPanel(ParentScreen<Member> parent) {
-        super(parent, true);
-        initCenterPanel();
+    public PurchaseVouchersPanel(MemberPanel parent) {
+        super(parent);
     }
 
     @Override
@@ -76,7 +75,7 @@ public class PurchaseVouchersPanel extends AbstractReturnScreen<Member> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
 
         if (centerPanel != null) {
             return centerPanel;

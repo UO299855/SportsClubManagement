@@ -20,4 +20,21 @@ public class LabelUtil {
         label.setFont(new Font("SansSerif", bold ? Font.BOLD : Font.PLAIN, fontSize));
         return label;
     }
+
+    public static JLabel centerLabel(JLabel label) {
+        label.setHorizontalAlignment(SwingConstants.CENTER);
+        label.setVerticalAlignment(SwingConstants.CENTER);
+        label.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return label;
+    }
+
+    public static JLabel createStyled(String text, int fontSize, boolean bold) {
+        return centerLabel(
+                createStyledLabel(new JLabel(text), fontSize, bold)
+        );
+    }
+
+    public static JLabel createStyled(String text, int fontSize) {
+        return createStyled(text, fontSize, false);
+    }
 }
