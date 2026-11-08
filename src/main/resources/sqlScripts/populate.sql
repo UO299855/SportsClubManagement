@@ -897,10 +897,16 @@ VALUES
     (5, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    -- Inscripciones del mes anterior sin recibo, pendientes de generación manual.
-    (6, 1,
+    -- El socio 6 se inscribió tarde al cursillo 1: su recibo del mes anterior
+    -- ya se había generado solo con el cursillo 2. Esa inscripción tardía
+    -- genera una cuota retroactiva en el recibo del mes siguiente.
+    (6, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    (6, 1,
+     DATEADD('DAY', 10, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+    -- Inscripción del mes anterior sin recibo, pendiente de generación manual.
     (7, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
@@ -949,7 +955,12 @@ VALUES
     (10, 5,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     50.00, 'GENERATED');
+     50.00, 'GENERATED'),
+    -- Recibo del socio 6 generado antes de que se inscribiera al cursillo 1.
+    (11, 6,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'GENERATED');
 
 INSERT INTO receipt_course (receipt_id, course_id, amount)
 VALUES
@@ -958,7 +969,8 @@ VALUES
     (8, 3, 25.00),
     (9, 4, 25.00),
     (10, 1, 25.00),
-    (10, 2, 25.00);
+    (10, 2, 25.00),
+    (11, 2, 25.00);
 
 -- =========================================================
 -- 10. ENTRENADORES Y CURSILLOS

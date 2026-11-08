@@ -87,6 +87,8 @@ public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
         JTable receiptsTable = new JTable(tableModel);
         receiptsTable.setFillsViewportHeight(true);
         receiptsTable.setRowHeight(24);
+        receiptsTable.getColumnModel().getColumn(2)
+                .setCellRenderer(new MultilineTableCellRenderer());
         centerPanel.add(new JScrollPane(receiptsTable), BorderLayout.CENTER);
 
         statusLabel = new JLabel(" ");

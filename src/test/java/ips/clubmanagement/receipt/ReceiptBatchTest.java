@@ -4,18 +4,25 @@ import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchItemDto;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
+import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
+import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.ReceiptService.PendingReceipt;
+import ips.clubmanagement.model.service.receipt.ReceiptService.PendingReceiptKey;
+import ips.clubmanagement.model.service.receipt.ReceiptService.ReceiptView;
 import ips.clubmanagement.model.service.receipt.commands.CreateReceiptBatch;
 import ips.clubmanagement.model.service.receipt.commands.FindAllReceiptBatches;
+import ips.clubmanagement.model.service.receipt.commands.FindPendingMonths;
 import ips.clubmanagement.model.service.receipt.commands.FindPendingReceipts;
 import ips.clubmanagement.model.service.receipt.commands.FindPendingReceiptsForBatch;
 import ips.clubmanagement.model.service.receipt.commands.FindReceiptBatchDetails;
+import ips.clubmanagement.model.service.receipt.commands.FindReceipts;
 import ips.clubmanagement.model.service.receipt.commands.GenerateReceipts;
 import org.h2.tools.RunScript;
 import org.junit.jupiter.api.AfterEach;
@@ -97,9 +104,9 @@ class ReceiptBatchTest {
 
     @Test
     void generaUnReciboPorSocioYMesAgrupandoCursillos() throws Exception {
-        List<Integer> inscriptionIds = inscriptionIds();
+        List<PendingReceiptKey> keys = pendingKeys();
 
-        int generated = new GenerateReceipts(inscriptionIds).execute(conn);
+        int generated = new GenerateReceipts(keys).execute(conn);
 
         assertEquals(4, generated);
         assertEquals(4L, count("SELECT COUNT(*) FROM receipt"));
@@ -112,7 +119,7 @@ class ReceiptBatchTest {
                 "SELECT amount FROM receipt WHERE member_id = 2 AND value_date = ?", currentMonth));
 
         assertThrows(BusinessException.class,
-                () -> new GenerateReceipts(inscriptionIds).execute(conn));
+                () -> new GenerateReceipts(pendingKeys()).execute(conn));
         assertEquals(4L, count("SELECT COUNT(*) FROM receipt"));
     }
 
@@ -127,7 +134,8 @@ class ReceiptBatchTest {
                 .findFirst()
                 .orElseThrow();
         assertEquals(2, member1Current.courses().size());
-        assertEquals("AquaGym, Natación", member1Current.concept());
+        assertEquals("AquaGym\nNatación", member1Current.concept());
+        assertTrue(member1Current.retroactiveCharges().isEmpty());
         assertEquals(50.0, member1Current.amount());
 
         List<PendingReceipt> filtered = new FindPendingReceipts(null, null, 1).execute(conn);
@@ -284,17 +292,17 @@ class ReceiptBatchTest {
             try (var statement = populateConn.createStatement();
                  var result = statement.executeQuery("SELECT COUNT(*) FROM receipt")) {
                 result.next();
-                assertEquals(10, result.getInt(1));
+                assertEquals(11, result.getInt(1));
             }
             try (var statement = populateConn.createStatement();
                  var result = statement.executeQuery("SELECT COUNT(*) FROM receipt_course")) {
                 result.next();
-                assertEquals(14, result.getInt(1));
+                assertEquals(15, result.getInt(1));
             }
 
             List<PendingReceipt> pending = new FindPendingReceipts(null, null, null)
                     .execute(populateConn);
-            assertEquals(7, pending.size());
+            assertEquals(6, pending.size());
 
             int newReceiptId = Factories.persistence.createReceiptGateway().insert(
                     new ReceiptDto(
@@ -307,19 +315,180 @@ class ReceiptBatchTest {
                     ),
                     populateConn
             );
-            assertTrue(newReceiptId > 10);
+            assertTrue(newReceiptId > 11);
         }
     }
 
-    private List<Integer> inscriptionIds() throws SQLException {
-        try (var statement = conn.createStatement();
-             var result = statement.executeQuery("SELECT id FROM inscriptions ORDER BY id")) {
-            var ids = new java.util.ArrayList<Integer>();
-            while (result.next()) {
-                ids.add(result.getInt(1));
-            }
-            return ids;
-        }
+    @Test
+    void cobraEnElMesSiguienteLaInscripcionTardiaDeUnCursillo() throws Exception {
+        int previousReceipt = insertReceipt(1, previousMonth, 25.0, ReceiptStatus.GENERATED,
+                new int[]{2}, new double[]{25.0});
+
+        List<PendingReceipt> pending = new FindPendingReceipts(null, null, null).execute(conn);
+        PendingReceipt currentMember1 = pending.stream()
+                .filter(item -> item.memberId() == 1
+                        && YearMonth.from(item.valueDate()).equals(YearMonth.from(currentMonth)))
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(2, currentMember1.courses().size());
+        assertEquals(1, currentMember1.retroactiveCharges().size());
+        assertEquals(1, currentMember1.retroactiveCharges().get(0).courseId());
+        assertEquals(previousMonth, currentMember1.retroactiveCharges().get(0).originMonth());
+        assertEquals(75.0, currentMember1.amount());
+        assertEquals("AquaGym\nNatación\nNatación (cuota retroactiva "
+                        + monthLabel(previousMonth) + ")",
+                currentMember1.concept());
+        assertEquals(previousReceipt, receiptId(1, previousMonth));
+
+        List<PendingReceipt> currentMonthPending = new FindPendingReceipts(
+                null, YearMonth.from(currentMonth), null).execute(conn);
+        assertTrue(currentMonthPending.stream().anyMatch(item -> item.memberId() == 1
+                && !item.retroactiveCharges().isEmpty()));
+
+        int generated = new GenerateReceipts(List.of(
+                new PendingReceiptKey(1, currentMonth))).execute(conn);
+        assertEquals(1, generated);
+
+        int currentReceipt = receiptId(1, currentMonth);
+        assertEquals(75.0, doubleValue("SELECT amount FROM receipt WHERE id = ?", currentReceipt));
+        assertEquals(2L, count("SELECT COUNT(*) FROM receipt_course WHERE receipt_id = ?", currentReceipt));
+        assertEquals(50.0, doubleValue(
+                "SELECT amount FROM receipt_course WHERE receipt_id = ? AND course_id = 1",
+                currentReceipt));
+        assertEquals(25.0, doubleValue(
+                "SELECT amount FROM receipt_course WHERE receipt_id = ? AND course_id = 2",
+                currentReceipt));
+        assertEquals(1L, count("SELECT COUNT(*) FROM retroactive_fee WHERE receipt_id = ?", currentReceipt));
+        assertEquals(previousMonth, dateValue(
+                "SELECT origin_month FROM retroactive_fee WHERE receipt_id = ?", currentReceipt));
+        assertEquals(currentMonth, dateValue(
+                "SELECT charge_month FROM retroactive_fee WHERE receipt_id = ?", currentReceipt));
+
+        List<PendingReceipt> after = new FindPendingReceipts(null, null, null).execute(conn);
+        assertFalse(after.stream().anyMatch(item -> item.memberId() == 1
+                && YearMonth.from(item.valueDate()).equals(YearMonth.from(currentMonth))));
+    }
+
+    @Test
+    void mantieneLaCuotaRetroactivaAunqueElSocioCanceleTodosLosCursillos() throws Exception {
+        insertReceipt(1, previousMonth, 25.0, ReceiptStatus.GENERATED,
+                new int[]{2}, new double[]{25.0});
+        sql("UPDATE inscriptions SET active = FALSE WHERE member_id = 1");
+
+        List<PendingReceipt> pending = new FindPendingReceipts(null, null, null).execute(conn);
+        PendingReceipt currentMember1 = pending.stream()
+                .filter(item -> item.memberId() == 1
+                        && YearMonth.from(item.valueDate()).equals(YearMonth.from(currentMonth)))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(currentMember1.courses().isEmpty());
+        assertEquals(1, currentMember1.retroactiveCharges().size());
+        assertEquals(25.0, currentMember1.amount());
+
+        int generated = new GenerateReceipts(List.of(
+                new PendingReceiptKey(1, currentMonth))).execute(conn);
+        assertEquals(1, generated);
+
+        int currentReceipt = receiptId(1, currentMonth);
+        assertEquals(25.0, doubleValue("SELECT amount FROM receipt WHERE id = ?", currentReceipt));
+        assertEquals(1L, count("SELECT COUNT(*) FROM receipt_course WHERE receipt_id = ?", currentReceipt));
+        assertEquals(1L, count("SELECT COUNT(*) FROM retroactive_fee WHERE receipt_id = ?", currentReceipt));
+    }
+
+    @Test
+    void rechazaRecibosDeMesesFuturosYNoLosMuestraComoPendientes() throws Exception {
+        LocalDate nextMonth = currentMonth.plusMonths(1);
+        insertInscription(2, 1, nextMonth);
+
+        List<PendingReceipt> pending = new FindPendingReceipts(null, null, null).execute(conn);
+        assertFalse(pending.stream().anyMatch(item ->
+                YearMonth.from(item.valueDate()).equals(YearMonth.from(nextMonth))));
+
+        List<YearMonth> pendingMonths = new FindPendingMonths().execute(conn);
+        assertFalse(pendingMonths.contains(YearMonth.from(nextMonth)));
+
+        assertThrows(BusinessException.class,
+                () -> new GenerateReceipts(List.of(
+                        new PendingReceiptKey(2, nextMonth))).execute(conn));
+        assertEquals(0L, count("SELECT COUNT(*) FROM receipt"));
+    }
+
+    @Test
+    void laBajaDeUnCursilloEsLogicaYLaReinscripcionReactivaLaFila() throws Exception {
+        var gateway = Factories.persistence.createInscriptionGateway();
+        assertEquals(1, gateway.findByCourse(2, conn).stream()
+                .filter(inscription -> inscription.memberId() == 2).count());
+
+        new RemoveMemberFromCourse(2, 2).execute(conn);
+
+        assertTrue(gateway.findByCourse(2, conn).stream()
+                .noneMatch(inscription -> inscription.memberId() == 2));
+        var inactive = gateway.findAllIncludingInactive(conn).stream()
+                .filter(inscription -> inscription.memberId() == 2
+                        && inscription.courseId() == 2
+                        && inscription.inscriptionMonth().equals(currentMonth))
+                .toList();
+        assertEquals(1, inactive.size());
+        assertFalse(inactive.get(0).active());
+
+        new AddMemberToCourse(2, 2).execute(conn);
+
+        var active = gateway.findByCourse(2, conn).stream()
+                .filter(inscription -> inscription.memberId() == 2).toList();
+        assertEquals(1, active.size());
+        assertTrue(active.get(0).active());
+        assertEquals(1L, count(
+                "SELECT COUNT(*) FROM inscriptions "
+                        + "WHERE member_id = ? AND course_id = ? AND inscription_month = ?",
+                2, 2, currentMonth));
+    }
+
+    @Test
+    void elConceptoDelReciboConservaLineasYElSepaUsaUnaSolaLinea() throws Exception {
+        int receipt = insertReceipt(1, currentMonth, 75.0, ReceiptStatus.GENERATED,
+                new int[]{1, 2}, new double[]{50.0, 25.0});
+        Factories.persistence.createRetroactiveFeeGateway().insert(
+                new RetroactiveFeeDto(
+                        null, 1, 1, previousMonth, currentMonth, 25.0, receipt),
+                conn);
+
+        List<ReceiptView> views = new FindReceipts(null, null, null, null).execute(conn);
+        ReceiptView view = views.stream()
+                .filter(item -> item.id() == receipt)
+                .findFirst()
+                .orElseThrow();
+        assertTrue(view.concept().contains("\n"));
+        assertTrue(view.concept().contains("cuota retroactiva"));
+
+        BatchDetails details = new CreateReceiptBatch(List.of(receipt)).execute(conn);
+        String fileName = details.fileNames().stream().findFirst().orElseThrow();
+        String xml = Files.readString(exportDirectory.resolve(fileName));
+        String remittance = extractElement(xml, "Ustrd");
+        assertFalse(remittance.contains("\n"));
+        assertTrue(remittance.contains(" | "));
+        assertTrue(remittance.contains("cuota retroactiva"));
+    }
+
+    private List<PendingReceiptKey> pendingKeys() throws SQLException {
+        return new FindPendingReceipts(null, null, null).execute(conn).stream()
+                .map(pending -> new PendingReceiptKey(
+                        pending.memberId(), pending.valueDate()))
+                .toList();
+    }
+
+    private String monthLabel(LocalDate month) {
+        return month.format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy"));
+    }
+
+    private String extractElement(String xml, String element) {
+        var matcher = java.util.regex.Pattern
+                .compile("<" + element + ">(.*?)</" + element + ">",
+                        java.util.regex.Pattern.DOTALL)
+                .matcher(xml);
+        assertTrue(matcher.find(), "No se encontró el elemento " + element);
+        return matcher.group(1);
     }
 
     private void insertMember(int id, String name, String iban, String nif) throws SQLException {
@@ -416,6 +585,18 @@ class ReceiptBatchTest {
             try (ResultSet result = statement.executeQuery()) {
                 result.next();
                 return result.getString(1);
+            }
+        }
+    }
+
+    private LocalDate dateValue(String query, Object... values) throws SQLException {
+        try (PreparedStatement statement = conn.prepareStatement(query)) {
+            for (int i = 0; i < values.length; i++) {
+                statement.setObject(i + 1, values[i]);
+            }
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getObject(1, LocalDate.class);
             }
         }
     }

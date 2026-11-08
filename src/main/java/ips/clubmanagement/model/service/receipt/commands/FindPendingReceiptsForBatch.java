@@ -6,6 +6,7 @@ import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchItemDto;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.service.command.Command;
@@ -55,6 +56,16 @@ public class FindPendingReceiptsForBatch implements Command<List<PendingReceipt>
                     .add(line);
         }
 
+        Map<Integer, List<RetroactiveFeeDto>> feesByReceipt = new HashMap<>();
+        for (RetroactiveFeeDto fee : Factories.persistence.createRetroactiveFeeGateway().findAll(conn)) {
+            if (fee.receiptId() == null) {
+                continue;
+            }
+            feesByReceipt
+                    .computeIfAbsent(fee.receiptId(), ignored -> new ArrayList<>())
+                    .add(fee);
+        }
+
         Set<Integer> receiptsInBatches = new HashSet<>();
         for (ReceiptBatchItemDto item : Factories.persistence.createReceiptBatchGateway().findAllItems(conn)) {
             receiptsInBatches.add(item.receiptId());
@@ -76,8 +87,10 @@ public class FindPendingReceiptsForBatch implements Command<List<PendingReceipt>
             }
 
             List<ReceiptCourseDto> lines = linesByReceipt.getOrDefault(receipt.id(), List.of());
-            if (courseId != null && lines.stream().noneMatch(
-                    line -> courseId.equals(line.courseId()))) {
+            List<RetroactiveFeeDto> fees = feesByReceipt.getOrDefault(receipt.id(), List.of());
+            if (courseId != null
+                    && lines.stream().noneMatch(line -> courseId.equals(line.courseId()))
+                    && fees.stream().noneMatch(fee -> courseId.equals(fee.courseId()))) {
                 continue;
             }
 
@@ -85,7 +98,7 @@ public class FindPendingReceiptsForBatch implements Command<List<PendingReceipt>
                     receipt.id(),
                     receipt.memberId(),
                     memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
-                    concept(lines, courseNames),
+                    ReceiptConcept.format(lines, fees, courseNames),
                     receipt.valueDate(),
                     receipt.amount()
             ));
@@ -97,14 +110,5 @@ public class FindPendingReceiptsForBatch implements Command<List<PendingReceipt>
                 .thenComparing(PendingReceipt::id));
 
         return pending;
-    }
-
-    static String concept(List<ReceiptCourseDto> lines, Map<Integer, String> courseNames) {
-        List<String> names = lines.stream()
-                .map(line -> courseNames.getOrDefault(
-                        line.courseId(), "Cursillo " + line.courseId()))
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .toList();
-        return names.isEmpty() ? "Cuota mensual" : String.join(", ", names);
     }
 }
