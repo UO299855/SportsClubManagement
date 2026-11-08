@@ -14,5 +14,5 @@ public interface Periodicity {
 
     String getDisplayName();
     DateInterval getDateIntervalFor(LocalDate date);
-    List<PeriodicityMember> getMembers();
+    List<PeriodicityMember> getMembers(LocalDate date);
 }

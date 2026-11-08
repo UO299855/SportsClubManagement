@@ -16,20 +16,20 @@ public class YearPeriodicity implements Periodicity {
     @Override
     public DateInterval getDateIntervalFor(LocalDate date) {
         return new DateInterval(
-                date.with(TemporalAdjusters.firstDayOfYear()),
-                date.with(TemporalAdjusters.lastDayOfYear())
+                LocalDate.of(date.getYear(), 1,1),
+                LocalDate.of(date.getYear(), 12,31)
         );
     }
 
     @Override
-    public List<PeriodicityMember> getMembers() {
-        return Arrays.stream(Month.values()).map(this::createMember).toList();
+    public List<PeriodicityMember> getMembers(LocalDate date) {
+        return Arrays.stream(Month.values()).map(m -> createMember(m, date)).toList();
     }
 
-    private PeriodicityMember createMember(Month month) {
+    private PeriodicityMember createMember(Month month, LocalDate date) {
         return new PredicatePeriodicityMember(
                 DisplayNames.of(month),
-                moment -> moment.getMonth() == month
+                moment -> moment.getMonth() == month && moment.getYear() == date.getYear()
         );
     }
 

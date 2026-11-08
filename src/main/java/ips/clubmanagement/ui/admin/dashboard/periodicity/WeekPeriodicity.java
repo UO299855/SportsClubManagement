@@ -22,14 +22,18 @@ public class WeekPeriodicity implements Periodicity {
     }
 
     @Override
-    public List<PeriodicityMember> getMembers() {
-        return Arrays.stream(DayOfWeek.values()).map(this::createMember).toList();
+    public List<PeriodicityMember> getMembers(LocalDate date) {
+        return Arrays.stream(DayOfWeek.values()).map(
+                d -> createMember(d, date)
+        ).toList();
     }
 
-    private PeriodicityMember createMember(DayOfWeek day) {
+    private PeriodicityMember createMember(DayOfWeek day, LocalDate date) {
         return new PredicatePeriodicityMember(
                 DisplayNames.of(day),
                 moment -> moment.getDayOfWeek() == day
+                        && moment.getMonth() == date.getMonth()
+                        && moment.getYear() == date.getYear()
         );
     }
 

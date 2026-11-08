@@ -24,16 +24,18 @@ public class MonthPeriodicity implements Periodicity {
     }
 
     @Override
-    public List<PeriodicityMember> getMembers() {
+    public List<PeriodicityMember> getMembers(LocalDate reference) {
         return IntStream.rangeClosed(1, MAX_WEEKS_IN_MONTH)
-                .mapToObj(this::createMember)
+                .mapToObj(week -> createMember(week, reference))
                 .toList();
     }
 
-    private PeriodicityMember createMember(int weekNumber) {
+    private PeriodicityMember createMember(int weekNumber, LocalDate reference) {
         return new PredicatePeriodicityMember(
                 "Semana " + weekNumber,
-                moment -> weekOfMonth(moment.getDayOfMonth()) == weekNumber
+                moment -> moment.getYear() == reference.getYear()
+                        && moment.getMonth() == reference.getMonth()
+                        && weekOfMonth(moment.getDayOfMonth()) == weekNumber
         );
     }
 

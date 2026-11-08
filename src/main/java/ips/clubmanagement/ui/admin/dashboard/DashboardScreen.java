@@ -80,7 +80,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
 
         var interval = selectedPeriod.getDateIntervalFor(selectedDate);
 
-        this.selectedPanel.onChange(interval.start(), interval.end(), selectedPeriod.getMembers());
+        this.selectedPanel.onChange(interval.start(), interval.end(), selectedPeriod.getMembers(selectedDate));
     }
 
     private JPanel getPanelNorth() {

@@ -49,7 +49,7 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
     }
 
     private void showNoDataAvailable() {
-
+        // TODO
     }
 
     private void showData(PurchasesSummary summary, List<PeriodicityMember> members) {
@@ -120,7 +120,7 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
         var sold = purchases.stream()
                 .filter(purchase -> member.includesMoment(purchase.getPurchasedAt()))
                 .count();
-        return new XYChart.Data<>(member.toString(), sold);
+        return new XYChart.Data<>(member.getName(), sold);
     }
 
 }

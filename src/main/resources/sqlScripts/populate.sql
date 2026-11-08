@@ -1076,5 +1076,115 @@ VALUES
     ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15);
 
 
+-- =========================================================
+-- 13. VENTAS DE BONOS DE EJEMPLO (ÚLTIMO AÑO) - HU 35924
+--
+-- Compras repartidas a lo largo de los últimos 12 meses,
+-- con bonos de piscina, gimnasio y tenis de 5, 10 y 15 usos.
+--
+-- Criterios de consistencia:
+-- - unit_price = precio vigente del voucher_type.
+-- - subtotal = suma de unit_price de los bonos de la compra.
+-- - quantity_discount_pct: 0 % con 1 bono, 5 % con 2-3 bonos
+--   y 10 % con 4 o más bonos.
+-- - member_discount_pct: 5 % por familia numerosa y 5 % por
+--   menor de 18 / mayor de 65 años (acumulables).
+-- - total_paid = subtotal * (1 - dto. cantidad) * (1 - dto. socio),
+--   redondeado a 2 decimales (siempre <= subtotal).
+--
+-- Se asume voucher_purchase / voucher vacías antes de esta
+-- sección: los ids de compra (1..N) se asignan en orden.
+-- No se registran usos (voucher_use).
+-- =========================================================
+INSERT INTO voucher_purchase
+(member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+VALUES
+    (2, DATEADD('MINUTE', 615, DATEADD('DAY', -352, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #1 Laura Martínez, 1 bono(s)
+    (11, DATEADD('MINUTE', 1120, DATEADD('DAY', -341, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #2 Socio menor y familia numerosa, 1 bono(s)
+    (5, DATEADD('MINUTE', 545, DATEADD('DAY', -330, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #3 David Fernández, 2 bono(s)
+    (8, DATEADD('MINUTE', 1160, DATEADD('DAY', -318, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #4 Marta Ruiz, 1 bono(s)
+    (13, DATEADD('MINUTE', 720, DATEADD('DAY', -305, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #5 Socio mayor, 2 bono(s)
+    (1, DATEADD('MINUTE', 1050, DATEADD('DAY', -291, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #6 Carlos García, 1 bono(s)
+    (9, DATEADD('MINUTE', 670, DATEADD('DAY', -280, CAST(CURRENT_DATE AS TIMESTAMP))), 10.00, 5.00, 5.00, 9.03), -- #7 Pablo Díaz, 2 bono(s)
+    (14, DATEADD('MINUTE', 645, DATEADD('DAY', -266, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #8 Socio familia numerosa, 1 bono(s)
+    (4, DATEADD('MINUTE', 985, DATEADD('DAY', -252, CAST(CURRENT_DATE AS TIMESTAMP))), 24.00, 10.00, 0.00, 21.60), -- #9 Ana Sánchez, 4 bono(s)
+    (6, DATEADD('MINUTE', 530, DATEADD('DAY', -240, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #10 Lucía Pérez, 1 bono(s)
+    (12, DATEADD('MINUTE', 815, DATEADD('DAY', -227, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #11 Socio adulto, 1 bono(s)
+    (7, DATEADD('MINUTE', 1085, DATEADD('DAY', -214, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #12 Javier Gómez, 2 bono(s)
+    (3, DATEADD('MINUTE', 620, DATEADD('DAY', -200, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #13 Miguel López, 1 bono(s)
+    (10, DATEADD('MINUTE', 1185, DATEADD('DAY', -186, CAST(CURRENT_DATE AS TIMESTAMP))), 15.00, 5.00, 0.00, 14.25), -- #14 Elena Moreno, 3 bono(s)
+    (11, DATEADD('MINUTE', 570, DATEADD('DAY', -172, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #15 Socio menor y familia numerosa, 1 bono(s)
+    (2, DATEADD('MINUTE', 1030, DATEADD('DAY', -159, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #16 Laura Martínez, 1 bono(s)
+    (13, DATEADD('MINUTE', 735, DATEADD('DAY', -145, CAST(CURRENT_DATE AS TIMESTAMP))), 31.00, 5.00, 5.00, 27.98), -- #17 Socio mayor, 3 bono(s)
+    (5, DATEADD('MINUTE', 715, DATEADD('DAY', -131, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #18 David Fernández, 1 bono(s)
+    (8, DATEADD('MINUTE', 1110, DATEADD('DAY', -118, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 0.00, 17.10), -- #19 Marta Ruiz, 2 bono(s)
+    (14, DATEADD('MINUTE', 600, DATEADD('DAY', -104, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #20 Socio familia numerosa, 2 bono(s)
+    (1, DATEADD('MINUTE', 580, DATEADD('DAY', -92, CAST(CURRENT_DATE AS TIMESTAMP))), 52.00, 10.00, 5.00, 44.46), -- #21 Carlos García, 4 bono(s)
+    (12, DATEADD('MINUTE', 1010, DATEADD('DAY', -79, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 0.00, 5.00), -- #22 Socio adulto, 1 bono(s)
+    (9, DATEADD('MINUTE', 1150, DATEADD('DAY', -66, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #23 Pablo Díaz, 2 bono(s)
+    (6, DATEADD('MINUTE', 765, DATEADD('DAY', -53, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #24 Lucía Pérez, 1 bono(s)
+    (4, DATEADD('MINUTE', 1075, DATEADD('DAY', -41, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 0.00, 24.70), -- #25 Ana Sánchez, 2 bono(s)
+    (7, DATEADD('MINUTE', 635, DATEADD('DAY', -30, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #26 Javier Gómez, 1 bono(s)
+    (13, DATEADD('MINUTE', 1095, DATEADD('DAY', -22, CAST(CURRENT_DATE AS TIMESTAMP))), 27.00, 5.00, 5.00, 24.37), -- #27 Socio mayor, 3 bono(s)
+    (10, DATEADD('MINUTE', 685, DATEADD('DAY', -14, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #28 Elena Moreno, 1 bono(s)
+    (3, DATEADD('MINUTE', 965, DATEADD('DAY', -9, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #29 Miguel López, 1 bono(s)
+    (11, DATEADD('MINUTE', 830, DATEADD('DAY', -4, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 10.00, 15.39); -- #30 Socio menor y familia numerosa, 2 bono(s)
+
+INSERT INTO voucher
+(purchase_id, voucher_type_id, unit_price)
+VALUES
+    (1, 2, 9.00), -- Piscina - 10 usos
+    (2, 1, 5.00), -- Piscina - 5 usos
+    (3, 6, 13.00), -- Gimnasio - 15 usos
+    (3, 3, 13.00), -- Piscina - 15 usos
+    (4, 8, 9.00), -- Tenis - 10 usos
+    (5, 2, 9.00), -- Piscina - 10 usos
+    (5, 2, 9.00), -- Piscina - 10 usos
+    (6, 5, 9.00), -- Gimnasio - 10 usos
+    (7, 7, 5.00), -- Tenis - 5 usos
+    (7, 4, 5.00), -- Gimnasio - 5 usos
+    (8, 3, 13.00), -- Piscina - 15 usos
+    (9, 1, 5.00), -- Piscina - 5 usos
+    (9, 4, 5.00), -- Gimnasio - 5 usos
+    (9, 7, 5.00), -- Tenis - 5 usos
+    (9, 2, 9.00), -- Piscina - 10 usos
+    (10, 9, 13.00), -- Tenis - 15 usos
+    (11, 5, 9.00), -- Gimnasio - 10 usos
+    (12, 3, 13.00), -- Piscina - 15 usos
+    (12, 6, 13.00), -- Gimnasio - 15 usos
+    (13, 8, 9.00), -- Tenis - 10 usos
+    (14, 1, 5.00), -- Piscina - 5 usos
+    (14, 1, 5.00), -- Piscina - 5 usos
+    (14, 4, 5.00), -- Gimnasio - 5 usos
+    (15, 4, 5.00), -- Gimnasio - 5 usos
+    (16, 3, 13.00), -- Piscina - 15 usos
+    (17, 6, 13.00), -- Gimnasio - 15 usos
+    (17, 5, 9.00), -- Gimnasio - 10 usos
+    (17, 2, 9.00), -- Piscina - 10 usos
+    (18, 7, 5.00), -- Tenis - 5 usos
+    (19, 2, 9.00), -- Piscina - 10 usos
+    (19, 5, 9.00), -- Gimnasio - 10 usos
+    (20, 9, 13.00), -- Tenis - 15 usos
+    (20, 1, 5.00), -- Piscina - 5 usos
+    (21, 3, 13.00), -- Piscina - 15 usos
+    (21, 3, 13.00), -- Piscina - 15 usos
+    (21, 6, 13.00), -- Gimnasio - 15 usos
+    (21, 9, 13.00), -- Tenis - 15 usos
+    (22, 4, 5.00), -- Gimnasio - 5 usos
+    (23, 8, 9.00), -- Tenis - 10 usos
+    (23, 2, 9.00), -- Piscina - 10 usos
+    (24, 5, 9.00), -- Gimnasio - 10 usos
+    (25, 3, 13.00), -- Piscina - 15 usos
+    (25, 6, 13.00), -- Gimnasio - 15 usos
+    (26, 1, 5.00), -- Piscina - 5 usos
+    (27, 7, 5.00), -- Tenis - 5 usos
+    (27, 8, 9.00), -- Tenis - 10 usos
+    (27, 9, 13.00), -- Tenis - 15 usos
+    (28, 2, 9.00), -- Piscina - 10 usos
+    (29, 6, 13.00), -- Gimnasio - 15 usos
+    (30, 5, 9.00), -- Gimnasio - 10 usos
+    (30, 2, 9.00); -- Piscina - 10 usos
+
+
 COMMIT;
 
