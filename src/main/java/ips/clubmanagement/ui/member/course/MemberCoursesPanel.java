@@ -1,7 +1,7 @@
 package ips.clubmanagement.ui.member.course;
 
 import ips.clubmanagement.model.entity.Member;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
 import javax.swing.*;
@@ -12,12 +12,11 @@ import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-public class MemberCoursesPanel extends AbstractReturnScreen<Member> {
+public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     private JPanel centerPanel;
 
     public MemberCoursesPanel(MemberPanel parent) {
-        super(parent, true);
-        initCenterPanel();
+        super(parent);
     }
 
     @Override
@@ -26,7 +25,7 @@ public class MemberCoursesPanel extends AbstractReturnScreen<Member> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel != null) {
             return centerPanel;
         }
@@ -125,7 +124,7 @@ public class MemberCoursesPanel extends AbstractReturnScreen<Member> {
                 details.add(createDisabledButton("Salir de la lista de espera"));
             }
         }
-        JOptionPane.showMessageDialog(this, details, "Información del cursillo",
+        JOptionPane.showMessageDialog(centerPanel, details, "Información del cursillo",
                 JOptionPane.PLAIN_MESSAGE);
     }
 

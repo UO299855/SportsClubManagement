@@ -22,7 +22,8 @@ public class MemberPanel extends AbstractSectionPanel<Member> {
     protected List<NavMenuElement<Member>> getMenuElements() {
         return List.of(
                 new MapScreen(this),
-                new PurchaseVouchersPanel(this)
+                new PurchaseVouchersPanel(this),
+                new MemberCoursesPanel(this)
         );
     }
 

@@ -2,7 +2,7 @@ package ips.clubmanagement.ui.employee.course;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
-import ips.clubmanagement.ui.contract.AbstractReturnScreen;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 
 import javax.swing.*;
@@ -10,12 +10,11 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 
-public class TrainerCoursesPanel extends AbstractReturnScreen<Employee> {
+public class TrainerCoursesPanel extends AbstractTerminalScreen<Employee> {
     private JPanel centerPanel;
 
     public TrainerCoursesPanel(EmployeePanel parent) {
-        super(parent, true);
-        initCenterPanel();
+        super(parent);
     }
 
     @Override
@@ -29,7 +28,7 @@ public class TrainerCoursesPanel extends AbstractReturnScreen<Employee> {
     }
 
     @Override
-    protected JPanel getCenterPanel() {
+    public JPanel getCenterPanel() {
         if (centerPanel != null) {
             return centerPanel;
         }

@@ -7,8 +7,6 @@ import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
 import ips.clubmanagement.ui.contract.TerminalScreen;
-import ips.clubmanagement.ui.contract.AbstractIntermediateScreen;
-import ips.clubmanagement.ui.contract.ChildScreen;
 import ips.clubmanagement.ui.employee.course.TrainerCoursesPanel;
 import ips.clubmanagement.ui.employee.incident.AssignedIncidentsPanel;
 import ips.clubmanagement.ui.employee.incident.CreateIncidentPanel;
