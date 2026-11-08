@@ -1,9 +1,9 @@
 -- ==========================================
 -- ELIMINAR TABLAS
 -- ==========================================
+
 DROP TABLE IF EXISTS reservation_member;
 DROP TABLE IF EXISTS reservation;
-
 DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
@@ -18,6 +18,7 @@ DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS club_member;
+DROP TABLE IF EXISTS member;
 DROP TABLE IF EXISTS water_measurement;
 DROP TABLE IF EXISTS incident_reporter;
 DROP TABLE IF EXISTS incident_comment;
@@ -28,6 +29,7 @@ DROP TABLE IF EXISTS schedule;
 DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
+DROP TABLE IF EXISTS client;
 
 
 -- ==========================================
@@ -47,11 +49,11 @@ CREATE TABLE team (
 CREATE TABLE employee (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
-                          role VARCHAR(20) NOT NULL, -- 'ADMIN', 'EMPLOYEE' or 'TRAINER'
+                          role VARCHAR(20) NOT NULL,
                           is_active BOOLEAN NOT NULL DEFAULT TRUE,
                           vacation_days INT DEFAULT 22,
                           personal_leave_days INT DEFAULT 11,
-                          team_id INT, -- Nullable, as an employee might not be assigned to a team yet
+                          team_id INT,
                           FOREIGN KEY (team_id) REFERENCES team(id)
 );
 
@@ -63,7 +65,7 @@ CREATE TABLE employee (
 CREATE TABLE facility (
                           id INT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(100) NOT NULL,
-                          type VARCHAR(50) NOT NULL, -- e.g., 'POOL', 'TENNIS_COURT'
+                          type VARCHAR(50) NOT NULL,
                           capacity INT NOT NULL DEFAULT 0 CHECK (capacity >= 0),
                           alias VARCHAR(50),
                           team_id INT NOT NULL,
@@ -76,12 +78,12 @@ CREATE TABLE facility (
 -- ==========================================
 
 CREATE TABLE club_member (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        name VARCHAR(100) NOT NULL,
-                        birth_date DATE,
-                        large_family BOOLEAN NOT NULL DEFAULT FALSE,
-                        iban VARCHAR(34),
-                        nif VARCHAR(20)
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             name VARCHAR(100) NOT NULL,
+                             birth_date DATE,
+                             large_family BOOLEAN NOT NULL DEFAULT FALSE,
+                             iban VARCHAR(34),
+                             nif VARCHAR(20)
 );
 
 
@@ -121,14 +123,14 @@ CREATE TABLE course (
 -- ==========================================
 
 CREATE TABLE inscriptions (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        member_id INT NOT NULL,
-                        course_id INT NOT NULL,
-                        inscription_date DATE NOT NULL,
-                        inscription_month DATE NOT NULL,
-                        FOREIGN KEY (member_id) REFERENCES club_member(id),
-                        FOREIGN KEY (course_id) REFERENCES course(id),
-                        UNIQUE (member_id, course_id, inscription_month)
+                              id INT AUTO_INCREMENT PRIMARY KEY,
+                              member_id INT NOT NULL,
+                              course_id INT NOT NULL,
+                              inscription_date DATE NOT NULL,
+                              inscription_month DATE NOT NULL,
+                              FOREIGN KEY (member_id) REFERENCES club_member(id),
+                              FOREIGN KEY (course_id) REFERENCES course(id),
+                              UNIQUE (member_id, course_id, inscription_month)
 );
 
 
@@ -137,13 +139,13 @@ CREATE TABLE inscriptions (
 -- ==========================================
 
 CREATE TABLE course_waiting_list (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        member_id INT NOT NULL,
-                        course_id INT NOT NULL,
-                        requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        FOREIGN KEY (member_id) REFERENCES club_member(id),
-                        FOREIGN KEY (course_id) REFERENCES course(id),
-                        UNIQUE (member_id, course_id)
+                                     id INT AUTO_INCREMENT PRIMARY KEY,
+                                     member_id INT NOT NULL,
+                                     course_id INT NOT NULL,
+                                     requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                     FOREIGN KEY (member_id) REFERENCES club_member(id),
+                                     FOREIGN KEY (course_id) REFERENCES course(id),
+                                     UNIQUE (member_id, course_id)
 );
 
 
@@ -156,7 +158,7 @@ CREATE TABLE voucher_type (
                               name VARCHAR(100) NOT NULL,
                               facility_type VARCHAR(50) NOT NULL,
                               price DECIMAL(10,2) NOT NULL CHECK (price >= 0),
-                              included_uses INT CHECK (included_uses > 0)
+                              included_uses INT NOT NULL CHECK (included_uses > 0)
 );
 
 
@@ -191,10 +193,8 @@ CREATE TABLE voucher (
                          voucher_type_id INT NOT NULL,
                          unit_price DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
 
-                         FOREIGN KEY (purchase_id)
-                             REFERENCES voucher_purchase(id),
-                         FOREIGN KEY (voucher_type_id)
-                             REFERENCES voucher_type(id)
+                         FOREIGN KEY (purchase_id) REFERENCES voucher_purchase(id),
+                         FOREIGN KEY (voucher_type_id) REFERENCES voucher_type(id)
 );
 
 
@@ -243,8 +243,8 @@ CREATE TABLE leave_request (
                                employee_id INT NOT NULL,
                                start_date DATE NOT NULL,
                                end_date DATE NOT NULL,
-                               type VARCHAR(20) NOT NULL,   -- 'VACATION' or 'PERSONAL_LEAVE'
-                               status VARCHAR(20) NOT NULL, -- 'PENDING', 'APPROVED', 'REJECTED'
+                               type VARCHAR(20) NOT NULL,   -- VACATION / PERSONAL_LEAVE
+                               status VARCHAR(20) NOT NULL, -- PENDING / APPROVED / REJECTED
                                FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
@@ -356,6 +356,7 @@ CREATE TABLE water_measurement (
                                    FOREIGN KEY (employee_id) REFERENCES employee(id)
 );
 
+
 -- ==========================================
 -- RECIBOS
 -- ==========================================
@@ -366,7 +367,7 @@ CREATE TABLE receipt (
                          emission_date DATE NOT NULL,
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
-                         status VARCHAR(20) NOT NULL, -- 'GENERATED', 'ISSUED', 'ACCEPTED', 'RETURNED'
+                         status VARCHAR(20) NOT NULL,
                          UNIQUE (member_id, value_date),
                          FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
@@ -377,13 +378,13 @@ CREATE TABLE receipt (
 -- ==========================================
 
 CREATE TABLE receipt_course (
-                         id INT AUTO_INCREMENT PRIMARY KEY,
-                         receipt_id INT NOT NULL,
-                         course_id INT NOT NULL,
-                         amount DECIMAL(10,2) NOT NULL,
-                         UNIQUE (receipt_id, course_id),
-                         FOREIGN KEY (receipt_id) REFERENCES receipt(id) ON DELETE CASCADE,
-                         FOREIGN KEY (course_id) REFERENCES course(id)
+                                id INT AUTO_INCREMENT PRIMARY KEY,
+                                receipt_id INT NOT NULL,
+                                course_id INT NOT NULL,
+                                amount DECIMAL(10,2) NOT NULL,
+                                UNIQUE (receipt_id, course_id),
+                                FOREIGN KEY (receipt_id) REFERENCES receipt(id) ON DELETE CASCADE,
+                                FOREIGN KEY (course_id) REFERENCES course(id)
 );
 
 
@@ -392,18 +393,18 @@ CREATE TABLE receipt_course (
 -- ==========================================
 
 CREATE TABLE receipt_batch (
-                         id INT AUTO_INCREMENT PRIMARY KEY,
-                         created_at TIMESTAMP NOT NULL
+                               id INT AUTO_INCREMENT PRIMARY KEY,
+                               created_at TIMESTAMP NOT NULL
 );
 
 
 CREATE TABLE receipt_batch_item (
-                         batch_id INT NOT NULL,
-                         receipt_id INT NOT NULL,
-                         PRIMARY KEY (batch_id, receipt_id),
-                         UNIQUE (receipt_id),
-                         FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
-                         FOREIGN KEY (receipt_id) REFERENCES receipt(id)
+                                    batch_id INT NOT NULL,
+                                    receipt_id INT NOT NULL,
+                                    PRIMARY KEY (batch_id, receipt_id),
+                                    UNIQUE (receipt_id),
+                                    FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
+                                    FOREIGN KEY (receipt_id) REFERENCES receipt(id)
 );
 
 
@@ -412,15 +413,16 @@ CREATE TABLE receipt_batch_item (
 -- ==========================================
 
 CREATE TABLE bank_files (
-                         id INT AUTO_INCREMENT PRIMARY KEY,
-                         batch_id INT NOT NULL,
-                         receipt_id INT NOT NULL,
-                         file_name VARCHAR(255) NOT NULL,
-                         created_at TIMESTAMP NOT NULL,
-                         UNIQUE (receipt_id),
-                         FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
-                         FOREIGN KEY (receipt_id) REFERENCES receipt(id)
+                            id INT AUTO_INCREMENT PRIMARY KEY,
+                            batch_id INT NOT NULL,
+                            receipt_id INT NOT NULL,
+                            file_name VARCHAR(255) NOT NULL,
+                            created_at TIMESTAMP NOT NULL,
+                            UNIQUE (receipt_id),
+                            FOREIGN KEY (batch_id) REFERENCES receipt_batch(id),
+                            FOREIGN KEY (receipt_id) REFERENCES receipt(id)
 );
+
 
 -- ==========================================
 -- RESERVAS
@@ -439,6 +441,7 @@ CREATE TABLE reservation (
 -- ==========================================
 -- SOCIOS PARTICIPANTES EN RESERVAS
 -- ==========================================
+
 CREATE TABLE reservation_member (
                                     reservation_id INT NOT NULL,
                                     member_id INT NOT NULL,
@@ -448,4 +451,4 @@ CREATE TABLE reservation_member (
                                     FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
 
-commit;
+COMMIT;

@@ -8,6 +8,7 @@ exports/
 node_modules
 
 node_modules
+node_modules/
 
 .project
 .classpath

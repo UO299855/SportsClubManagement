@@ -1,19 +1,19 @@
 package ips.clubmanagement.db.tdg;
 
-import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
+import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
-import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
-import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
+import ips.clubmanagement.db.tdg.member.MemberGateway;
+import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
-import ips.clubmanagement.db.tdg.member.MemberGateway;
-import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
@@ -48,11 +48,15 @@ public interface GatewayFactory {
 
     MemberGateway createMemberGateway();
 
+    // HU 35924 - Compra de bonos
+
     VoucherTypeGateway createVoucherTypeGateway();
 
     VoucherPurchaseGateway createVoucherPurchaseGateway();
 
     VoucherGateway createVoucherGateway();
+
+    // Funcionalidades incorporadas desde main
 
     ReceiptGateway createReceiptGateway();
 

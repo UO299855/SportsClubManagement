@@ -6,12 +6,10 @@ import ips.clubmanagement.model.entity.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
-import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
 
-import java.io.FileDescriptor;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -81,7 +79,7 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     @Override
-    public void reassignIncident(int adminId, int incidentId, int newEmployeeId) {
+    public void reassignIncident(int adminId, int incidentId, Integer newEmployeeId) {
         CommandExecutor.execute(new ReassignIncident(adminId, incidentId, newEmployeeId));
     }
 

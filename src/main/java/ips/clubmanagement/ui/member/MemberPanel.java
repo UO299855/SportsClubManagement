@@ -1,13 +1,13 @@
 package ips.clubmanagement.ui.member;
 
+import java.util.List;
+
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.ui.ClubMemberWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
-import ips.clubmanagement.ui.contract.TerminalScreen;
 import ips.clubmanagement.ui.member.map.MapScreen;
-
-import java.util.List;
+import ips.clubmanagement.ui.member.voucher.PurchaseVouchersPanel;
 
 public class MemberPanel extends AbstractSectionPanel<Member> {
 
@@ -19,7 +19,10 @@ public class MemberPanel extends AbstractSectionPanel<Member> {
 
     @Override
     protected List<NavMenuElement<Member>> getMenuElements() {
-        return List.of(new MapScreen(this));
+        return List.of(
+                new MapScreen(this),
+                new PurchaseVouchersPanel(this)
+        );
     }
 
     @Override

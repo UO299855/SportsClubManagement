@@ -1,8 +1,12 @@
 package ips.clubmanagement.db.tdg.impl;
 
+import ips.clubmanagement.db.tdg.GatewayFactory;
+
+import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
+import ips.clubmanagement.db.tdg.bank_file.impl.BankFileGatewayImpl;
+
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
-import ips.clubmanagement.db.tdg.GatewayFactory;
 
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
@@ -29,26 +33,31 @@ import ips.clubmanagement.db.tdg.member.impl.MemberGatewayImpl;
 import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.notification.impl.NotificationGatewayImpl;
 
-import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
-import ips.clubmanagement.db.tdg.bank_file.impl.BankFileGatewayImpl;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt.impl.ReceiptGatewayImpl;
+
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
 import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
+
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
+
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
 import ips.clubmanagement.db.tdg.reservation.impl.ReservationGatewayImpl;
+
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.schedule.impl.ScheduleGatewayImpl;
+
 import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.db.tdg.team.impl.TeamGatewayImpl;
+
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherPurchaseGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherTypeGatewayImpl;
+
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 import ips.clubmanagement.db.tdg.water_measurement.impl.WaterMeasurementGatewayImpl;
 
@@ -57,10 +66,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private static final GatewayFactory INSTANCE =
             new GatewayFactoryImpl();
 
-    // Gateways existentes
-    private final TeamGateway teamGateway;
     private final CourseGateway courseGateway;
     private final EmployeeGateway employeeGateway;
+    private final TeamGateway teamGateway;
     private final ScheduleGateway scheduleGateway;
     private final FacilityGateway facilityGateway;
 
@@ -70,28 +78,28 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     private final WaterMeasurementGateway waterMeasurementGateway;
     private final LeaveRequestGateway leaveRequestGateway;
+    private final NotificationGateway notificationGateway;
+
+    private final MemberGateway memberGateway;
+
+    // HU 35924 - Compra de bonos
+    private final VoucherTypeGateway voucherTypeGateway;
+    private final VoucherPurchaseGateway voucherPurchaseGateway;
+    private final VoucherGateway voucherGateway;
+
+    // Funcionalidades incorporadas desde main
     private final ReceiptGateway receiptGateway;
     private final ReceiptCourseGateway receiptCourseGateway;
     private final ReceiptBatchGateway receiptBatchGateway;
     private final BankFileGateway bankFileGateway;
     private final InscriptionGateway inscriptionGateway;
-    private final NotificationGateway notificationGateway;
-
-    // Gateways HU 35924
-    private final MemberGateway memberGateway;
-    private final VoucherTypeGateway voucherTypeGateway;
-    private final VoucherPurchaseGateway voucherPurchaseGateway;
-    private final VoucherGateway voucherGateway;
     private final ReservationGateway reservationGateway;
 
-    private GatewayFactoryImpl(){
-        this.receiptGateway = new ReceiptGatewayImpl();
-        this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
-        this.receiptBatchGateway = new ReceiptBatchGatewayImpl();
-        this.bankFileGateway = new BankFileGatewayImpl();
+    private GatewayFactoryImpl() {
+
         this.courseGateway = new CourseGatewayImpl();
-        this.teamGateway = new TeamGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
+        this.teamGateway = new TeamGatewayImpl();
         this.scheduleGateway = new ScheduleGatewayImpl();
         this.facilityGateway = new FacilityGatewayImpl();
 
@@ -101,15 +109,19 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
         this.waterMeasurementGateway = new WaterMeasurementGatewayImpl();
         this.leaveRequestGateway = new LeaveRequestGatewayImpl();
-        this.inscriptionGateway = new InscriptionGatewayImpl();
         this.notificationGateway = new NotificationGatewayImpl();
 
-        // Gateways HU 35924
         this.memberGateway = new MemberGatewayImpl();
+
         this.voucherTypeGateway = new VoucherTypeGatewayImpl();
         this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
         this.voucherGateway = new VoucherGatewayImpl();
 
+        this.receiptGateway = new ReceiptGatewayImpl();
+        this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
+        this.receiptBatchGateway = new ReceiptBatchGatewayImpl();
+        this.bankFileGateway = new BankFileGatewayImpl();
+        this.inscriptionGateway = new InscriptionGatewayImpl();
         this.reservationGateway = new ReservationGatewayImpl();
     }
 
@@ -119,98 +131,106 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     @Override
     public CourseGateway createCourseGateway() {
-        return this.courseGateway;
+        return courseGateway;
     }
 
     @Override
     public EmployeeGateway createEmployeeGateway() {
-        return this.employeeGateway;
+        return employeeGateway;
     }
 
     @Override
     public TeamGateway createTeamGateway() {
-        return this.teamGateway;
+        return teamGateway;
     }
 
     @Override
     public ScheduleGateway createScheduleGateway() {
-        return this.scheduleGateway;
+        return scheduleGateway;
     }
 
     @Override
     public FacilityGateway createFacilityGateway() {
-        return this.facilityGateway;
+        return facilityGateway;
     }
 
     @Override
     public IncidentGateway createIncidentGateway() {
-        return this.incidentGateway;
+        return incidentGateway;
     }
 
     @Override
     public IncidentCommentGateway createIncidentCommentGateway() {
-        return this.incidentCommentGateway;
+        return incidentCommentGateway;
     }
 
     @Override
     public IncidentHistoryGateway createIncidentHistoryGateway() {
-        return this.incidentHistoryGateway;
+        return incidentHistoryGateway;
     }
 
     @Override
     public WaterMeasurementGateway createWaterMeasurementGateway() {
-        return this.waterMeasurementGateway;
+        return waterMeasurementGateway;
     }
 
     @Override
     public LeaveRequestGateway createLeaveRequestGateway() {
-        return this.leaveRequestGateway;
+        return leaveRequestGateway;
     }
 
     @Override
     public NotificationGateway createNotificationGateway() {
-        return this.notificationGateway;
+        return notificationGateway;
     }
-
-    // HU 35924 - COMPRAR BONOS
 
     @Override
     public MemberGateway createMemberGateway() {
-        return this.memberGateway;
+        return memberGateway;
     }
 
     @Override
     public VoucherTypeGateway createVoucherTypeGateway() {
-        return this.voucherTypeGateway;
+        return voucherTypeGateway;
     }
 
     @Override
     public VoucherPurchaseGateway createVoucherPurchaseGateway() {
-        return this.voucherPurchaseGateway;
+        return voucherPurchaseGateway;
     }
 
     @Override
     public VoucherGateway createVoucherGateway() {
-        return this.voucherGateway;
+        return voucherGateway;
     }
 
     @Override
-    public ReceiptGateway createReceiptGateway() {return this.receiptGateway;}
+    public ReceiptGateway createReceiptGateway() {
+        return receiptGateway;
+    }
 
     @Override
-    public ReceiptCourseGateway createReceiptCourseGateway() {return this.receiptCourseGateway;}
+    public ReceiptCourseGateway createReceiptCourseGateway() {
+        return receiptCourseGateway;
+    }
 
     @Override
-    public ReceiptBatchGateway createReceiptBatchGateway() {return this.receiptBatchGateway;}
+    public ReceiptBatchGateway createReceiptBatchGateway() {
+        return receiptBatchGateway;
+    }
 
     @Override
-    public BankFileGateway createBankFileGateway() {return this.bankFileGateway;}
+    public BankFileGateway createBankFileGateway() {
+        return bankFileGateway;
+    }
 
     @Override
-    public InscriptionGateway createInscriptionGateway() {return this.inscriptionGateway;}
+    public InscriptionGateway createInscriptionGateway() {
+        return inscriptionGateway;
+    }
 
     @Override
     public ReservationGateway createReservationGateway() {
-        return this.reservationGateway;
+        return reservationGateway;
     }
 }
