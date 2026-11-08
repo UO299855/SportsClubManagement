@@ -11,6 +11,7 @@ public class InscriptionDtoBuilder {
     private Integer courseId;
     private LocalDate inscriptionDate;
     private LocalDate inscriptionMonth;
+    private boolean active = true;
 
     public InscriptionDtoBuilder() {
     }
@@ -22,6 +23,7 @@ public class InscriptionDtoBuilder {
             this.courseId = dto.courseId();
             this.inscriptionDate = dto.inscriptionDate();
             this.inscriptionMonth = dto.inscriptionMonth();
+            this.active = dto.active();
         }
     }
 
@@ -50,13 +52,19 @@ public class InscriptionDtoBuilder {
         return this;
     }
 
+    public InscriptionDtoBuilder withActive(boolean active) {
+        this.active = active;
+        return this;
+    }
+
     public InscriptionDto build() {
         return new InscriptionDto(
                 id,
                 memberId,
                 courseId,
                 inscriptionDate,
-                inscriptionMonth
+                inscriptionMonth,
+                active
         );
     }
 }

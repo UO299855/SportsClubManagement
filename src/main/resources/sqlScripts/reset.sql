@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS bank_files;
 DROP TABLE IF EXISTS receipt_batch_item;
 DROP TABLE IF EXISTS receipt_batch;
 DROP TABLE IF EXISTS receipt_course;
+DROP TABLE IF EXISTS retroactive_fee;
 DROP TABLE IF EXISTS receipt;
 DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
@@ -128,6 +129,7 @@ CREATE TABLE inscriptions (
                               course_id INT NOT NULL,
                               inscription_date DATE NOT NULL,
                               inscription_month DATE NOT NULL,
+                              active BOOLEAN NOT NULL DEFAULT TRUE,
                               FOREIGN KEY (member_id) REFERENCES club_member(id),
                               FOREIGN KEY (course_id) REFERENCES course(id),
                               UNIQUE (member_id, course_id, inscription_month)
@@ -385,6 +387,25 @@ CREATE TABLE receipt_course (
                                 UNIQUE (receipt_id, course_id),
                                 FOREIGN KEY (receipt_id) REFERENCES receipt(id) ON DELETE CASCADE,
                                 FOREIGN KEY (course_id) REFERENCES course(id)
+);
+
+
+-- ==========================================
+-- CUOTAS RETROACTIVAS
+-- ==========================================
+
+CREATE TABLE retroactive_fee (
+                                 id INT AUTO_INCREMENT PRIMARY KEY,
+                                 member_id INT NOT NULL,
+                                 course_id INT NOT NULL,
+                                 origin_month DATE NOT NULL,
+                                 charge_month DATE NOT NULL,
+                                 amount DECIMAL(10,2) NOT NULL,
+                                 receipt_id INT,
+                                 UNIQUE (member_id, course_id, origin_month),
+                                 FOREIGN KEY (member_id) REFERENCES club_member(id),
+                                 FOREIGN KEY (course_id) REFERENCES course(id),
+                                 FOREIGN KEY (receipt_id) REFERENCES receipt(id) ON DELETE CASCADE
 );
 
 

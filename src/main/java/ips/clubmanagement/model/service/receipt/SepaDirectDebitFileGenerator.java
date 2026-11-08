@@ -128,7 +128,7 @@ public final class SepaDirectDebitFileGenerator {
         String mandateId = "MANDATE-" + debtor.memberId();
         String signatureDate = createdAt.toLocalDate().toString();
         String remittance = "Recibo " + transaction.receiptId() + " - "
-                + (transaction.concept() == null ? "" : transaction.concept())
+                + sanitizeConcept(transaction.concept())
                 + " - Emision: " + transaction.emissionDate()
                 + " - Valor: " + transaction.valueDate();
 
@@ -189,6 +189,16 @@ public final class SepaDirectDebitFileGenerator {
 
     private static String normalize(String value) {
         return value == null ? "" : value.replace(" ", "").trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static String sanitizeConcept(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+                .replaceAll("\\R", " | ")
+                .replaceAll("\\s+", " ")
+                .trim();
     }
 
     private static String truncate(String value, int maxLength) {

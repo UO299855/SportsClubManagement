@@ -37,8 +37,8 @@ public class ReceiptServiceImpl implements ReceiptService {
     }
 
     @Override
-    public int generateReceipts(List<Integer> inscriptionIds) {
-        return CommandExecutor.execute(new GenerateReceipts(inscriptionIds));
+    public int generateReceipts(List<PendingReceiptKey> keys) {
+        return CommandExecutor.execute(new GenerateReceipts(keys));
     }
 
     @Override

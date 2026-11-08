@@ -34,7 +34,22 @@ class CourseInscriptionPeriod {
 
     static void enroll(int courseId, int memberId, Connection conn) {
         LocalDate acceptedDate = LocalDate.now();
-        Factories.persistence.createInscriptionGateway().insert(new InscriptionDto(
-                null, memberId, courseId, acceptedDate, acceptedDate.withDayOfMonth(1)), conn);
+        LocalDate inscriptionMonth = acceptedDate.withDayOfMonth(1);
+        var gateway = Factories.persistence.createInscriptionGateway();
+        var existing = gateway.findByMemberCourseAndMonth(
+                memberId, courseId, inscriptionMonth, conn);
+        if (existing.isPresent()) {
+            InscriptionDto inscription = existing.get();
+            gateway.update(new InscriptionDto(
+                    inscription.id(),
+                    memberId,
+                    courseId,
+                    acceptedDate,
+                    inscriptionMonth,
+                    true), conn);
+            return;
+        }
+        gateway.insert(new InscriptionDto(
+                null, memberId, courseId, acceptedDate, inscriptionMonth, true), conn);
     }
 }

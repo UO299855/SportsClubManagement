@@ -6,6 +6,7 @@ import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.PendingReceipt;
+import ips.clubmanagement.model.service.receipt.ReceiptService.PendingReceiptKey;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 
@@ -91,7 +92,7 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
         filtersPanel.add(new JLabel("Socio:"));
         filtersPanel.add(memberCombo);
-        filtersPanel.add(new JLabel("Mes de inscripción:"));
+        filtersPanel.add(new JLabel("Mes del recibo:"));
         filtersPanel.add(monthCombo);
         filtersPanel.add(new JLabel("Cursillo:"));
         filtersPanel.add(courseCombo);
@@ -101,12 +102,16 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         pendingTable = new JTable(pendingTableModel);
         pendingTable.setFillsViewportHeight(true);
         pendingTable.setRowHeight(26);
+        pendingTable.getColumnModel().getColumn(1)
+                .setCellRenderer(new MultilineTableCellRenderer());
         configureButtonColumn(pendingTable, 4, "Añadir", this::addToSelection);
 
         selectedTableModel = new SelectedTableModel();
         selectedTable = new JTable(selectedTableModel);
         selectedTable.setFillsViewportHeight(true);
         selectedTable.setRowHeight(26);
+        selectedTable.getColumnModel().getColumn(1)
+                .setCellRenderer(new MultilineTableCellRenderer());
         configureButtonColumn(selectedTable, 4, "Quitar", this::removeFromSelection);
 
         selectAllButton = new JButton("Seleccionar todo");
@@ -118,7 +123,7 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         JPanel pendingPanel = new JPanel(new BorderLayout(5, 5));
         pendingPanel.setBorder(BorderFactory.createTitledBorder("Recibos pendientes"));
         JPanel pendingHeader = new JPanel(new BorderLayout());
-        pendingHeader.add(new JLabel("Inscripciones sin recibo generado"), BorderLayout.WEST);
+        pendingHeader.add(new JLabel("Conceptos pendientes de recibo"), BorderLayout.WEST);
         pendingHeader.add(selectAllButton, BorderLayout.EAST);
         pendingPanel.add(pendingHeader, BorderLayout.NORTH);
         pendingPanel.add(new JScrollPane(pendingTable), BorderLayout.CENTER);
@@ -289,11 +294,11 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         }
 
         try {
-            List<Integer> inscriptionIds = new ArrayList<>();
+            List<PendingReceiptKey> keys = new ArrayList<>();
             for (PendingReceipt pending : selected.values()) {
-                inscriptionIds.addAll(pending.inscriptionIds());
+                keys.add(new PendingReceiptKey(pending.memberId(), pending.valueDate()));
             }
-            int generated = service.generateReceipts(inscriptionIds);
+            int generated = service.generateReceipts(keys);
             selected.clear();
             refreshSelectedTable();
             loadFilterOptions();

@@ -4,6 +4,8 @@ import ips.clubmanagement.model.entity.ReceiptStatus;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 public interface ReceiptService {
@@ -22,9 +24,21 @@ public interface ReceiptService {
         }
     }
 
+    record PendingReceiptKey(Integer memberId, LocalDate valueDate) {
+    }
+
+    record RetroactiveCharge(
+            Integer courseId,
+            String courseName,
+            LocalDate originMonth,
+            double amount
+    ) {
+    }
+
     /**
-     * Conjunto de inscripciones de un mismo socio y mes que todavía no tienen recibo.
-     * El recibo resultante incluirá todos los cursillos del grupo.
+     * Conjunto de conceptos de un mismo socio y mes que todavía no tienen recibo.
+     * El recibo resultante incluirá todos los cursillos del grupo, tanto los
+     * normales como las cuotas retroactivas de meses anteriores.
      */
     record PendingReceipt(
             String key,
@@ -32,14 +46,24 @@ public interface ReceiptService {
             Integer memberId,
             String memberName,
             List<CourseOption> courses,
+            List<RetroactiveCharge> retroactiveCharges,
             LocalDate valueDate,
             double amount
     ) {
+        private static final DateTimeFormatter MONTH_FORMAT =
+                DateTimeFormatter.ofPattern("MM/yyyy");
+
         public String concept() {
-            return courses.stream()
-                    .map(CourseOption::name)
-                    .reduce((left, right) -> left + ", " + right)
-                    .orElse("");
+            List<String> lines = new ArrayList<>();
+            for (CourseOption course : courses) {
+                lines.add(course.name());
+            }
+            for (RetroactiveCharge charge : retroactiveCharges) {
+                lines.add(charge.courseName() + " (cuota retroactiva "
+                        + charge.originMonth().format(MONTH_FORMAT) + ")");
+            }
+            lines.sort(String.CASE_INSENSITIVE_ORDER);
+            return lines.isEmpty() ? "Cuota mensual" : String.join("\n", lines);
         }
 
         public Integer inscriptionId() {
@@ -47,7 +71,10 @@ public interface ReceiptService {
         }
 
         public Integer courseId() {
-            return courses.isEmpty() ? null : courses.get(0).id();
+            if (!courses.isEmpty()) {
+                return courses.get(0).id();
+            }
+            return retroactiveCharges.isEmpty() ? null : retroactiveCharges.get(0).courseId();
         }
 
         public String courseName() {
@@ -87,7 +114,7 @@ public interface ReceiptService {
 
     List<PendingReceipt> findPendingReceipts(Integer memberId, YearMonth month, Integer courseId);
 
-    int generateReceipts(List<Integer> inscriptionIds);
+    int generateReceipts(List<PendingReceiptKey> keys);
 
     List<YearMonth> findReceiptMonths();
 
