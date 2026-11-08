@@ -8,8 +8,10 @@ import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.Retroacti
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
+import ips.clubmanagement.model.entity.ReturnReason;
 import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BankResponseDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
 import ips.clubmanagement.model.service.receipt.ReceiptService;

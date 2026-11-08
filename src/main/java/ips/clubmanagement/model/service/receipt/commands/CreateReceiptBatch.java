@@ -28,14 +28,15 @@ import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Crea un lote, genera un fichero SEPA por socio y marca los recibos como emitidos.
+ * Crea un lote, genera un único fichero SEPA para el lote y marca los recibos
+ * como emitidos. La fecha de emisión de cada recibo pasa a ser la fecha de
+ * creación del lote.
  */
 public class CreateReceiptBatch implements Command<BatchDetails> {
 
@@ -128,44 +129,34 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
             int batchId = Factories.persistence.createReceiptBatchGateway().insert(
                     new ReceiptBatchDto(null, createdAt), conn);
 
-            Map<Integer, List<ReceiptDto>> receiptsByMember = new LinkedHashMap<>();
-            for (ReceiptDto receipt : receipts) {
-                receiptsByMember
-                        .computeIfAbsent(receipt.memberId(), ignored -> new ArrayList<>())
-                        .add(receipt);
-            }
-
-            Map<Integer, String> fileNameByMember = new HashMap<>();
-            Files.createDirectories(exportDirectory);
-
-            for (Map.Entry<Integer, List<ReceiptDto>> entry : receiptsByMember.entrySet()) {
-                MemberDto member = membersById.get(entry.getKey());
-                String fileName = "lote_" + batchId + "_socio_" + member.id() + ".xml";
-                List<Transaction> transactions = entry.getValue().stream()
-                        .map(receipt -> new Transaction(
+            String fileName = "lote_" + batchId + ".xml";
+            List<Transaction> transactions = receipts.stream()
+                    .map(receipt -> {
+                        MemberDto member = membersById.get(receipt.memberId());
+                        return new Transaction(
                                 receipt.id(),
                                 receipt.amount(),
                                 ReceiptConcept.format(
                                         linesByReceipt.getOrDefault(receipt.id(), List.of()),
                                         feesByReceipt.getOrDefault(receipt.id(), List.of()),
                                         courseNames),
-                                receipt.emissionDate(),
-                                receipt.valueDate()))
-                        .toList();
+                                createdAt.toLocalDate(),
+                                receipt.valueDate(),
+                                new Debtor(member.id(), member.name(), member.nif(), member.iban()));
+                    })
+                    .toList();
 
-                String xml = SepaDirectDebitFileGenerator.generate(
-                        batchId,
-                        createdAt,
-                        creditor,
-                        new Debtor(member.id(), member.name(), member.nif(), member.iban()),
-                        transactions
-                );
+            String xml = SepaDirectDebitFileGenerator.generate(
+                    batchId,
+                    createdAt,
+                    creditor,
+                    transactions
+            );
 
-                Path file = exportDirectory.resolve(fileName);
-                writtenFiles.add(file);
-                Files.writeString(file, xml, StandardCharsets.UTF_8);
-                fileNameByMember.put(member.id(), fileName);
-            }
+            Files.createDirectories(exportDirectory);
+            Path file = exportDirectory.resolve(fileName);
+            writtenFiles.add(file);
+            Files.writeString(file, xml, StandardCharsets.UTF_8);
 
             for (ReceiptDto receipt : receipts) {
                 Factories.persistence.createReceiptBatchGateway().insertItem(
@@ -175,7 +166,7 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
                         new ReceiptDto(
                                 receipt.id(),
                                 receipt.memberId(),
-                                receipt.emissionDate(),
+                                createdAt.toLocalDate(),
                                 receipt.valueDate(),
                                 receipt.amount(),
                                 ReceiptStatus.ISSUED.name()
@@ -188,7 +179,7 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
                                 null,
                                 batchId,
                                 receipt.id(),
-                                fileNameByMember.get(receipt.memberId()),
+                                fileName,
                                 createdAt
                         ),
                         conn
