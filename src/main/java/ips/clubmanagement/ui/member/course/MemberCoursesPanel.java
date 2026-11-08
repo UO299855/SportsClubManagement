@@ -63,6 +63,9 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
             }
         });
         centerPanel.add(lists, BorderLayout.CENTER);
+        JPanel detailsActions = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        detailsActions.add(createMoreInfoButton());
+        centerPanel.add(detailsActions, BorderLayout.SOUTH);
         return centerPanel;
     }
 
@@ -95,7 +98,6 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.add(createMoreInfoButton(table, false));
         actions.add(createDisabledButton("Solicitar inscripción"));
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
@@ -107,18 +109,31 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         enrolledTable = table;
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.add(createMoreInfoButton(table, true));
         actions.add(createDisabledButton("Darse de baja"));
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
 
-    private JButton createMoreInfoButton(JTable table, boolean hasStatus) {
-        JButton button = new JButton("Más info");
+    private JButton createMoreInfoButton() {
+        JButton button = new JButton("Más información del cursillo");
         button.setEnabled(false);
-        table.getSelectionModel().addListSelectionListener(event ->
-                button.setEnabled(table.getSelectedRow() >= 0));
-        button.addActionListener(event -> showCourseDetails(table, hasStatus));
+        availableTable.getSelectionModel().addListSelectionListener(event ->
+                button.setEnabled(availableTable.getSelectedRow() >= 0 || enrolledTable.getSelectedRow() >= 0));
+        enrolledTable.getSelectionModel().addListSelectionListener(event ->
+                button.setEnabled(availableTable.getSelectedRow() >= 0 || enrolledTable.getSelectedRow() >= 0));
+        button.addActionListener(event -> {
+            if (availableTable.getSelectedRow() >= 0) {
+                showCourseDetails(availableTable, false);
+            } else {
+                showCourseDetails(enrolledTable, true);
+            }
+        });
+        addDetailsDoubleClick(availableTable, false);
+        addDetailsDoubleClick(enrolledTable, true);
+        return button;
+    }
+
+    private void addDetailsDoubleClick(JTable table, boolean hasStatus) {
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
@@ -127,7 +142,6 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
                 }
             }
         });
-        return button;
     }
 
     private void showCourseDetails(JTable table, boolean hasStatus) {
