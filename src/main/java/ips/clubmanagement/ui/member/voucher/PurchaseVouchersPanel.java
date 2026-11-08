@@ -12,8 +12,8 @@ import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -83,7 +83,6 @@ public class PurchaseVouchersPanel extends AbstractReturnScreen<Member> {
         }
 
         centerPanel = new JPanel(new BorderLayout(15, 15));
-
         centerPanel.setBorder(
                 BorderFactory.createEmptyBorder(15, 20, 20, 20)
         );
@@ -131,8 +130,8 @@ public class PurchaseVouchersPanel extends AbstractReturnScreen<Member> {
         );
 
         JLabel conditions = new JLabel(
-                "Los bonos no caducan. " +
-                        "Las compras registradas no se pueden cancelar."
+                "Los bonos no caducan. "
+                        + "Las compras registradas no se pueden cancelar."
         );
 
         header.add(heading);
@@ -349,9 +348,16 @@ public class PurchaseVouchersPanel extends AbstractReturnScreen<Member> {
                 "Precio: " + formatMoney(type.price())
         );
 
+        JLabel uses = new JLabel(
+                "Usos incluidos: " + type.includedUses()
+                        + " (sin caducidad)"
+        );
+
         information.add(name);
         information.add(Box.createVerticalStrut(6));
         information.add(price);
+        information.add(Box.createVerticalStrut(6));
+        information.add(uses);
 
         item.add(information, BorderLayout.CENTER);
 

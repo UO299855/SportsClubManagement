@@ -158,7 +158,7 @@ CREATE TABLE voucher_type (
                               name VARCHAR(100) NOT NULL,
                               facility_type VARCHAR(50) NOT NULL,
                               price DECIMAL(10,2) NOT NULL CHECK (price >= 0),
-                              included_uses INT CHECK (included_uses > 0)
+                              included_uses INT NOT NULL CHECK (included_uses > 0)
 );
 
 

@@ -74,7 +74,7 @@ final class VoucherPurchaseCalculator {
         var typeGateway =
                 Factories.persistence.createVoucherTypeGateway();
 
-        // Comprobar que el socio existe si no lanza una Business
+        // Comprobar que el socio existe
         var member = memberGateway.findById(memberId, conn)
                 .orElseThrow(() ->
                         new BusinessException(
@@ -90,7 +90,7 @@ final class VoucherPurchaseCalculator {
 
         List<PurchaseLine> lines = new ArrayList<>();
 
-        // Consultas sencillas: una por cada tipo de bono
+        // Una consulta sencilla por tipo de bono
         for (var entry : quantities.entrySet()) {
 
             int typeId = entry.getKey();
@@ -109,6 +109,13 @@ final class VoucherPurchaseCalculator {
                         "Precio del bono no válido");
             }
 
+            // Cada tipo de bono debe tener usos configurados
+            if (type.includedUses() == null
+                    || type.includedUses() <= 0) {
+                throw new BusinessException(
+                        "El bono debe tener un número de usos válido");
+            }
+
             lines.add(new PurchaseLine(
                     typeId,
                     quantity,
@@ -124,7 +131,7 @@ final class VoucherPurchaseCalculator {
             totalQuantity += quantity;
         }
 
-        // Descuentos acumulativos, sumados directamente
+        // Los descuentos se suman, no se multiplican
         int quantityDiscount =
                 calculateQuantityDiscount(totalQuantity);
 
@@ -137,8 +144,7 @@ final class VoucherPurchaseCalculator {
 
         BigDecimal finalAmount = subtotal
                 .multiply(
-                        BigDecimal.valueOf(
-                                100 - totalDiscount)
+                        BigDecimal.valueOf(100 - totalDiscount)
                 )
                 .divide(
                         BigDecimal.valueOf(100),
