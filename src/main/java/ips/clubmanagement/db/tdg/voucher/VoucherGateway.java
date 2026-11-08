@@ -26,4 +26,18 @@ public interface VoucherGateway {
             int purchaseId,
             Connection conn
     ) throws PersistenceException;
+
+    List<VoucherDto> findByMemberId(
+            int memberId,
+            Connection conn
+    ) throws PersistenceException;
+
+
+    record VoucherUseCountDto(Long usedUses) {}
+
+    long countUsesByVoucherId(
+            int voucherId,
+            Connection conn
+    ) throws PersistenceException;
+
 }
