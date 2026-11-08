@@ -1,6 +1,10 @@
 package ips.clubmanagement.ui.member.course;
 
 import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.entity.MemberCourseStatus;
+import ips.clubmanagement.model.entity.Course;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.course.CourseService.MemberCourse;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
@@ -11,9 +15,18 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     private JPanel centerPanel;
+    private JTable availableTable;
+    private JTable enrolledTable;
+    private final List<MemberCourse> availableCourses = new ArrayList<>();
+    private final List<MemberCourse> enrolledCourses = new ArrayList<>();
 
     public MemberCoursesPanel(MemberPanel parent) {
         super(parent);
@@ -32,13 +45,23 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         centerPanel = new JPanel(new BorderLayout(10, 15));
         centerPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         JPanel header = new JPanel(new BorderLayout(0, 10));
-        header.add(new JLabel("Vista preliminar: la consulta de datos y las acciones aún no están disponibles."),
+        header.add(new JLabel("Las acciones de inscripción y los filtros aún no están disponibles."),
                 BorderLayout.NORTH);
         header.add(createFiltersPanel(), BorderLayout.CENTER);
         centerPanel.add(header, BorderLayout.NORTH);
         JPanel lists = new JPanel(new GridLayout(1, 2, 25, 0));
         lists.add(createAvailableCoursesPanel());
         lists.add(createEnrolledCoursesPanel());
+        availableTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting() && availableTable.getSelectedRow() >= 0) {
+                enrolledTable.clearSelection();
+            }
+        });
+        enrolledTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting() && enrolledTable.getSelectedRow() >= 0) {
+                availableTable.clearSelection();
+            }
+        });
         centerPanel.add(lists, BorderLayout.CENTER);
         return centerPanel;
     }
@@ -68,6 +91,7 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     private JPanel createAvailableCoursesPanel() {
         JPanel panel = createListPanel("Cursillos disponibles y en curso");
         JTable table = createTable(new String[]{"Cursillo", "Horario"});
+        availableTable = table;
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -80,6 +104,7 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     private JPanel createEnrolledCoursesPanel() {
         JPanel panel = createListPanel("Mis cursillos y lista de espera");
         JTable table = createTable(new String[]{"Cursillo", "Horario", "Estado de inscripción"});
+        enrolledTable = table;
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         actions.add(createMoreInfoButton(table, true));
@@ -110,17 +135,15 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         if (row < 0) {
             return;
         }
-        JPanel details = createDetailsPanel(String.valueOf(table.getValueAt(row, 0)),
-                String.valueOf(table.getValueAt(row, 1)));
+        MemberCourse entry = (hasStatus ? enrolledCourses : availableCourses).get(table.convertRowIndexToModel(row));
+        JPanel details = createDetailsPanel(entry);
         if (hasStatus) {
             String status = String.valueOf(table.getValueAt(row, 2));
             details.add(new JLabel("Estado de inscripción:"));
             details.add(new JLabel(status));
             if ("En lista de espera".equalsIgnoreCase(status)) {
-                details.add(new JLabel("Lista de espera:"));
-                details.add(new JLabel("—"));
                 details.add(new JLabel("Posición en lista de espera:"));
-                details.add(new JLabel("—"));
+                details.add(new JLabel(String.valueOf(entry.waitingPosition())));
                 details.add(createDisabledButton("Salir de la lista de espera"));
             }
         }
@@ -128,17 +151,56 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
                 JOptionPane.PLAIN_MESSAGE);
     }
 
-    private JPanel createDetailsPanel(String name, String schedule) {
+    private JPanel createDetailsPanel(MemberCourse entry) {
+        Course course = entry.course();
         JPanel details = new JPanel(new GridLayout(0, 2, 10, 6));
         for (String[] field : new String[][]{
-                {"Cursillo:", name}, {"Horario:", schedule}, {"Deporte:", "—"},
-                {"Instalación:", "—"}, {"Plazas libres:", "—"}, {"Entrenador:", "—"},
-                {"Inicio:", "—"}, {"Fin:", "—"}, {"Días:", "—"}, {"Descripción:", "—"}
+                {"Cursillo:", course.getName()}, {"Horario:", schedule(course)}, {"Deporte:", course.getSport()},
+                {"Instalación:", course.getFacility().getName()}, {"Plazas libres:", String.valueOf(entry.availablePlaces())},
+                {"Entrenador:", course.getTrainer().getName()}, {"Inicio:", course.getStartDate().toString()},
+                {"Fin:", course.getEndDate().toString()}, {"Días:", days(course)},
+                {"Descripción:", course.getDescription() == null ? "—" : course.getDescription()}
         }) {
             details.add(new JLabel(field[0]));
             details.add(new JLabel(field[1]));
         }
         return details;
+    }
+
+    @Override
+    public void onShow(Member member) {
+        getCenterPanel();
+        availableCourses.clear();
+        enrolledCourses.clear();
+        DefaultTableModel availableModel = (DefaultTableModel) availableTable.getModel();
+        DefaultTableModel enrolledModel = (DefaultTableModel) enrolledTable.getModel();
+        availableModel.setRowCount(0);
+        enrolledModel.setRowCount(0);
+        try {
+            for (MemberCourse entry : Factories.service.createCourseService().findCoursesForMember(member.getId())) {
+                Course course = entry.course();
+                if (entry.status() == MemberCourseStatus.NOT_ENROLLED) {
+                    availableCourses.add(entry);
+                    availableModel.addRow(new Object[]{course.getName(), schedule(course)});
+                } else {
+                    enrolledCourses.add(entry);
+                    String status = entry.status() == MemberCourseStatus.ENROLLED ? "Inscrito" : "En lista de espera";
+                    enrolledModel.addRow(new Object[]{course.getName(), schedule(course), status});
+                }
+            }
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al consultar cursillos", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private String schedule(Course course) {
+        return days(course) + " " + course.getStartTime() + " - " + course.getEndTime();
+    }
+
+    private String days(Course course) {
+        return course.getDaysOfWeek().stream().sorted()
+                .map(day -> day.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es-ES")))
+                .collect(Collectors.joining(", "));
     }
 
     private JPanel createListPanel(String title) {
