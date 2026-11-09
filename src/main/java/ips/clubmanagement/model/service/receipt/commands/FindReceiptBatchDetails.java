@@ -8,13 +8,18 @@ import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchDto;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway.ReceiptBatchItemDto;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.service.command.Command;
+import ips.clubmanagement.model.service.receipt.BankResponseFileGenerator;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
+import ips.clubmanagement.model.service.receipt.SepaConfig;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -59,6 +64,16 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                     .add(line);
         }
 
+        Map<Integer, List<RetroactiveFeeDto>> feesByReceipt = new HashMap<>();
+        for (RetroactiveFeeDto fee : Factories.persistence.createRetroactiveFeeGateway().findAll(conn)) {
+            if (fee.receiptId() == null) {
+                continue;
+            }
+            feesByReceipt
+                    .computeIfAbsent(fee.receiptId(), ignored -> new ArrayList<>())
+                    .add(fee);
+        }
+
         Map<Integer, String> fileNameByReceipt = new HashMap<>();
         for (BankFileDto bankFile : Factories.persistence.createBankFileGateway().findByBatchId(batchId, conn)) {
             fileNameByReceipt.put(bankFile.receiptId(), bankFile.fileName());
@@ -76,8 +91,9 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                     receipt.id(),
                     receipt.memberId(),
                     memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
-                    FindPendingReceiptsForBatch.concept(
+                    ReceiptConcept.format(
                             linesByReceipt.getOrDefault(receipt.id(), List.of()),
+                            feesByReceipt.getOrDefault(receipt.id(), List.of()),
                             courseNames),
                     receipt.emissionDate(),
                     receipt.valueDate(),
@@ -99,6 +115,18 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
 
-        return new BatchDetails(batch.id(), batch.createdAt(), receipts, total, fileNames);
+        Path responseFile = SepaConfig.exportDirectory()
+                .resolve(BankResponseFileGenerator.fileName(batchId));
+        String bankResponseFileName = Files.exists(responseFile)
+                ? responseFile.getFileName().toString()
+                : null;
+
+        return new BatchDetails(
+                batch.id(),
+                batch.createdAt(),
+                receipts,
+                total,
+                fileNames,
+                bankResponseFileName);
     }
 }

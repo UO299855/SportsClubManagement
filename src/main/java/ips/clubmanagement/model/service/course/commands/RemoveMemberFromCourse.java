@@ -27,7 +27,7 @@ public class RemoveMemberFromCourse implements Command<Void> {
         if (inscriptions.isEmpty() && waiting.isEmpty()) {
             throw new BusinessException("El socio no está inscrito ni en espera en el cursillo.");
         }
-        inscriptions.forEach(entry -> gateway.delete(entry.id(), conn));
+        inscriptions.forEach(entry -> gateway.deactivate(entry.id(), conn));
         waiting.ifPresent(entry -> gateway.deleteWaitingMember(entry.id(), conn));
         fillAvailablePlaces(courseId, course, conn);
         return null;
