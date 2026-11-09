@@ -117,8 +117,17 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton remove = new JButton("Darse de baja / salir de la lista de espera");
         remove.setEnabled(false);
-        table.getSelectionModel().addListSelectionListener(event ->
-                remove.setEnabled(table.getSelectedRow() >= 0));
+        table.getSelectionModel().addListSelectionListener(event -> {
+            int row = table.getSelectedRow();
+            remove.setEnabled(row >= 0);
+            if (row < 0) {
+                remove.setText("Darse de baja / salir de la lista de espera");
+            } else if ("En lista de espera".equals(table.getValueAt(row, 2))) {
+                remove.setText("Salir de la lista de espera");
+            } else {
+                remove.setText("Darse de baja");
+            }
+        });
         remove.addActionListener(event -> {
             int row = table.getSelectedRow();
             if (row >= 0) removeFromCourse(enrolledCourses.get(table.convertRowIndexToModel(row)));
@@ -172,13 +181,6 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
             if ("En lista de espera".equalsIgnoreCase(status)) {
                 details.add(new JLabel("Posición en lista de espera:"));
                 details.add(new JLabel(String.valueOf(entry.waitingPosition())));
-                JButton leave = new JButton("Salir de la lista de espera");
-                leave.addActionListener(event -> {
-                    if (removeFromCourse(entry)) {
-                        SwingUtilities.getWindowAncestor(leave).dispose();
-                    }
-                });
-                details.add(leave);
             }
         }
         JOptionPane.showMessageDialog(centerPanel, details, "Información del cursillo",

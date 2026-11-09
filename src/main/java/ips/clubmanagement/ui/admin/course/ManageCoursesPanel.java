@@ -34,6 +34,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
     private static final String NEW_COURSE = "Nuevo cursillo";
 
     private JPanel centerPanel;
+    private JPanel courseInformationPanel;
     private final Course newCourse = new Course();
     private final JComboBox<Course> courseComboBox = new JComboBox<>();
     private final JTextField nameField = new JTextField(20);
@@ -48,6 +49,8 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
     private final JComboBox<Employee> trainerComboBox = new JComboBox<>();
     private final JComboBox<Facility> facilityComboBox = new JComboBox<>();
     private final JList<String> waitingList = new JList<>();
+    private final JScrollPane waitingListScroll = new JScrollPane(waitingList);
+    private final JLabel waitingListLabel = new JLabel("Lista de espera:");
     private final JLabel availablePlacesLabel = new JLabel(" ");
     private final JButton saveButton = new JButton("Guardar");
     private final JButton enrolledMembersButton = new JButton("Ver socios inscritos");
@@ -68,7 +71,12 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         panel.setLayout(new BorderLayout(0, 20));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JPanel content = new JPanel(new BorderLayout(0, 20));
+        JPanel content = new JPanel(new BorderLayout(0, 20)) {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(700, super.getPreferredSize().height);
+            }
+        };
 
         JPanel selector = new JPanel(new BorderLayout(0, 8));
         selector.add(new JLabel("Cursillo:"), BorderLayout.NORTH);
@@ -78,8 +86,6 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         courseComboBox.setPreferredSize(new Dimension(320, 28));
         JPanel comboPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         comboPanel.add(courseComboBox);
-        comboPanel.add(Box.createHorizontalStrut(10));
-        comboPanel.add(enrolledMembersButton);
         selector.add(comboPanel, BorderLayout.CENTER);
         content.add(selector, BorderLayout.NORTH);
 
@@ -104,6 +110,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         endTimePicker.setToolTipText("Hora de fin (HH:mm)");
         addDetail(details, "Horario (inicio / fin):", hours);
         placesSpinner.setEditor(new JSpinner.NumberEditor(placesSpinner, "0"));
+        getPlacesField().setHorizontalAlignment(JTextField.LEFT);
         NumberFormatter placesFormatter = (NumberFormatter) getPlacesField().getFormatter();
         placesFormatter.setAllowsInvalid(true);
         placesFormatter.setCommitsOnValidEdit(true);
@@ -114,11 +121,15 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         ComboUtil.setComboBoxDisplay(facilityComboBox,
                 facility -> facility.getName() + " (aforo: " + facility.getCapacity() + ")");
 
+        JPanel formActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        saveButton.setEnabled(false);
+        formActions.add(saveButton);
+        addDetail(details, "", formActions);
+
         JPanel information = new JPanel(new BorderLayout(0, 20));
         information.add(details, BorderLayout.NORTH);
         information.add(createWaitingListPanel(), BorderLayout.CENTER);
         content.add(information, BorderLayout.CENTER);
-        content.setPreferredSize(new Dimension(700, content.getPreferredSize().height));
 
         JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         wrapper.add(content);
@@ -163,18 +174,22 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
 
     private JPanel createWaitingListPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 8));
-        JPanel header = new JPanel(new BorderLayout(10, 0));
-        header.add(new JLabel("Lista de espera:"), BorderLayout.WEST);
-        saveButton.setEnabled(false);
-        header.add(saveButton, BorderLayout.EAST);
-        JPanel controls = new JPanel(new BorderLayout(0, 8));
-        controls.add(header, BorderLayout.NORTH);
-        controls.add(availablePlacesLabel, BorderLayout.CENTER);
+        courseInformationPanel = panel;
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder("Inscripciones"),
+                new EmptyBorder(10, 10, 10, 10)));
+        panel.setVisible(false);
+        JPanel enrolledControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        enrolledControls.add(enrolledMembersButton);
+        JPanel controls = new JPanel(new GridLayout(0, 1, 0, 8));
+        controls.add(availablePlacesLabel);
+        controls.add(enrolledControls);
+        controls.add(waitingListLabel);
         panel.add(controls, BorderLayout.NORTH);
 
         waitingList.setVisibleRowCount(5);
         waitingList.setEnabled(false);
-        panel.add(new JScrollPane(waitingList), BorderLayout.CENTER);
+        panel.add(waitingListScroll, BorderLayout.CENTER);
         return panel;
     }
 
@@ -227,6 +242,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         if (loadingData) return;
         Course selected = (Course) courseComboBox.getSelectedItem();
         enrolledMembersButton.setEnabled(selected != null && selected.getId() != null);
+        courseInformationPanel.setVisible(selected != null && selected.getId() != null);
         boolean newCourse = selected == this.newCourse;
         if (newCourse) clearForm();
         loadingData = true;
@@ -276,10 +292,11 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
     private void loadWaitingList() {
         if (loadingData) return;
         waitingList.setListData(new String[0]);
+        waitingListScroll.setVisible(false);
+        waitingListLabel.setText("Lista de espera:");
         availablePlacesLabel.setText(" ");
         Course selected = (Course) courseComboBox.getSelectedItem();
         if (selected == null || selected.getId() == null) {
-            waitingList.setListData(new String[]{"Selecciona un cursillo para consultar su lista de espera."});
             waitingList.setEnabled(false);
             return;
         }
@@ -292,9 +309,13 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
                     .map(member -> member.position() + ". " + member.memberName()
                             + " — Solicitud: " + member.requestedAt().format(format))
                     .toArray(String[]::new);
-            waitingList.setListData(rows.length == 0 ? new String[]{"No hay socios en espera."} : rows);
+            waitingList.setListData(rows);
+            waitingListLabel.setText(rows.length == 0
+                    ? "Lista de espera: No hay socios en espera" : "Lista de espera:");
+            waitingListScroll.setVisible(rows.length > 0);
         } catch (RuntimeException exception) {
             waitingList.setEnabled(false);
+            waitingListLabel.setText("Lista de espera: No disponible");
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(), "Error al cargar la lista de espera",
                     JOptionPane.ERROR_MESSAGE);
         }
