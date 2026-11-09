@@ -66,17 +66,27 @@ public class CreateReservation implements Command<Integer> {
 
         // Find the requested facility
         var facility = facilities.findById(facilityId, conn)
-                .orElseThrow(() -> new BusinessException("Facility does not exist"));
+                .orElseThrow(() -> new BusinessException(
+                        "Facility does not exist"));
 
-        // TODO: Confirm 24-hour and group-size restrictions
         // Check overlapping reservations
         if (!new IsTimeSlotFree(facilityId, start, durationHours).execute(conn)) {
-            throw new BusinessException("The selected time slot is not available");
+            throw new BusinessException(
+                    "The selected time slot is not available");
         }
 
+        // Enforce the 24-hour restriction
+        if (!new CheckReservationCooldown(facilityId, start, memberIds)
+                .execute(conn)) {
+            throw new BusinessException(
+                    "A participant has another reservation within 24 hours");
+        }
+
+        // TODO: Validate activity-specific group size
         // Validate every participant's vouchers
         if (!new CheckReservationVouchers(facilityId, memberIds).execute(conn)) {
-            throw new BusinessException("A participant has no available voucher");
+            throw new BusinessException(
+                    "A participant has no available voucher");
         }
 
         // Select one available voucher per participant
@@ -113,7 +123,7 @@ public class CreateReservation implements Command<Integer> {
                 throw new BusinessException("Could not register participant");
             }
 
-            // Consume the selected voucher
+            // Consume one voucher use
             int used = vouchers.addUse(
                     selectedVouchers.get(memberId),
                     facilityId,
@@ -135,9 +145,10 @@ public class CreateReservation implements Command<Integer> {
 
         for (var voucher : vouchers.findByMemberId(memberId, conn)) {
 
-            var type = voucherTypes.findById(voucher.voucherTypeId(), conn)
-                    .orElseThrow(() -> new BusinessException(
-                            "Voucher type does not exist"));
+            var type = voucherTypes.findById(
+                    voucher.voucherTypeId(), conn
+            ).orElseThrow(() -> new BusinessException(
+                    "Voucher type does not exist"));
 
             if (!Objects.equals(facilityType, type.facilityType())
                     || type.includedUses() == null
