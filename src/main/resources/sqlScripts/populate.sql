@@ -839,7 +839,7 @@ VALUES
         '18:00', '19:00', 15, 3, 2
     ),
     (
-        'Tenis Iniciación',
+        'Tenis iniciación - Grupo 1',
         'Tenis',
         'Cursillo mensual de iniciación al tenis.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -1015,21 +1015,33 @@ INSERT INTO course (
     start_time, end_time, max_places, trainer_id, facility_id
 )
 VALUES
-    ('Natación iniciación', 'Natación', 'Aprendizaje de las técnicas básicas de natación.',
+    ('Natación iniciación - Grupo 1', 'Natación', 'Aprendizaje de las técnicas básicas de natación.',
      CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:00', '11:00', 12, 10, 1),
-    ('Iniciación a aquagym', 'Aquagym', 'Ejercicio suave en el agua.',
+    ('Iniciación a aquagym - Grupo 1', 'Aquagym', 'Ejercicio suave en el agua.',
      CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:30', '11:30', 10, 12, 1),
-    ('Pilates para mejorar la postura', 'Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+    ('Pilates para mejorar la postura - Grupo 1', 'Pilates', 'Movilidad, postura y fortalecimiento muscular.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, '17:00', '18:00', 15, 11, 4),
     ('Fuerza y resistencia funcional', 'Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, '18:00', '19:00', 20, 11, 4),
-    ('Tenis iniciación', 'Tenis', 'Introducción al tenis en grupos reducidos.',
+    ('Tenis iniciación - Grupo 2', 'Tenis', 'Introducción al tenis en grupos reducidos.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
-     FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5);
+     FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5),
+    ('Natación iniciación - Grupo 2', 'Natación', 'Aprendizaje de las técnicas básicas de natación.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, '09:00', '10:00', 12, 10, 1),
+    ('Iniciación a aquagym - Grupo 2', 'Aquagym', 'Ejercicio suave en el agua.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '12:00', '13:00', 10, 12, 1),
+    ('Pilates para mejorar la postura - Grupo 2', 'Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, '15:00', '16:00', 15, 11, 4),
+    ('Natación adultos - Grupo 1', 'Natación', 'Clases de natación para adultos en grupos reducidos.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, '09:00', '10:00', 4, 10, 1);
 
 -- Cursillo 9 completo, con tres socios en una única lista de espera.
 -- Se reutilizan los socios existentes; la espera no genera inscripciones ni recibos.
@@ -1069,6 +1081,31 @@ VALUES ('Socio mayor', '1950-01-10', FALSE, 'ES4321000418455000000002', '3333333
 -- Adulto y familia numerosa (+5 %)
 INSERT INTO club_member (name, birth_date, large_family, iban, nif)
 VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A');
+
+-- Cursillo de natación completo, con cuatro socios en lista de espera.
+INSERT INTO club_member (name, birth_date, large_family, nif) VALUES
+    ('Alba Romero', '1991-04-12', FALSE, '21000001N'),
+    ('Sergio Vega', '1987-07-19', FALSE, '21000002J'),
+    ('Clara Iglesias', '1994-02-08', FALSE, '21000003Z'),
+    ('Diego Castro', '1989-10-21', FALSE, '21000004S'),
+    ('Paula Navarro', '1996-03-14', FALSE, '21000005Q'),
+    ('Andrés Molina', '1990-09-30', FALSE, '21000006V'),
+    ('Nuria Blanco', '1993-11-05', FALSE, '21000007H'),
+    ('Rubén Prieto', '1986-06-17', FALSE, '21000008L');
+
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
+FROM club_member m CROSS JOIN course c
+WHERE c.name = 'Natación adultos - Grupo 1'
+  AND m.nif IN ('21000001N', '21000002J', '21000003Z', '21000004S');
+
+INSERT INTO course_waiting_list (member_id, course_id, requested_at)
+SELECT m.id, c.id,
+       DATEADD('HOUR', CASE m.nif WHEN '21000005Q' THEN -4 WHEN '21000006V' THEN -3
+                                  WHEN '21000007H' THEN -2 ELSE -1 END, CURRENT_TIMESTAMP)
+FROM club_member m CROSS JOIN course c
+WHERE c.name = 'Natación adultos - Grupo 1'
+  AND m.nif IN ('21000005Q', '21000006V', '21000007H', '21000008L');
 
 
 -- =========================================================

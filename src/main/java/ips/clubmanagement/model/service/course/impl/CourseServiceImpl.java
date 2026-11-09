@@ -1,6 +1,7 @@
 package ips.clubmanagement.model.service.course.impl;
 
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.course.CourseService;
@@ -66,5 +67,21 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public List<MemberCourse> findCoursesForMember(int memberId, String sport) {
         return CommandExecutor.execute(new FindMemberCourses(memberId, sport));
+    }
+
+    @Override
+    public List<PendingAssignment> findPendingAssignments(int memberId) {
+        return CommandExecutor.execute(conn -> Factories.persistence.createCourseWaitingListGateway()
+                .findPendingAssignments(memberId, conn).stream()
+                .map(entry -> new PendingAssignment(entry.id(), entry.courseName())).toList());
+    }
+
+    @Override
+    public void acknowledgeAssignment(int memberId, int assignmentId) {
+        CommandExecutor.execute(conn -> {
+            Factories.persistence.createCourseWaitingListGateway()
+                    .deletePendingAssignment(assignmentId, memberId, conn);
+            return null;
+        });
     }
 }

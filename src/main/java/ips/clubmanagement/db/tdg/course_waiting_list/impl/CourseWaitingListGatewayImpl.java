@@ -29,4 +29,27 @@ public class CourseWaitingListGatewayImpl implements CourseWaitingListGateway {
     public boolean deleteWaitingMember(int id, Connection conn) {
         return AppDatabase.executeUpdate(QUERIES.getProperty("courseWaitingList.deleteWaitingMember"), conn, id) > 0;
     }
+
+    @Override
+    public boolean markAssigned(int id, Connection conn) {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("courseWaitingList.markAssigned"), conn, id) > 0;
+    }
+
+    @Override
+    public List<PendingAssignmentDto> findPendingAssignments(int memberId, Connection conn) {
+        return AppDatabase.executeQueryPojo(PendingAssignmentDto.class,
+                QUERIES.getProperty("courseWaitingList.findPendingAssignments"), conn, memberId);
+    }
+
+    @Override
+    public boolean deletePendingAssignment(int id, int memberId, Connection conn) {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("courseWaitingList.deletePendingAssignment"),
+                conn, id, memberId) > 0;
+    }
+
+    @Override
+    public boolean deletePendingAssignmentForCourse(int courseId, int memberId, Connection conn) {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("courseWaitingList.deletePendingAssignmentForCourse"),
+                conn, courseId, memberId) > 0;
+    }
 }

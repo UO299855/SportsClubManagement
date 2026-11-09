@@ -205,7 +205,22 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     public void onShow(Member member) {
         getCenterPanel();
         currentMember = member;
-        loadCourses();
+        if (loadCourses()) showPendingAssignments();
+    }
+
+    private void showPendingAssignments() {
+        try {
+            var service = Factories.service.createCourseService();
+            for (var assignment : service.findPendingAssignments(currentMember.getId())) {
+                JOptionPane.showMessageDialog(centerPanel,
+                        "Se te ha asignado una plaza en el cursillo " + assignment.courseName() + ".",
+                        "Plaza asignada", JOptionPane.INFORMATION_MESSAGE);
+                service.acknowledgeAssignment(currentMember.getId(), assignment.id());
+            }
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(),
+                    "Error al consultar los avisos", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private boolean loadCourses() {

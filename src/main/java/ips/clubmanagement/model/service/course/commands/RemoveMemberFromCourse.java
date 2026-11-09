@@ -30,6 +30,7 @@ public class RemoveMemberFromCourse implements Command<Void> {
         }
         inscriptions.forEach(entry -> gateway.deactivate(entry.id(), conn));
         waiting.ifPresent(entry -> waitingList.deleteWaitingMember(entry.id(), conn));
+        waitingList.deletePendingAssignmentForCourse(courseId, memberId, conn);
         fillAvailablePlaces(courseId, course, conn);
         return null;
     }
@@ -40,7 +41,9 @@ public class RemoveMemberFromCourse implements Command<Void> {
         for (var waiting : gateway.findWaitingList(courseId, conn)) {
             if (available <= 0) break;
             CourseInscriptionPeriod.enroll(courseId, waiting.memberId(), conn);
-            gateway.deleteWaitingMember(waiting.id(), conn);
+            if (!gateway.markAssigned(waiting.id(), conn)) {
+                throw new BusinessException("No se ha podido actualizar la lista de espera.");
+            }
             available--;
         }
     }
