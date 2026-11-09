@@ -1,0 +1,630 @@
+package ips.clubmanagement.ui.member.reservation;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JList;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.ListSelectionModel;
+import javax.swing.SpinnerDateModel;
+import javax.swing.SwingConstants;
+
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.FacilityType;
+import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.service.facilty.FacilityService;
+import ips.clubmanagement.model.service.member.MemberService;
+import ips.clubmanagement.model.service.reservation.ReservationService;
+import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.member.MemberPanel;
+import ips.clubmanagement.ui.util.ComboUtil;
+
+public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
+
+    private static final String TITLE = "Reservar instalación";
+
+    private static final Set<FacilityType> RESERVABLE_TYPES =
+            Set.of(
+                    FacilityType.POOL,
+                    FacilityType.GYM,
+                    FacilityType.PADEL,
+                    FacilityType.FOOTBALL
+            );
+
+    private final FacilityService facilityService =
+            Factories.service.createFacilityService();
+
+    private final MemberService memberService =
+            Factories.service.createMemberService();
+
+    private final ReservationService reservationService =
+            Factories.service.createReservationService();
+
+    private Member member;
+    private JPanel centerPanel;
+    private JPanel participantsPanel;
+
+    private JComboBox<Facility> facilityCombo;
+    private JSpinner dateSpinner;
+    private JComboBox<String> timeCombo;
+    private JComboBox<Integer> durationCombo;
+    private JList<Member> participantsList;
+
+    private JLabel memberLabel;
+    private JLabel infoLabel;
+    private JLabel resultLabel;
+
+    private JButton checkButton;
+    private JButton reserveButton;
+
+    public MakeReservationPanel(MemberPanel parent) {
+        super(parent);
+    }
+
+    @Override
+    public String getScreenTitle() {
+        return TITLE;
+    }
+
+    @Override
+    public boolean isAvailable(Member selected) {
+        return selected != null && selected.getId() != null;
+    }
+
+    @Override
+    public JPanel getCenterPanel() {
+
+        if (centerPanel != null) {
+            return centerPanel;
+        }
+
+        centerPanel = new JPanel(new BorderLayout(10, 15));
+        centerPanel.setBorder(
+                BorderFactory.createEmptyBorder(15, 20, 20, 20)
+        );
+
+        memberLabel = new JLabel("Socio: -");
+        centerPanel.add(memberLabel, BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(
+                BorderFactory.createTitledBorder("Datos de la reserva")
+        );
+
+        facilityCombo = new JComboBox<>();
+        ComboUtil.setComboBoxDisplay(
+                facilityCombo,
+                Facility::getName
+        );
+        facilityCombo.addActionListener(e -> {
+            updateFacilitySelection();
+            invalidateCheck();
+        });
+
+        infoLabel = new JLabel("Selecciona una instalación.");
+
+        // Date selector
+        dateSpinner = new JSpinner(
+                new SpinnerDateModel()
+        );
+        JSpinner.DateEditor dateEditor =
+                new JSpinner.DateEditor(dateSpinner, "dd/MM/yyyy");
+        dateSpinner.setEditor(dateEditor);
+        dateSpinner.addChangeListener(e -> invalidateCheck());
+
+        // Time selector
+        timeCombo = new JComboBox<>();
+        loadTimeOptions();
+        timeCombo.addActionListener(e -> invalidateCheck());
+
+        // Duration selector
+        durationCombo = new JComboBox<>(
+                new Integer[]{1, 2, 3, 4}
+        );
+        durationCombo.addActionListener(e -> invalidateCheck());
+
+        participantsList = new JList<>(
+                new DefaultListModel<>()
+        );
+        participantsList.setVisibleRowCount(7);
+        participantsList.setSelectionMode(
+                ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
+        );
+        participantsList.setCellRenderer(
+                new DefaultListCellRenderer() {
+                    @Override
+                    public java.awt.Component getListCellRendererComponent(
+                            JList<?> list,
+                            Object value,
+                            int index,
+                            boolean isSelected,
+                            boolean cellHasFocus) {
+
+                        JLabel label = (JLabel) super.getListCellRendererComponent(
+                                list,
+                                value,
+                                index,
+                                isSelected,
+                                cellHasFocus
+                        );
+
+                        if (value instanceof Member m) {
+                            label.setText(
+                                    m.getName() + " (#" + m.getId() + ")"
+                            );
+                        }
+
+                        return label;
+                    }
+                }
+        );
+        participantsList.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                invalidateCheck();
+            }
+        });
+
+        participantsPanel = new JPanel(new BorderLayout(0, 5));
+        participantsPanel.add(
+                new JLabel("Otros participantes (el socio actual está incluido):"),
+                BorderLayout.NORTH
+        );
+        participantsPanel.add(
+                new JScrollPane(participantsList),
+                BorderLayout.CENTER
+        );
+        participantsPanel.add(
+                new JLabel(
+                        "Selecciona varios socios manteniendo pulsado Ctrl.",
+                        SwingConstants.LEFT
+                ),
+                BorderLayout.SOUTH
+        );
+
+        addRow(form, 0, new JLabel("Instalación:"));
+        addRow(form, 1, facilityCombo);
+        addRow(form, 2, infoLabel);
+
+        addRow(form, 3, new JLabel("Fecha:"));
+        addRow(form, 4, dateSpinner);
+
+        addRow(form, 5, new JLabel("Hora:"));
+        addRow(form, 6, timeCombo);
+
+        addRow(form, 7, new JLabel("Duración (horas):"));
+        addRow(form, 8, durationCombo);
+
+        addRow(form, 9, participantsPanel);
+
+        centerPanel.add(
+                new JScrollPane(form),
+                BorderLayout.CENTER
+        );
+
+        checkButton = new JButton("Comprobar disponibilidad y bonos");
+        checkButton.addActionListener(e -> checkReservation());
+
+        reserveButton = new JButton("Confirmar reserva");
+        reserveButton.setEnabled(false);
+        reserveButton.addActionListener(e -> createReservation());
+
+        JPanel buttons = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT)
+        );
+        buttons.add(checkButton);
+        buttons.add(reserveButton);
+
+        resultLabel = new JLabel(
+                "Comprueba el horario y los bonos antes de reservar."
+        );
+
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.add(resultLabel, BorderLayout.NORTH);
+        bottom.add(buttons, BorderLayout.SOUTH);
+
+        centerPanel.add(bottom, BorderLayout.SOUTH);
+
+        updateFacilitySelection();
+
+        return centerPanel;
+    }
+
+    private void addRow(
+            JPanel form,
+            int row,
+            java.awt.Component component) {
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.weightx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.insets = new Insets(6, 10, 6, 10);
+
+        form.add(component, gbc);
+    }
+
+    private void loadTimeOptions() {
+        timeCombo.removeAllItems();
+
+        for (int hour = 9; hour <= 20; hour++) {
+            timeCombo.addItem(String.format("%02d:00", hour));
+            if (hour != 20) {
+                timeCombo.addItem(String.format("%02d:30", hour));
+            }
+        }
+    }
+
+    @Override
+    public void onShow(Member selected) {
+
+        member = selected;
+
+        memberLabel.setText(
+                member == null
+                        ? "Socio: -"
+                        : "Socio: " + member.getName()
+        );
+
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        Date defaultDate = Date.from(
+                tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant()
+        );
+        dateSpinner.setValue(defaultDate);
+
+        timeCombo.setSelectedItem("10:00");
+        durationCombo.setSelectedItem(1);
+
+        loadFacilities();
+        loadMembers();
+
+        updateFacilitySelection();
+        invalidateCheck();
+    }
+
+    @Override
+    public void onLeave() {
+        member = null;
+        invalidateCheck();
+    }
+
+    private void loadFacilities() {
+
+        facilityCombo.removeAllItems();
+
+        try {
+            var facilities = facilityService
+                    .getAllFacilities()
+                    .stream()
+                    .filter(f -> f.getId() != null
+                            && RESERVABLE_TYPES.contains(f.getType()))
+                    .sorted(Comparator.comparing(Facility::getName))
+                    .toList();
+
+            for (Facility facility : facilities) {
+                facilityCombo.addItem(facility);
+            }
+
+            checkButton.setEnabled(
+                    member != null && !facilities.isEmpty()
+            );
+
+        } catch (RuntimeException e) {
+            checkButton.setEnabled(false);
+            showError("No se han podido cargar las instalaciones.", e);
+        }
+    }
+
+    private void loadMembers() {
+
+        DefaultListModel<Member> model =
+                (DefaultListModel<Member>) participantsList.getModel();
+
+        model.clear();
+
+        try {
+            memberService.findAll()
+                    .stream()
+                    .filter(m -> m.getId() != null
+                            && (member == null
+                            || !m.getId().equals(member.getId())))
+                    .sorted(Comparator.comparing(Member::getName))
+                    .forEach(model::addElement);
+
+        } catch (RuntimeException e) {
+            showError("No se han podido cargar los socios.", e);
+        }
+    }
+
+    private void updateFacilitySelection() {
+
+        if (participantsPanel == null) {
+            return;
+        }
+
+        Facility facility =
+                (Facility) facilityCombo.getSelectedItem();
+
+        boolean group = isGroupFacility(facility);
+
+        participantsPanel.setVisible(group);
+        participantsList.clearSelection();
+
+        if (facility == null) {
+            infoLabel.setText("No hay instalación seleccionada.");
+        } else if (group) {
+            int minimum = facility.getType() == FacilityType.PADEL
+                    ? 2
+                    : 14;
+
+            infoLabel.setText(
+                    "Grupal. Mínimo " + minimum
+                            + " socios; capacidad: "
+                            + facility.getCapacity()
+            );
+        } else {
+            infoLabel.setText(
+                    "Individual: solo el socio actual."
+            );
+        }
+
+        participantsPanel.revalidate();
+        participantsPanel.repaint();
+    }
+
+    private boolean isGroupFacility(Facility facility) {
+        return facility != null
+                && (facility.getType() == FacilityType.PADEL
+                || facility.getType() == FacilityType.FOOTBALL);
+    }
+
+    private List<Integer> getParticipantIds() {
+
+        if (member == null || member.getId() == null) {
+            throw new IllegalArgumentException(
+                    "No hay un socio seleccionado."
+            );
+        }
+
+        List<Integer> ids = new ArrayList<>();
+        ids.add(member.getId());
+
+        if (isGroupFacility(
+                (Facility) facilityCombo.getSelectedItem())) {
+
+            for (Member selected :
+                    participantsList.getSelectedValuesList()) {
+                ids.add(selected.getId());
+            }
+        }
+
+        return ids;
+    }
+
+    private LocalDateTime getRequestedStart() {
+
+        Date selectedDate = (Date) dateSpinner.getValue();
+        LocalDate localDate = Instant.ofEpochMilli(selectedDate.getTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        String selectedTime = (String) timeCombo.getSelectedItem();
+
+        if (selectedTime == null || selectedTime.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Selecciona una hora."
+            );
+        }
+
+        LocalTime localTime = LocalTime.parse(selectedTime);
+
+        LocalDateTime start = LocalDateTime.of(localDate, localTime);
+
+        if (start.isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException(
+                    "La fecha y hora deben ser futuras."
+            );
+        }
+
+        return start;
+    }
+
+    private int getDurationHours() {
+
+        Integer duration = (Integer) durationCombo.getSelectedItem();
+
+        if (duration == null || duration <= 0) {
+            throw new IllegalArgumentException(
+                    "Selecciona una duración válida."
+            );
+        }
+
+        return duration;
+    }
+
+    private void checkReservation() {
+
+        invalidateCheck();
+
+        try {
+            Facility facility =
+                    (Facility) facilityCombo.getSelectedItem();
+
+            if (facility == null) {
+                throw new IllegalArgumentException(
+                        "Selecciona una instalación."
+                );
+            }
+
+            LocalDateTime start = getRequestedStart();
+            int duration = getDurationHours();
+            List<Integer> participants = getParticipantIds();
+
+            int minimum = facility.getType() == FacilityType.PADEL
+                    ? 2
+                    : facility.getType() == FacilityType.FOOTBALL
+                    ? 14
+                    : 1;
+
+            if (participants.size() < minimum
+                    || participants.size() > facility.getCapacity()) {
+
+                throw new IllegalArgumentException(
+                        "Número de participantes no permitido para esta instalación."
+                );
+            }
+
+            if (!reservationService.isTimeSlotFree(
+                    facility.getId(),
+                    start,
+                    duration)) {
+
+                resultLabel.setText(
+                        "El horario seleccionado está ocupado."
+                );
+                return;
+            }
+
+            if (!reservationService.checkReservationVouchers(
+                    facility.getId(),
+                    participants)) {
+
+                resultLabel.setText(
+                        "Algún participante no tiene bono disponible."
+                );
+                return;
+            }
+
+            resultLabel.setText(
+                    "Horario y bonos correctos. Se validará todo al confirmar."
+            );
+            reserveButton.setEnabled(true);
+
+        } catch (Exception e) {
+            showError("No se ha podido comprobar la reserva.", e);
+        }
+    }
+
+    private void createReservation() {
+
+        if (!reserveButton.isEnabled()) {
+            return;
+        }
+
+        try {
+            Facility facility =
+                    (Facility) facilityCombo.getSelectedItem();
+
+            LocalDateTime start = getRequestedStart();
+            int duration = getDurationHours();
+            List<Integer> participants = getParticipantIds();
+
+            int answer = JOptionPane.showConfirmDialog(
+                    hostPanel.getParentWindow(),
+                    "¿Confirmar la reserva de "
+                            + facility.getName()
+                            + " para "
+                            + participants.size()
+                            + " socio(s)?\n"
+                            + "Inicio: "
+                            + start
+                            + "\n"
+                            + "Duración: "
+                            + duration
+                            + " hora(s)\n"
+                            + "Se consumirá un uso de bono por participante.",
+                    TITLE,
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+            );
+
+            if (answer != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            reserveButton.setEnabled(false);
+            checkButton.setEnabled(false);
+
+            int reservationId =
+                    reservationService.createReservation(
+                            facility.getId(),
+                            start,
+                            duration,
+                            participants
+                    );
+
+            JOptionPane.showMessageDialog(
+                    hostPanel.getParentWindow(),
+                    "Reserva registrada. Identificador: " + reservationId,
+                    TITLE,
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+            participantsList.clearSelection();
+            invalidateCheck();
+
+        } catch (Exception e) {
+
+            invalidateCheck();
+
+            showError(
+                    "No se ha podido registrar la reserva.",
+                    e
+            );
+
+        } finally {
+
+            checkButton.setEnabled(
+                    member != null
+                            && facilityCombo.getItemCount() > 0
+            );
+        }
+    }
+
+    private void invalidateCheck() {
+
+        if (reserveButton != null) {
+            reserveButton.setEnabled(false);
+        }
+
+        if (resultLabel != null) {
+            resultLabel.setText(
+                    "Comprueba el horario y los bonos antes de reservar."
+            );
+        }
+    }
+
+    private void showError(String message, Exception e) {
+
+        JOptionPane.showMessageDialog(
+                hostPanel.getParentWindow(),
+                message + "\n" + e.getMessage(),
+                TITLE,
+                JOptionPane.ERROR_MESSAGE
+        );
+    }
+}
