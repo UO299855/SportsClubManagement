@@ -76,7 +76,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
     private void onPeriodDateChange() {
         var selectedDate = getDatePicker().getDate();
         var selectedPeriod = ComboUtil.getSelected(getTimePeriodCombo());
-        if(selectedPeriod == null) throw new IllegalStateException();
+        if(selectedPeriod == null) return;
 
         var interval = selectedPeriod.getDateIntervalFor(selectedDate);
 
@@ -113,13 +113,13 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
 
     private JComboBox<Periodicity> getTimePeriodCombo() {
         if(this.periodicityCombo != null) return this.periodicityCombo;
-        var weekly = new WeekPeriodicity();
+
         var values = List.of(
                 new YearPeriodicity(),
                 new MonthPeriodicity(),
-                weekly
+                new WeekPeriodicity()
         );
-        periodicityCombo = ComboUtil.comboFromValues(values, weekly);
+        periodicityCombo = ComboUtil.comboFromValues(values);
         ComboUtil.setComboBoxDisplay(periodicityCombo, Periodicity::getDisplayName);
         ComboUtil.onSelect(periodicityCombo, e -> onPeriodDateChange());
         return this.periodicityCombo;
