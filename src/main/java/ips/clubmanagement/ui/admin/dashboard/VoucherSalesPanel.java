@@ -5,6 +5,7 @@ import ips.clubmanagement.model.entity.VoucherPurchase;
 import ips.clubmanagement.model.service.voucher.purchase.VoucherPurchaseService;
 import ips.clubmanagement.model.service.voucher.purchase.VoucherPurchaseService.*;
 
+import ips.clubmanagement.model.service.voucher.purchase.impl.commands.SummaryForTimeInterval;
 import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -21,6 +22,7 @@ import javafx.scene.layout.RowConstraints;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class VoucherSalesPanel extends AbstractStatsPanel {
 
@@ -45,7 +47,10 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
             Platform.runLater(this::showNoDataAvailable);
             return;
         }
-        Platform.runLater(() -> showData(optSummary.get(), periodicityMembers));
+        Platform.runLater(() -> {
+            showData(optSummary.get(), periodicityMembers);
+            repaint();
+        });
     }
 
     private void showNoDataAvailable() {
@@ -54,7 +59,7 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
 
     private void showData(PurchasesSummary summary, List<PeriodicityMember> members) {
         updateSoldByFacilityChart(summary);
-        updateSalesEvolutionChart(summary.purchases(), members);
+        updateSalesEvolutionChart(summary, members);
     }
 
     // ---------- Scene ----------
@@ -109,18 +114,25 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
         soldByFacilityChart.setData(FXCollections.observableArrayList(slices));
     }
 
-    private void updateSalesEvolutionChart(List<VoucherPurchase> purchases, List<PeriodicityMember> members) {
+    private void updateSalesEvolutionChart(PurchasesSummary summary, List<PeriodicityMember> members) {
+        var voucherByPurchaseId = summary.vouchers().stream()
+                .collect(Collectors.groupingBy(v -> v.getPurchase().getId()));
+
         var series = new XYChart.Series<String, Number>();
         series.setName("Bonos vendidos");
-        members.forEach(member -> series.getData().add(createPoint(member, purchases)));
-        salesEvolutionChart.getData().setAll(series);
-    }
 
-    private XYChart.Data<String, Number> createPoint(PeriodicityMember member, List<VoucherPurchase> purchases) {
-        var sold = purchases.stream()
-                .filter(purchase -> member.includesMoment(purchase.getPurchasedAt()))
-                .count();
-        return new XYChart.Data<>(member.getName(), sold);
+        for (var member : members) {
+            int sold = summary.purchases().stream()
+                    .filter(purchase -> member.includesMoment(purchase.getPurchasedAt()))
+                    .mapToInt(purchase -> voucherByPurchaseId
+                            .getOrDefault(purchase.getId(), List.of())
+                            .size())
+                    .sum();
+
+            series.getData().add(new XYChart.Data<String, Number>(member.getName(), sold));
+        }
+
+        salesEvolutionChart.getData().setAll(series);
     }
 
 }
