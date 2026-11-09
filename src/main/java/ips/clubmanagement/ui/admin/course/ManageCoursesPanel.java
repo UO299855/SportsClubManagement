@@ -50,6 +50,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
     private final JList<String> waitingList = new JList<>();
     private final JLabel availablePlacesLabel = new JLabel(" ");
     private final JButton saveButton = new JButton("Guardar");
+    private final JButton enrolledMembersButton = new JButton("Ver socios inscritos");
     private final CourseService courseService = Factories.service.createCourseService();
     private boolean loadingData;
     private List<Employee> availableTrainers = List.of();
@@ -77,6 +78,8 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         courseComboBox.setPreferredSize(new Dimension(320, 28));
         JPanel comboPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         comboPanel.add(courseComboBox);
+        comboPanel.add(Box.createHorizontalStrut(10));
+        comboPanel.add(enrolledMembersButton);
         selector.add(comboPanel, BorderLayout.CENTER);
         content.add(selector, BorderLayout.NORTH);
 
@@ -182,6 +185,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
 
     private void initializeListeners() {
         saveButton.addActionListener(event -> saveCourse());
+        enrolledMembersButton.addActionListener(event -> showEnrolledMembers());
         courseComboBox.addActionListener(event -> updateFormState());
         trainerComboBox.addActionListener(event -> updateSaveButton());
         facilityComboBox.addActionListener(event -> updateSaveButton());
@@ -222,6 +226,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
     private void updateFormState() {
         if (loadingData) return;
         Course selected = (Course) courseComboBox.getSelectedItem();
+        enrolledMembersButton.setEnabled(selected != null && selected.getId() != null);
         boolean newCourse = selected == this.newCourse;
         if (newCourse) clearForm();
         loadingData = true;
@@ -292,6 +297,32 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
             waitingList.setEnabled(false);
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(), "Error al cargar la lista de espera",
                     JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void showEnrolledMembers() {
+        Course selected = (Course) courseComboBox.getSelectedItem();
+        if (selected == null || selected.getId() == null) return;
+        try {
+            var members = courseService.findEnrolledMembers(selected.getId());
+            if (members.isEmpty()) {
+                JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "No hay socios inscritos en este cursillo.",
+                        "Socios inscritos", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            String[] names = members.stream()
+                    .map(member -> member.getName() + (member.getNif() == null || member.getNif().isBlank()
+                            ? "" : " — NIF: " + member.getNif()))
+                    .toArray(String[]::new);
+            JList<String> list = new JList<>(names);
+            list.setVisibleRowCount(Math.min(names.length, 10));
+            JScrollPane scroll = new JScrollPane(list);
+            scroll.setPreferredSize(new Dimension(350, Math.min(names.length, 10) * 24 + 10));
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), scroll,
+                    "Socios inscritos en " + selected.getName(), JOptionPane.PLAIN_MESSAGE);
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(),
+                    "Error al consultar socios inscritos", JOptionPane.ERROR_MESSAGE);
         }
     }
 

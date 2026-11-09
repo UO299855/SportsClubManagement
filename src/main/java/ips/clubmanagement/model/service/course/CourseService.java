@@ -2,6 +2,7 @@ package ips.clubmanagement.model.service.course;
 
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.MemberCourseStatus;
+import ips.clubmanagement.model.entity.Member;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +19,7 @@ public interface CourseService {
     void addMemberToCourse(int courseId, int memberId);
     void removeMemberFromCourse(int courseId, int memberId);
     WaitingList getWaitingList(int courseId);
+    List<Member> findEnrolledMembers(int courseId);
     List<Course> findAllCourses();
     List<MemberCourse> findCoursesForMember(int memberId);
     List<MemberCourse> findCoursesForMember(int memberId, String sport);

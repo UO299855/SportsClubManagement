@@ -3,6 +3,7 @@ package ips.clubmanagement.model.service.course.impl;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
+import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
@@ -13,6 +14,7 @@ import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
 import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
 import ips.clubmanagement.model.service.course.commands.FindCourses;
 import ips.clubmanagement.model.service.course.commands.FindMemberCourses;
+import ips.clubmanagement.model.service.course.commands.FindEnrolledMembers;
 import java.util.List;
 
 public class CourseServiceImpl implements CourseService {
@@ -52,6 +54,11 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public WaitingList getWaitingList(int courseId) {
         return CommandExecutor.execute(new GetCourseWaitingList(courseId));
+    }
+
+    @Override
+    public List<Member> findEnrolledMembers(int courseId) {
+        return CommandExecutor.execute(new FindEnrolledMembers(courseId));
     }
 
     @Override

@@ -1107,6 +1107,17 @@ FROM club_member m CROSS JOIN course c
 WHERE c.name = 'Natación adultos - Grupo 1'
   AND m.nif IN ('21000005Q', '21000006V', '21000007H', '21000008L');
 
+-- Otros cursillos con plazas ocupadas y libres. Pilates - Grupo 2 queda vacío.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
+FROM club_member m CROSS JOIN course c
+WHERE (c.name = 'Natación iniciación - Grupo 1' AND m.nif IN ('21000001N', '21000002J', '21000003Z'))
+   OR (c.name = 'Iniciación a aquagym - Grupo 1' AND m.nif IN ('21000004S', '21000005Q', '21000006V'))
+   OR (c.name = 'Pilates para mejorar la postura - Grupo 1' AND m.nif IN ('21000001N', '21000002J', '21000003Z'))
+   OR (c.name = 'Fuerza y resistencia funcional' AND m.nif IN ('21000004S', '21000005Q', '21000006V'))
+   OR (c.name = 'Natación iniciación - Grupo 2' AND m.nif IN ('21000005Q', '21000006V', '21000007H'))
+   OR (c.name = 'Iniciación a aquagym - Grupo 2' AND m.nif IN ('21000001N', '21000002J', '21000003Z'));
+
 
 -- =========================================================
 -- 12. TIPOS DE BONOS DE PRUEBA - HU 35924
