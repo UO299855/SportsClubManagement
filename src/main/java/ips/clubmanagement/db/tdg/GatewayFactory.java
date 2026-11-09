@@ -50,15 +50,13 @@ public interface GatewayFactory {
     MemberGateway createMemberGateway();
 
     // HU 35924 - Compra de bonos
-
     VoucherTypeGateway createVoucherTypeGateway();
 
     VoucherPurchaseGateway createVoucherPurchaseGateway();
 
     VoucherGateway createVoucherGateway();
 
-    // Funcionalidades incorporadas desde main
-
+    // Other functionalities
     ReceiptGateway createReceiptGateway();
 
     ReceiptCourseGateway createReceiptCourseGateway();

@@ -90,7 +90,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
 
-    // Funcionalidades incorporadas desde main
+    // Other functionalities
     private final ReceiptGateway receiptGateway;
     private final ReceiptCourseGateway receiptCourseGateway;
     private final RetroactiveFeeGateway retroactiveFeeGateway;

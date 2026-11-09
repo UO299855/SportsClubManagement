@@ -18,34 +18,81 @@ import java.util.Set;
 
 public class ReservationCreator {
 
-    private final static MemberGateway memberGateway = Factories.persistence.createMemberGateway();
-    private final static FacilityGateway facilityGateway = Factories.persistence.createFacilityGateway();
+    private final static MemberGateway memberGateway =
+            Factories.persistence.createMemberGateway();
 
-    public static List<Reservation> fromDtos(List<ReservationDto> dtos, Connection conn){
-        Set<Integer> memberIds = CollectionsUtil.toSet(dtos, ReservationDto::memberId);
-        Set<Integer> facilityIds = CollectionsUtil.toSet(dtos, ReservationDto::facilityId);
+    private final static FacilityGateway facilityGateway =
+            Factories.persistence.createFacilityGateway();
 
-        Map<Integer, Facility> reservationFacilitiesById = facilitiesByIds(facilityIds, conn);
-        Map<Integer, Member> reservationMembersById = membersByIds(memberIds, conn);
+    public static List<Reservation> fromDtos(
+            List<ReservationDto> dtos,
+            Connection conn) {
 
-        return reservationsFromDtos(dtos, reservationMembersById,reservationFacilitiesById);
+        Set<Integer> memberIds =
+                CollectionsUtil.toSet(dtos, ReservationDto::memberId);
+
+        Set<Integer> facilityIds =
+                CollectionsUtil.toSet(dtos, ReservationDto::facilityId);
+
+        Map<Integer, Facility> reservationFacilitiesById =
+                facilitiesByIds(facilityIds, conn);
+
+        Map<Integer, Member> reservationMembersById =
+                membersByIds(memberIds, conn);
+
+        return reservationsFromDtos(
+                dtos,
+                reservationMembersById,
+                reservationFacilitiesById
+        );
     }
 
-    public static List<Reservation> fromDtos(List<ReservationDto> dtos, Member member, Connection conn) {
-        Set<Integer> facilityIds = CollectionsUtil.toSet(dtos, ReservationDto::facilityId);
-        Map<Integer, Facility> reservationFacilitiesById = facilitiesByIds(facilityIds, conn);
-        Map<Integer, Member> reservationMembersById = Map.of(member.getId(), member);
-        return reservationsFromDtos(dtos, reservationMembersById,reservationFacilitiesById);
+    public static List<Reservation> fromDtos(
+            List<ReservationDto> dtos,
+            Member member,
+            Connection conn) {
+
+        Set<Integer> facilityIds =
+                CollectionsUtil.toSet(dtos, ReservationDto::facilityId);
+
+        Map<Integer, Facility> reservationFacilitiesById =
+                facilitiesByIds(facilityIds, conn);
+
+        Map<Integer, Member> reservationMembersById =
+                Map.of(member.getId(), member);
+
+        return reservationsFromDtos(
+                dtos,
+                reservationMembersById,
+                reservationFacilitiesById
+        );
     }
 
-    public static List<Reservation> fromDtos(List<ReservationDto> dtos, Facility facility, Connection conn) {
-        Set<Integer> memberIds = CollectionsUtil.toSet(dtos, ReservationDto::memberId);
-        Map<Integer, Member> reservationMembersById = membersByIds(memberIds, conn);
-        Map<Integer, Facility> reservationFacilitiesById = Map.of(facility.getId(), facility);
-        return reservationsFromDtos(dtos, reservationMembersById,reservationFacilitiesById);
+    public static List<Reservation> fromDtos(
+            List<ReservationDto> dtos,
+            Facility facility,
+            Connection conn) {
+
+        Set<Integer> memberIds =
+                CollectionsUtil.toSet(dtos, ReservationDto::memberId);
+
+        Map<Integer, Member> reservationMembersById =
+                membersByIds(memberIds, conn);
+
+        Map<Integer, Facility> reservationFacilitiesById =
+                Map.of(facility.getId(), facility);
+
+        return reservationsFromDtos(
+                dtos,
+                reservationMembersById,
+                reservationFacilitiesById
+        );
     }
 
-    private static Map<Integer, Facility> facilitiesByIds(Set<Integer> facilityIds, Connection conn) {
+    private static Map<Integer, Facility> facilitiesByIds(
+            Set<Integer> facilityIds,
+            Connection conn) {
+
         return CollectionsUtil.toMap(
                 facilityGateway.findByIds(facilityIds, conn),
                 FacilityDto::id,
@@ -53,7 +100,10 @@ public class ReservationCreator {
         );
     }
 
-    private static Map<Integer, Member> membersByIds(Set<Integer> memberIds, Connection conn) {
+    private static Map<Integer, Member> membersByIds(
+            Set<Integer> memberIds,
+            Connection conn) {
+
         return CollectionsUtil.toMap(
                 memberGateway.findByIds(memberIds, conn),
                 MemberDto::id,
@@ -61,27 +111,36 @@ public class ReservationCreator {
         );
     }
 
-    private static List<Reservation> reservationsFromDtos(List<ReservationDto> dtos,
+    private static List<Reservation> reservationsFromDtos(
+            List<ReservationDto> dtos,
             Map<Integer, Member> reservationMembersById,
             Map<Integer, Facility> reservationFacilitiesById) {
 
-        return dtos
-                .stream()
+        return dtos.stream()
                 .map(dto -> fromDto(
                         dto,
                         reservationMembersById.get(dto.memberId()),
                         reservationFacilitiesById.get(dto.facilityId())
-                )).toList();
+                ))
+                .toList();
     }
 
+    public static Reservation fromDto(
+            ReservationDto dto,
+            Member member,
+            Facility facility) {
 
-    public static Reservation fromDto(ReservationDto dto, Member member, Facility facility) {
         Reservation reservation = new Reservation();
+
         reservation.setId(dto.id());
         reservation.setFacility(facility);
         reservation.setMember(member);
+
+        // Fecha y hora de inicio de la reserva
+        reservation.setStart(dto.start());
+
         reservation.setDurationHours(dto.durationHours());
+
         return reservation;
     }
-
 }

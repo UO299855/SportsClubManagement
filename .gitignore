@@ -1,16 +1,17 @@
-target
-.sonar
-#sqlite databases
-*.db 
-# generated SEPA files
+target/
+.sonar/
+
+# SQLite databases
+*.db
+
+# Generated SEPA files
 exports/
 
-node_modules
-
-node_modules
+# Node.js dependencies
 node_modules/
 
+# IDE files
 .project
 .classpath
-.settings
-.idea
+.settings/
+.idea/
