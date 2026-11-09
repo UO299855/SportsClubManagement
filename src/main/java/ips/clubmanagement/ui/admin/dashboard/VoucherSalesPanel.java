@@ -1,25 +1,23 @@
 package ips.clubmanagement.ui.admin.dashboard;
 
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.VoucherPurchase;
-import ips.clubmanagement.model.service.voucher.purchase.VoucherPurchaseService;
-import ips.clubmanagement.model.service.voucher.purchase.VoucherPurchaseService.*;
-
-import ips.clubmanagement.model.service.voucher.purchase.impl.commands.SummaryForTimeInterval;
+import ips.clubmanagement.model.service.summary.InfoSummaryService;
+import ips.clubmanagement.model.service.summary.InfoSummaryService.PurchasesSummary;
 import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.scene.Scene;
-import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
+import javafx.util.StringConverter;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -27,12 +25,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import javafx.scene.control.Label;
-import javafx.util.StringConverter;
 
 public class VoucherSalesPanel extends AbstractStatsPanel {
 
-    private final static VoucherPurchaseService service = Factories.service.createVoucherPurchaseService();
+    private final static InfoSummaryService service = Factories.service.createInfoSummaryService();
 
     private static final List<String> FACILITY_PALETTE = List.of(
             "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728",
@@ -56,7 +52,7 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
 
     @Override
     protected void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
-        var optSummary = service.summaryForTimeInterval(start, end);
+        var optSummary = service.purchaseSummaryForTimeInterval(start, end);
         Platform.runLater(() -> {
             if (optSummary.isEmpty()) {
                 showNoDataAvailable();

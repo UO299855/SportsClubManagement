@@ -1,11 +1,12 @@
 package ips.clubmanagement.db.tdg.voucher;
 
+import ips.clubmanagement.db.exception.PersistenceException;
+
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.Collection;
 import java.util.List;
-
-import ips.clubmanagement.db.exception.PersistenceException;
+import java.util.Optional;
 
 public interface VoucherGateway {
 
@@ -32,4 +33,6 @@ public interface VoucherGateway {
             Collection<Integer> puchaseIds,
             Connection conn
     ) throws PersistenceException;
+
+    Optional<VoucherDto> findById(int id, Connection conn);
 }

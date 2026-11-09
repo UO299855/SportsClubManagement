@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.entity.commands;
+package ips.clubmanagement.model.service.voucher.commands;
 
 import java.sql.Connection;
 import java.util.List;

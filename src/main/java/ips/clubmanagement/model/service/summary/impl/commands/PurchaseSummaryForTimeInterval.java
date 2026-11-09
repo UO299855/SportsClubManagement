@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.purchase.impl.commands;
+package ips.clubmanagement.model.service.summary.impl.commands;
 
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
@@ -11,14 +11,14 @@ import ips.clubmanagement.model.entity.VoucherPurchase;
 import ips.clubmanagement.model.entity.creation.VoucherCreator;
 import ips.clubmanagement.model.entity.creation.VoucherPurchaseCreator;
 import ips.clubmanagement.model.service.command.Command;
-import ips.clubmanagement.model.service.voucher.purchase.VoucherPurchaseService.*;
+import ips.clubmanagement.model.service.summary.InfoSummaryService.*;
 import ips.clubmanagement.util.CollectionsUtil;
 
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.*;
 
-public class SummaryForTimeInterval implements Command<Optional<PurchasesSummary>> {
+public class PurchaseSummaryForTimeInterval implements Command<Optional<PurchasesSummary>> {
 
     private final static VoucherPurchaseGateway purchaseGateway = Factories.persistence.createVoucherPurchaseGateway();
     private final static VoucherTypeGateway typeGateway = Factories.persistence.createVoucherTypeGateway();
@@ -27,7 +27,7 @@ public class SummaryForTimeInterval implements Command<Optional<PurchasesSummary
     private final LocalDate end;
     private final LocalDate start;
 
-    public SummaryForTimeInterval(LocalDate start, LocalDate end) {
+    public PurchaseSummaryForTimeInterval(LocalDate start, LocalDate end) {
         if(start.isAfter(end)) throw new IllegalArgumentException("Start date must precede end date");
         this.start = start;
         this.end = end;

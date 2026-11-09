@@ -1,20 +1,26 @@
-package ips.clubmanagement.model.service.voucher.purchase;
+package ips.clubmanagement.model.service.summary;
 
 import ips.clubmanagement.model.entity.FacilityType;
 import ips.clubmanagement.model.entity.Voucher;
 import ips.clubmanagement.model.entity.VoucherPurchase;
+import ips.clubmanagement.model.entity.VoucherUse;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public interface VoucherPurchaseService {
+public interface InfoSummaryService {
     public record PurchasesSummary(
         Map<FacilityType, Integer> soldByFacility,
         List<VoucherPurchase> purchases,
         List<Voucher> vouchers
     ){}
 
-    Optional<PurchasesSummary> summaryForTimeInterval(LocalDate start, LocalDate end);
+    public record UsageSummary (
+        List<VoucherUse> uses
+    ){}
+
+    Optional<PurchasesSummary> purchaseSummaryForTimeInterval(LocalDate start, LocalDate end);
+    Optional<UsageSummary> usageSummaryForTimeInterval(LocalDate start, LocalDate end);
 }

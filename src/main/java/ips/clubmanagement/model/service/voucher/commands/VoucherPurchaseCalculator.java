@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.entity.commands;
+package ips.clubmanagement.model.service.voucher.commands;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -12,7 +12,7 @@ import java.util.Map;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
-import ips.clubmanagement.model.service.voucher.entity.VoucherService.PurchasePreview;
+import ips.clubmanagement.model.service.voucher.VoucherService.PurchasePreview;
 
 final class VoucherPurchaseCalculator {
 

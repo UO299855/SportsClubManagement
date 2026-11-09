@@ -1200,3 +1200,385 @@ VALUES
 
 COMMIT;
 
+-- =========================================================
+-- 14. USOS DE BONOS DE EJEMPLO (ÚLTIMO AÑO)
+--
+-- Usos repartidos a lo largo de los últimos 12 meses, siempre
+-- relativos a la fecha de ejecución (CURRENT_DATE).
+--
+-- Reglas de negocio respetadas:
+-- - Solo se usan bonos que existen (voucher_id 1..50, los
+--   creados en la sección 13).
+-- - Cada uso es posterior a la compra del bono (al menos 2 días
+--   después) y anterior a hoy.
+-- - La instalación coincide con el tipo del bono: piscina ->
+--   Piscina Interior/Exterior, gimnasio -> Gimnasio Principal,
+--   tenis -> Pista de Tenis 1/2.
+-- - Ningún bono se usa más veces que sus usos incluidos
+--   (included_uses); hay bonos sin usar, a medias y agotados.
+-- - Horario de apertura: lunes a sábado, 08:00-20:00. Los usos
+--   son entre las 08:00 y las 19:30, y si el día resultante cae
+--   en domingo se retrasa al sábado anterior.
+-- - Un mismo socio no tiene dos usos en días consecutivos ni en
+--   el mismo día, y no se supera el aforo de ninguna instalación.
+--
+-- Se asume voucher_use vacía y los voucher con ids 1..50 de la
+-- sección 13. Columnas de t: v = bono, f = instalación,
+-- d = días atrás, m = minuto del día (8:00 = 480).
+-- =========================================================
+INSERT INTO voucher_use (voucher_id, facility_id, used_at)
+SELECT t.v,
+       t.f,
+       DATEADD('MINUTE', t.m,
+               DATEADD('DAY',
+                       -(t.d + CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -t.d, CURRENT_DATE)) = 7
+                                        THEN 1 ELSE 0 END),
+                       CAST(CURRENT_DATE AS TIMESTAMP)))
+FROM (VALUES
+          -- Bono 1: Piscina - 10 usos (compra #1), 10/10 usos
+          (1, 2, 337, 1050), -- Piscina Exterior, 17:30
+          (1, 1, 319, 720), -- Piscina Interior, 12:00
+          (1, 2, 270, 630), -- Piscina Exterior, 10:30
+          (1, 2, 235, 750), -- Piscina Exterior, 12:30
+          (1, 2, 172, 870), -- Piscina Exterior, 14:30
+          (1, 2, 167, 1050), -- Piscina Exterior, 17:30
+          (1, 2, 147, 720), -- Piscina Exterior, 12:00
+          (1, 1, 132, 1080), -- Piscina Interior, 18:00
+          (1, 1, 90, 1050), -- Piscina Interior, 17:30
+          (1, 2, 28, 540), -- Piscina Exterior, 09:00
+          -- Bono 2: Piscina - 5 usos (compra #2), 5/5 usos
+          (2, 2, 339, 1020), -- Piscina Exterior, 17:00
+          (2, 2, 281, 930), -- Piscina Exterior, 15:30
+          (2, 1, 278, 960), -- Piscina Interior, 16:00
+          (2, 1, 131, 1050), -- Piscina Interior, 17:30
+          (2, 1, 46, 1140), -- Piscina Interior, 19:00
+          -- Bono 3: Gimnasio - 15 usos (compra #3), 15/15 usos
+          (3, 4, 327, 930), -- Gimnasio Principal, 15:30
+          (3, 4, 316, 930), -- Gimnasio Principal, 15:30
+          (3, 4, 288, 960), -- Gimnasio Principal, 16:00
+          (3, 4, 277, 870), -- Gimnasio Principal, 14:30
+          (3, 4, 273, 510), -- Gimnasio Principal, 08:30
+          (3, 4, 266, 960), -- Gimnasio Principal, 16:00
+          (3, 4, 244, 1020), -- Gimnasio Principal, 17:00
+          (3, 4, 239, 540), -- Gimnasio Principal, 09:00
+          (3, 4, 215, 840), -- Gimnasio Principal, 14:00
+          (3, 4, 189, 1020), -- Gimnasio Principal, 17:00
+          (3, 4, 172, 930), -- Gimnasio Principal, 15:30
+          (3, 4, 163, 990), -- Gimnasio Principal, 16:30
+          (3, 4, 143, 720), -- Gimnasio Principal, 12:00
+          (3, 4, 74, 630), -- Gimnasio Principal, 10:30
+          (3, 4, 52, 480), -- Gimnasio Principal, 08:00
+          -- Bono 4: Piscina - 15 usos (compra #3), 15/15 usos
+          (4, 2, 312, 480), -- Piscina Exterior, 08:00
+          (4, 2, 297, 1020), -- Piscina Exterior, 17:00
+          (4, 2, 295, 1050), -- Piscina Exterior, 17:30
+          (4, 2, 281, 540), -- Piscina Exterior, 09:00
+          (4, 2, 258, 690), -- Piscina Exterior, 11:30
+          (4, 1, 197, 780), -- Piscina Interior, 13:00
+          (4, 2, 182, 630), -- Piscina Exterior, 10:30
+          (4, 2, 161, 1020), -- Piscina Exterior, 17:00
+          (4, 1, 158, 1110), -- Piscina Interior, 18:30
+          (4, 2, 131, 1020), -- Piscina Exterior, 17:00
+          (4, 1, 90, 510), -- Piscina Interior, 08:30
+          (4, 2, 86, 1020), -- Piscina Exterior, 17:00
+          (4, 1, 82, 570), -- Piscina Interior, 09:30
+          (4, 2, 14, 510), -- Piscina Exterior, 08:30
+          (4, 2, 12, 1020), -- Piscina Exterior, 17:00
+          -- Bono 5: Tenis - 10 usos (compra #4), 10/10 usos
+          (5, 5, 309, 750), -- Pista de Tenis 1, 12:30
+          (5, 6, 205, 540), -- Pista de Tenis 2, 09:00
+          (5, 5, 203, 960), -- Pista de Tenis 1, 16:00
+          (5, 6, 188, 930), -- Pista de Tenis 2, 15:30
+          (5, 6, 170, 960), -- Pista de Tenis 2, 16:00
+          (5, 5, 148, 1020), -- Pista de Tenis 1, 17:00
+          (5, 6, 69, 630), -- Pista de Tenis 2, 10:30
+          (5, 5, 61, 630), -- Pista de Tenis 1, 10:30
+          (5, 6, 56, 570), -- Pista de Tenis 2, 09:30
+          (5, 6, 21, 900), -- Pista de Tenis 2, 15:00
+          -- Bono 6: Piscina - 10 usos (compra #5), 10/10 usos
+          (6, 1, 297, 600), -- Piscina Interior, 10:00
+          (6, 1, 289, 510), -- Piscina Interior, 08:30
+          (6, 2, 244, 900), -- Piscina Exterior, 15:00
+          (6, 1, 116, 570), -- Piscina Interior, 09:30
+          (6, 1, 113, 750), -- Piscina Interior, 12:30
+          (6, 2, 109, 540), -- Piscina Exterior, 09:00
+          (6, 1, 104, 540), -- Piscina Interior, 09:00
+          (6, 1, 32, 990), -- Piscina Interior, 16:30
+          (6, 1, 27, 510), -- Piscina Interior, 08:30
+          (6, 1, 13, 780), -- Piscina Interior, 13:00
+          -- Bono 7: Piscina - 10 usos (compra #5), 10/10 usos
+          (7, 2, 260, 1080), -- Piscina Exterior, 18:00
+          (7, 1, 239, 1080), -- Piscina Interior, 18:00
+          (7, 2, 150, 1050), -- Piscina Exterior, 17:30
+          (7, 1, 137, 1080), -- Piscina Interior, 18:00
+          (7, 2, 111, 540), -- Piscina Exterior, 09:00
+          (7, 2, 96, 510), -- Piscina Exterior, 08:30
+          (7, 1, 55, 570), -- Piscina Interior, 09:30
+          (7, 1, 46, 480), -- Piscina Interior, 08:00
+          (7, 1, 35, 720), -- Piscina Interior, 12:00
+          (7, 1, 6, 900), -- Piscina Interior, 15:00
+          -- Bono 8: Gimnasio - 10 usos (compra #6), 10/10 usos
+          (8, 4, 230, 690), -- Gimnasio Principal, 11:30
+          (8, 4, 226, 540), -- Gimnasio Principal, 09:00
+          (8, 4, 206, 1020), -- Gimnasio Principal, 17:00
+          (8, 4, 172, 840), -- Gimnasio Principal, 14:00
+          (8, 4, 157, 1080), -- Gimnasio Principal, 18:00
+          (8, 4, 56, 720), -- Gimnasio Principal, 12:00
+          (8, 4, 47, 570), -- Gimnasio Principal, 09:30
+          (8, 4, 34, 960), -- Gimnasio Principal, 16:00
+          (8, 4, 18, 930), -- Gimnasio Principal, 15:30
+          (8, 4, 2, 690), -- Gimnasio Principal, 11:30
+          -- Bono 9: Tenis - 5 usos (compra #7), 5/5 usos
+          (9, 5, 227, 1050), -- Pista de Tenis 1, 17:30
+          (9, 5, 183, 780), -- Pista de Tenis 1, 13:00
+          (9, 6, 170, 750), -- Pista de Tenis 2, 12:30
+          (9, 6, 139, 1110), -- Pista de Tenis 2, 18:30
+          (9, 6, 67, 810), -- Pista de Tenis 2, 13:30
+          -- Bono 10: Gimnasio - 5 usos (compra #7), 5/5 usos
+          (10, 4, 263, 540), -- Gimnasio Principal, 09:00
+          (10, 4, 192, 810), -- Gimnasio Principal, 13:30
+          (10, 4, 168, 810), -- Gimnasio Principal, 13:30
+          (10, 4, 121, 720), -- Gimnasio Principal, 12:00
+          (10, 4, 64, 510), -- Gimnasio Principal, 08:30
+          -- Bono 11: Piscina - 15 usos (compra #8), 15/15 usos
+          (11, 1, 248, 480), -- Piscina Interior, 08:00
+          (11, 2, 245, 1050), -- Piscina Exterior, 17:30
+          (11, 2, 243, 930), -- Piscina Exterior, 15:30
+          (11, 2, 241, 870), -- Piscina Exterior, 14:30
+          (11, 2, 228, 990), -- Piscina Exterior, 16:30
+          (11, 2, 222, 570), -- Piscina Exterior, 09:30
+          (11, 1, 153, 1110), -- Piscina Interior, 18:30
+          (11, 1, 141, 750), -- Piscina Interior, 12:30
+          (11, 1, 93, 510), -- Piscina Interior, 08:30
+          (11, 1, 70, 990), -- Piscina Interior, 16:30
+          (11, 1, 48, 780), -- Piscina Interior, 13:00
+          (11, 2, 41, 900), -- Piscina Exterior, 15:00
+          (11, 2, 36, 480), -- Piscina Exterior, 08:00
+          (11, 1, 31, 630), -- Piscina Interior, 10:30
+          (11, 2, 17, 990), -- Piscina Exterior, 16:30
+          -- Bono 12: Piscina - 5 usos (compra #9), 5/5 usos
+          (12, 1, 181, 1020), -- Piscina Interior, 17:00
+          (12, 2, 176, 780), -- Piscina Exterior, 13:00
+          (12, 2, 164, 1140), -- Piscina Exterior, 19:00
+          (12, 2, 86, 1050), -- Piscina Exterior, 17:30
+          (12, 2, 15, 1020), -- Piscina Exterior, 17:00
+          -- Bono 14: Tenis - 5 usos (compra #9), 5/5 usos
+          (14, 6, 149, 990), -- Pista de Tenis 2, 16:30
+          (14, 5, 92, 900), -- Pista de Tenis 1, 15:00
+          (14, 5, 76, 1110), -- Pista de Tenis 1, 18:30
+          (14, 5, 56, 960), -- Pista de Tenis 1, 16:00
+          (14, 5, 37, 1050), -- Pista de Tenis 1, 17:30
+          -- Bono 15: Piscina - 10 usos (compra #9), 10/10 usos
+          (15, 1, 231, 1080), -- Piscina Interior, 18:00
+          (15, 1, 221, 990), -- Piscina Interior, 16:30
+          (15, 2, 194, 990), -- Piscina Exterior, 16:30
+          (15, 2, 118, 1050), -- Piscina Exterior, 17:30
+          (15, 1, 54, 780), -- Piscina Interior, 13:00
+          (15, 2, 50, 570), -- Piscina Exterior, 09:30
+          (15, 2, 44, 720), -- Piscina Exterior, 12:00
+          (15, 2, 22, 540), -- Piscina Exterior, 09:00
+          (15, 2, 7, 510), -- Piscina Exterior, 08:30
+          (15, 1, 1, 480), -- Piscina Interior, 08:00
+          -- Bono 16: Tenis - 15 usos (compra #10), 15/15 usos
+          (16, 6, 237, 780), -- Pista de Tenis 2, 13:00
+          (16, 5, 209, 540), -- Pista de Tenis 1, 09:00
+          (16, 5, 185, 900), -- Pista de Tenis 1, 15:00
+          (16, 5, 176, 1080), -- Pista de Tenis 1, 18:00
+          (16, 6, 174, 1110), -- Pista de Tenis 2, 18:30
+          (16, 5, 160, 1050), -- Pista de Tenis 1, 17:30
+          (16, 5, 113, 1050), -- Pista de Tenis 1, 17:30
+          (16, 6, 94, 1020), -- Pista de Tenis 2, 17:00
+          (16, 5, 86, 960), -- Pista de Tenis 1, 16:00
+          (16, 5, 77, 540), -- Pista de Tenis 1, 09:00
+          (16, 6, 72, 990), -- Pista de Tenis 2, 16:30
+          (16, 6, 36, 930), -- Pista de Tenis 2, 15:30
+          (16, 5, 25, 990), -- Pista de Tenis 1, 16:30
+          (16, 6, 16, 690), -- Pista de Tenis 2, 11:30
+          (16, 6, 11, 630), -- Pista de Tenis 2, 10:30
+          -- Bono 17: Gimnasio - 10 usos (compra #11), 10/10 usos
+          (17, 4, 224, 1080), -- Gimnasio Principal, 18:00
+          (17, 4, 197, 780), -- Gimnasio Principal, 13:00
+          (17, 4, 189, 570), -- Gimnasio Principal, 09:30
+          (17, 4, 183, 900), -- Gimnasio Principal, 15:00
+          (17, 4, 172, 1050), -- Gimnasio Principal, 17:30
+          (17, 4, 141, 810), -- Gimnasio Principal, 13:30
+          (17, 4, 97, 1050), -- Gimnasio Principal, 17:30
+          (17, 4, 82, 570), -- Gimnasio Principal, 09:30
+          (17, 4, 68, 960), -- Gimnasio Principal, 16:00
+          (17, 4, 19, 720), -- Gimnasio Principal, 12:00
+          -- Bono 18: Piscina - 15 usos (compra #12), 15/15 usos
+          (18, 1, 212, 570), -- Piscina Interior, 09:30
+          (18, 1, 203, 570), -- Piscina Interior, 09:30
+          (18, 1, 186, 540), -- Piscina Interior, 09:00
+          (18, 1, 156, 840), -- Piscina Interior, 14:00
+          (18, 1, 153, 1020), -- Piscina Interior, 17:00
+          (18, 1, 124, 690), -- Piscina Interior, 11:30
+          (18, 2, 113, 750), -- Piscina Exterior, 12:30
+          (18, 2, 108, 780), -- Piscina Exterior, 13:00
+          (18, 2, 104, 510), -- Piscina Exterior, 08:30
+          (18, 1, 82, 1050), -- Piscina Interior, 17:30
+          (18, 2, 65, 810), -- Piscina Exterior, 13:30
+          (18, 1, 55, 660), -- Piscina Interior, 11:00
+          (18, 2, 38, 570), -- Piscina Exterior, 09:30
+          (18, 2, 25, 810), -- Piscina Exterior, 13:30
+          (18, 2, 18, 570), -- Piscina Exterior, 09:30
+          -- Bono 19: Gimnasio - 15 usos (compra #12), 11/15 usos
+          (19, 4, 198, 510), -- Gimnasio Principal, 08:30
+          (19, 4, 160, 1020), -- Gimnasio Principal, 17:00
+          (19, 4, 138, 1080), -- Gimnasio Principal, 18:00
+          (19, 4, 131, 660), -- Gimnasio Principal, 11:00
+          (19, 4, 99, 750), -- Gimnasio Principal, 12:30
+          (19, 4, 93, 510), -- Gimnasio Principal, 08:30
+          (19, 4, 88, 1050), -- Gimnasio Principal, 17:30
+          (19, 4, 85, 1110), -- Gimnasio Principal, 18:30
+          (19, 4, 67, 870), -- Gimnasio Principal, 14:30
+          (19, 4, 32, 780), -- Gimnasio Principal, 13:00
+          (19, 4, 16, 570), -- Gimnasio Principal, 09:30
+          -- Bono 20: Tenis - 10 usos (compra #13), 10/10 usos
+          (20, 6, 167, 1080), -- Pista de Tenis 2, 18:00
+          (20, 6, 155, 750), -- Pista de Tenis 2, 12:30
+          (20, 5, 139, 1080), -- Pista de Tenis 1, 18:00
+          (20, 6, 131, 660), -- Pista de Tenis 2, 11:00
+          (20, 5, 119, 990), -- Pista de Tenis 1, 16:30
+          (20, 5, 80, 960), -- Pista de Tenis 1, 16:00
+          (20, 5, 54, 630), -- Pista de Tenis 1, 10:30
+          (20, 5, 43, 540), -- Pista de Tenis 1, 09:00
+          (20, 6, 37, 780), -- Pista de Tenis 2, 13:00
+          (20, 6, 5, 1050), -- Pista de Tenis 2, 17:30
+          -- Bono 21: Piscina - 5 usos (compra #14), 5/5 usos
+          (21, 2, 176, 480), -- Piscina Exterior, 08:00
+          (21, 1, 146, 930), -- Piscina Interior, 15:30
+          (21, 1, 95, 990), -- Piscina Interior, 16:30
+          (21, 2, 83, 840), -- Piscina Exterior, 14:00
+          (21, 1, 10, 720), -- Piscina Interior, 12:00
+          -- Bono 24: Gimnasio - 5 usos (compra #15), 5/5 usos
+          (24, 4, 100, 780), -- Gimnasio Principal, 13:00
+          (24, 4, 91, 1110), -- Gimnasio Principal, 18:30
+          (24, 4, 78, 540), -- Gimnasio Principal, 09:00
+          (24, 4, 59, 1080), -- Gimnasio Principal, 18:00
+          (24, 4, 42, 1110), -- Gimnasio Principal, 18:30
+          -- Bono 25: Piscina - 15 usos (compra #16), 9/15 usos
+          (25, 1, 144, 1140), -- Piscina Interior, 19:00
+          (25, 2, 114, 750), -- Piscina Exterior, 12:30
+          (25, 2, 104, 1020), -- Piscina Exterior, 17:00
+          (25, 2, 94, 960), -- Piscina Exterior, 16:00
+          (25, 1, 81, 570), -- Piscina Interior, 09:30
+          (25, 1, 60, 480), -- Piscina Interior, 08:00
+          (25, 1, 48, 1080), -- Piscina Interior, 18:00
+          (25, 1, 39, 1110), -- Piscina Interior, 18:30
+          (25, 2, 9, 810), -- Piscina Exterior, 13:30
+          -- Bono 26: Gimnasio - 15 usos (compra #17), 15/15 usos
+          (26, 4, 125, 1110), -- Gimnasio Principal, 18:30
+          (26, 4, 107, 810), -- Gimnasio Principal, 13:30
+          (26, 4, 101, 480), -- Gimnasio Principal, 08:00
+          (26, 4, 98, 840), -- Gimnasio Principal, 14:00
+          (26, 4, 88, 720), -- Gimnasio Principal, 12:00
+          (26, 4, 72, 990), -- Gimnasio Principal, 16:30
+          (26, 4, 65, 930), -- Gimnasio Principal, 15:30
+          (26, 4, 62, 900), -- Gimnasio Principal, 15:00
+          (26, 4, 57, 840), -- Gimnasio Principal, 14:00
+          (26, 4, 48, 960), -- Gimnasio Principal, 16:00
+          (26, 4, 38, 540), -- Gimnasio Principal, 09:00
+          (26, 4, 30, 1110), -- Gimnasio Principal, 18:30
+          (26, 4, 21, 1110), -- Gimnasio Principal, 18:30
+          (26, 4, 16, 540), -- Gimnasio Principal, 09:00
+          (26, 4, 2, 780), -- Gimnasio Principal, 13:00
+          -- Bono 27: Gimnasio - 10 usos (compra #17), 10/10 usos
+          (27, 4, 142, 750), -- Gimnasio Principal, 12:30
+          (27, 4, 140, 1050), -- Gimnasio Principal, 17:30
+          (27, 4, 135, 990), -- Gimnasio Principal, 16:30
+          (27, 4, 122, 690), -- Gimnasio Principal, 11:30
+          (27, 4, 80, 750), -- Gimnasio Principal, 12:30
+          (27, 4, 76, 570), -- Gimnasio Principal, 09:30
+          (27, 4, 70, 990), -- Gimnasio Principal, 16:30
+          (27, 4, 50, 1020), -- Gimnasio Principal, 17:00
+          (27, 4, 41, 600), -- Gimnasio Principal, 10:00
+          (27, 4, 9, 750), -- Gimnasio Principal, 12:30
+          -- Bono 28: Piscina - 10 usos (compra #17), 10/10 usos
+          (28, 2, 131, 510), -- Piscina Exterior, 08:30
+          (28, 1, 127, 600), -- Piscina Interior, 10:00
+          (28, 1, 94, 1080), -- Piscina Interior, 18:00
+          (28, 2, 91, 1140), -- Piscina Exterior, 19:00
+          (28, 2, 85, 480), -- Piscina Exterior, 08:00
+          (28, 2, 74, 1050), -- Piscina Exterior, 17:30
+          (28, 1, 67, 960), -- Piscina Interior, 16:00
+          (28, 1, 52, 660), -- Piscina Interior, 11:00
+          (28, 1, 25, 480), -- Piscina Interior, 08:00
+          (28, 1, 23, 690), -- Piscina Interior, 11:30
+          -- Bono 29: Tenis - 5 usos (compra #18), 4/5 usos
+          (29, 5, 101, 660), -- Pista de Tenis 1, 11:00
+          (29, 5, 62, 930), -- Pista de Tenis 1, 15:30
+          (29, 5, 31, 870), -- Pista de Tenis 1, 14:30
+          (29, 5, 5, 1050), -- Pista de Tenis 1, 17:30
+          -- Bono 30: Piscina - 10 usos (compra #19), 10/10 usos
+          (30, 1, 116, 840), -- Piscina Interior, 14:00
+          (30, 1, 114, 630), -- Piscina Interior, 10:30
+          (30, 2, 103, 480), -- Piscina Exterior, 08:00
+          (30, 1, 98, 750), -- Piscina Interior, 12:30
+          (30, 2, 85, 1140), -- Piscina Exterior, 19:00
+          (30, 1, 76, 1020), -- Piscina Interior, 17:00
+          (30, 1, 47, 930), -- Piscina Interior, 15:30
+          (30, 1, 14, 780), -- Piscina Interior, 13:00
+          (30, 2, 10, 480), -- Piscina Exterior, 08:00
+          (30, 2, 5, 600), -- Piscina Exterior, 10:00
+          -- Bono 31: Gimnasio - 10 usos (compra #19), 4/10 usos
+          (31, 4, 71, 900), -- Gimnasio Principal, 15:00
+          (31, 4, 65, 930), -- Gimnasio Principal, 15:30
+          (31, 4, 36, 1050), -- Gimnasio Principal, 17:30
+          (31, 4, 34, 540), -- Gimnasio Principal, 09:00
+          -- Bono 32: Tenis - 15 usos (compra #20), 6/15 usos
+          (32, 5, 96, 570), -- Pista de Tenis 1, 09:30
+          (32, 5, 62, 690), -- Pista de Tenis 1, 11:30
+          (32, 5, 39, 750), -- Pista de Tenis 1, 12:30
+          (32, 6, 34, 630), -- Pista de Tenis 2, 10:30
+          (32, 6, 13, 1020), -- Pista de Tenis 2, 17:00
+          (32, 6, 9, 540), -- Pista de Tenis 2, 09:00
+          -- Bono 33: Piscina - 5 usos (compra #20), 5/5 usos
+          (33, 2, 79, 1110), -- Piscina Exterior, 18:30
+          (33, 2, 76, 480), -- Piscina Exterior, 08:00
+          (33, 1, 72, 810), -- Piscina Interior, 13:30
+          (33, 2, 45, 1080), -- Piscina Exterior, 18:00
+          (33, 2, 43, 540), -- Piscina Exterior, 09:00
+          -- Bono 34: Piscina - 15 usos (compra #21), 6/15 usos
+          (34, 2, 82, 1080), -- Piscina Exterior, 18:00
+          (34, 2, 70, 1020), -- Piscina Exterior, 17:00
+          (34, 1, 37, 540), -- Piscina Interior, 09:00
+          (34, 2, 31, 630), -- Piscina Exterior, 10:30
+          (34, 2, 13, 960), -- Piscina Exterior, 16:00
+          (34, 2, 8, 1020), -- Piscina Exterior, 17:00
+          -- Bono 35: Piscina - 15 usos (compra #21), 8/15 usos
+          (35, 2, 84, 810), -- Piscina Exterior, 13:30
+          (35, 1, 79, 990), -- Piscina Interior, 16:30
+          (35, 2, 77, 810), -- Piscina Exterior, 13:30
+          (35, 1, 67, 750), -- Piscina Interior, 12:30
+          (35, 1, 61, 1140), -- Piscina Interior, 19:00
+          (35, 1, 49, 1020), -- Piscina Interior, 17:00
+          (35, 1, 44, 1020), -- Piscina Interior, 17:00
+          (35, 1, 25, 990), -- Piscina Interior, 16:30
+          -- Bono 36: Gimnasio - 15 usos (compra #21), 3/15 usos
+          (36, 4, 65, 510), -- Gimnasio Principal, 08:30
+          (36, 4, 42, 510), -- Gimnasio Principal, 08:30
+          (36, 4, 16, 1050), -- Gimnasio Principal, 17:30
+          -- Bono 38: Gimnasio - 5 usos (compra #22), 4/5 usos
+          (38, 4, 53, 1080), -- Gimnasio Principal, 18:00
+          (38, 4, 43, 1080), -- Gimnasio Principal, 18:00
+          (38, 4, 35, 720), -- Gimnasio Principal, 12:00
+          (38, 4, 9, 840), -- Gimnasio Principal, 14:00
+          -- Bono 40: Piscina - 10 usos (compra #23), 2/10 usos
+          (40, 1, 57, 540), -- Piscina Interior, 09:00
+          (40, 1, 36, 1020), -- Piscina Interior, 17:00
+          -- Bono 41: Gimnasio - 10 usos (compra #24), 1/10 usos
+          (41, 4, 13, 900), -- Gimnasio Principal, 15:00
+          -- Bono 42: Piscina - 15 usos (compra #25), 1/15 usos
+          (42, 2, 26, 480), -- Piscina Exterior, 08:00
+          -- Bono 43: Gimnasio - 15 usos (compra #25), 2/15 usos
+          (43, 4, 13, 510), -- Gimnasio Principal, 08:30
+          (43, 4, 4, 810), -- Gimnasio Principal, 13:30
+          -- Bono 44: Piscina - 5 usos (compra #26), 1/5 usos
+          (44, 2, 8, 750), -- Piscina Exterior, 12:30
+          -- Bono 45: Tenis - 5 usos (compra #27), 2/5 usos
+          (45, 5, 18, 720), -- Pista de Tenis 1, 12:00
+          (45, 6, 4, 720) -- Pista de Tenis 2, 12:00
+     ) AS t(v, f, d, m);
+
+COMMIT;

@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.entity.commands;
+package ips.clubmanagement.model.service.voucher.commands;
 
 import java.sql.Connection;
 import java.util.LinkedHashMap;
@@ -9,7 +9,7 @@ import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.command.Command;
-import ips.clubmanagement.model.service.voucher.entity.VoucherService.PurchaseResult;
+import ips.clubmanagement.model.service.voucher.VoucherService.PurchaseResult;
 
 public class PurchaseVouchers
         implements Command<PurchaseResult> {

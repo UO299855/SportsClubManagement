@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.entity.impl;
+package ips.clubmanagement.model.service.voucher.impl;
 
 import java.util.List;
 import java.util.Map;
@@ -6,11 +6,11 @@ import java.util.Map;
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 import ips.clubmanagement.model.service.command.CommandExecutor;
-import ips.clubmanagement.model.service.voucher.entity.VoucherService;
-import ips.clubmanagement.model.service.voucher.entity.commands.FindAllMembers;
-import ips.clubmanagement.model.service.voucher.entity.commands.FindAllVoucherTypes;
-import ips.clubmanagement.model.service.voucher.entity.commands.PreviewVoucherPurchase;
-import ips.clubmanagement.model.service.voucher.entity.commands.PurchaseVouchers;
+import ips.clubmanagement.model.service.voucher.VoucherService;
+import ips.clubmanagement.model.service.voucher.commands.FindAllMembers;
+import ips.clubmanagement.model.service.voucher.commands.FindAllVoucherTypes;
+import ips.clubmanagement.model.service.voucher.commands.PreviewVoucherPurchase;
+import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
 
 public class VoucherServiceImpl implements VoucherService {
 

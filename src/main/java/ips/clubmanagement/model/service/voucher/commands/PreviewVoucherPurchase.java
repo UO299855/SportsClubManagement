@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.entity.commands;
+package ips.clubmanagement.model.service.voucher.commands;
 
 import java.sql.Connection;
 import java.util.LinkedHashMap;
@@ -6,7 +6,7 @@ import java.util.Map;
 
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.model.service.command.Command;
-import ips.clubmanagement.model.service.voucher.entity.VoucherService.PurchasePreview;
+import ips.clubmanagement.model.service.voucher.VoucherService.PurchasePreview;
 
 public class PreviewVoucherPurchase implements Command<PurchasePreview> {
 

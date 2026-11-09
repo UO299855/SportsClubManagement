@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.service.voucher.entity;
+package ips.clubmanagement.model.service.voucher;
 
 import java.math.BigDecimal;
 import java.util.List;

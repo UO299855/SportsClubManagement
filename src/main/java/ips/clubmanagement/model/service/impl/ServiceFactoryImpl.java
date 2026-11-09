@@ -40,10 +40,10 @@ import ips.clubmanagement.model.service.swimmingpool.impl.PoolMonitorServiceImpl
 import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.team.impl.TeamServiceImpl;
 
-import ips.clubmanagement.model.service.voucher.entity.VoucherService;
-import ips.clubmanagement.model.service.voucher.entity.impl.VoucherServiceImpl;
-import ips.clubmanagement.model.service.voucher.purchase.VoucherPurchaseService;
-import ips.clubmanagement.model.service.voucher.purchase.impl.VoucherPurchaseServiceImpl;
+import ips.clubmanagement.model.service.voucher.VoucherService;
+import ips.clubmanagement.model.service.voucher.impl.VoucherServiceImpl;
+import ips.clubmanagement.model.service.summary.InfoSummaryService;
+import ips.clubmanagement.model.service.summary.impl.InfoSummaryServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
 
@@ -93,8 +93,8 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final VoucherService voucherService =
             new VoucherServiceImpl();
 
-    private final VoucherPurchaseService voucherPurchaseService =
-            new VoucherPurchaseServiceImpl();
+    private final InfoSummaryService infoSummaryService =
+            new InfoSummaryServiceImpl();
 
     private ServiceFactoryImpl() {
     }
@@ -174,7 +174,7 @@ public class ServiceFactoryImpl implements ServiceFactory {
     }
 
     @Override
-    public VoucherPurchaseService createVoucherPurchaseService() {
-        return this.voucherPurchaseService;
+    public InfoSummaryService createInfoSummaryService() {
+        return this.infoSummaryService;
     }
 }

@@ -14,9 +14,6 @@ import ips.clubmanagement.ui.util.TabbedPaneUtil;
 import ips.clubmanagement.util.CollectionsUtil;
 
 import javax.swing.*;
-import javax.swing.border.Border;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
 import java.awt.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -55,7 +52,8 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
         
         this.selectedPanel = new VoucherSalesPanel();
         List<AbstractStatsPanel> statsPanels = List.of(
-                selectedPanel
+                selectedPanel,
+                new VoucherUsagePanel()
         );
         for(var statsPanel : statsPanels) {
             tabbedPane.addTab(statsPanel.getTabTitle(), statsPanel);

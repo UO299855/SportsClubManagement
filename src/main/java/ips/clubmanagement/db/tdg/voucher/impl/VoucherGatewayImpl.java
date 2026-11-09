@@ -1,16 +1,16 @@
 package ips.clubmanagement.db.tdg.voucher.impl;
 
+import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
+import ips.clubmanagement.db.util.PropertiesUtil;
+
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
-
-import ips.clubmanagement.db.AppDatabase;
-import ips.clubmanagement.db.exception.PersistenceException;
-import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
-import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
-import ips.clubmanagement.db.util.PropertiesUtil;
 
 public class VoucherGatewayImpl implements VoucherGateway {
 
@@ -48,5 +48,11 @@ public class VoucherGatewayImpl implements VoucherGateway {
         if(ids.isEmpty()) return List.of();
         String query = PropertiesUtil.fillPlaceholders(QUERIES, "voucher.findByPurchaseIds", ids);
         return AppDatabase.executeQueryPojo(VoucherDto.class, query, conn, ids.toArray());
+    }
+
+    @Override
+    public Optional<VoucherDto> findById(int voucherId, Connection conn) {
+        String query = QUERIES.getProperty("voucher.findById");
+        return AppDatabase.executeQueryPojo(VoucherDto.class, query, conn, voucherId).stream().findFirst();
     }
 }
