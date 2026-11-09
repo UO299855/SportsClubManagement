@@ -290,7 +290,9 @@ public class CreateReceiptBatchPanel extends AbstractTerminalScreen<Employee> {
             message.append("Recibos incluidos: ").append(details.receiptCount()).append('\n');
             message.append("Importe total: ")
                     .append(CURRENCY_FORMAT.format(details.totalAmount())).append('\n');
-            message.append("Ficheros SEPA generados:\n");
+            message.append(details.fileNames().size() == 1
+                    ? "Fichero SEPA generado:\n"
+                    : "Ficheros SEPA generados:\n");
             for (String fileName : details.fileNames()) {
                 message.append(" - ").append(fileName).append('\n');
             }

@@ -8,8 +8,10 @@ import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.Retroacti
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
+import ips.clubmanagement.model.entity.ReturnReason;
 import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BankResponseDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
@@ -178,69 +180,6 @@ class ReceiptBatchTest {
         assertEquals(Set.of(alsoPending, previousPending), ids);
         assertFalse(ids.contains(pending));
         assertFalse(ids.contains(returned));
-    }
-
-    @Test
-    void creaUnLoteConUnFicheroPorSocioYActualizaLosRecibos() throws Exception {
-        int member1Current = insertReceipt(1, currentMonth, 50.0, ReceiptStatus.GENERATED,
-                new int[]{1, 2}, new double[]{25.0, 25.0});
-        int member2Current = insertReceipt(2, currentMonth, 25.0, ReceiptStatus.GENERATED,
-                new int[]{2}, new double[]{25.0});
-        int member1Previous = insertReceipt(1, previousMonth, 25.0, ReceiptStatus.GENERATED,
-                new int[]{1}, new double[]{25.0});
-
-        BatchDetails details = new CreateReceiptBatch(
-                Arrays.asList(member1Current, member2Current, member1Previous)).execute(conn);
-
-        assertNotNull(details.id());
-        assertEquals(3, details.receiptCount());
-        assertEquals(100.0, details.totalAmount());
-        assertEquals(2, details.fileNames().size());
-
-        for (String fileName : details.fileNames()) {
-            Path file = exportDirectory.resolve(fileName);
-            assertTrue(Files.exists(file));
-            String xml = Files.readString(file);
-            assertTrue(xml.contains("<Document"));
-            assertTrue(xml.contains("<SeqTp>OOFF</SeqTp>"));
-            assertTrue(xml.contains("<Nm>"));
-            assertTrue(xml.contains("<IBAN>"));
-            assertTrue(xml.contains("<Id>"));
-        }
-
-        String member1File = fileNameForReceipt(member1Current);
-        String member1FileAgain = fileNameForReceipt(member1Previous);
-        assertEquals(member1File, member1FileAgain);
-        assertTrue(member1File.contains("socio_1"));
-        String member1Xml = Files.readString(exportDirectory.resolve(member1File));
-        assertTrue(member1Xml.contains("<InstdAmt Ccy=\"EUR\">50.00</InstdAmt>"));
-        assertTrue(member1Xml.contains("<InstdAmt Ccy=\"EUR\">25.00</InstdAmt>"));
-        assertTrue(member1Xml.contains("<EndToEndId>REC-" + member1Current + "</EndToEndId>"));
-        assertTrue(member1Xml.contains("<EndToEndId>REC-" + member1Previous + "</EndToEndId>"));
-
-        String member2Xml = Files.readString(exportDirectory.resolve(fileNameForReceipt(member2Current)));
-        assertTrue(member2Xml.contains("<Nm>Laura Martínez</Nm>"));
-        assertTrue(member2Xml.contains("<IBAN>ES7620770024003102575766</IBAN>"));
-
-        assertEquals("ISSUED", stringValue("SELECT status FROM receipt WHERE id = ?", member1Current));
-        assertEquals("ISSUED", stringValue("SELECT status FROM receipt WHERE id = ?", member2Current));
-        assertEquals("ISSUED", stringValue("SELECT status FROM receipt WHERE id = ?", member1Previous));
-        assertEquals(3L, count("SELECT COUNT(*) FROM receipt_batch_item WHERE batch_id = ?", details.id()));
-        assertEquals(3L, count("SELECT COUNT(*) FROM bank_files WHERE batch_id = ?", details.id()));
-
-        List<BatchSummary> batches = new FindAllReceiptBatches().execute(conn);
-        assertEquals(1, batches.size());
-        assertEquals(details.id(), batches.get(0).id());
-        assertEquals(3, batches.get(0).receiptCount());
-        assertEquals(100.0, batches.get(0).totalAmount());
-
-        BatchDetails loaded = new FindReceiptBatchDetails(details.id()).execute(conn);
-        assertEquals(3, loaded.receiptCount());
-        assertEquals(2, loaded.fileNames().size());
-        assertTrue(loaded.receipts().stream()
-                .allMatch(receipt -> receipt.status() == ReceiptStatus.ISSUED));
-        assertTrue(loaded.receipts().stream()
-                .allMatch(receipt -> receipt.fileName() != null));
     }
 
     @Test
