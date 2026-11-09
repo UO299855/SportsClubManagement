@@ -50,7 +50,8 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
         this.selectedPanel = new VoucherSalesPanel();
         List<AbstractStatsPanel> statsPanels = List.of(
                 selectedPanel,
-                new VoucherUsagePanel()
+                new VoucherUsagePanel(),
+                new ReservationPanel()
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);
