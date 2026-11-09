@@ -2,10 +2,7 @@ package ips.clubmanagement.ui.admin.dashboard;
 
 import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.MonthPeriodicity;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.Periodicity;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.WeekPeriodicity;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.YearPeriodicity;
+import ips.clubmanagement.ui.admin.dashboard.periodicity.*;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
@@ -113,9 +110,10 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
         if(this.periodicityCombo != null) return this.periodicityCombo;
 
         var values = List.of(
-                new YearPeriodicity(),
-                new MonthPeriodicity(),
-                new WeekPeriodicity()
+                YearPeriodicity.getInstance(),
+                MonthPeriodicity.getInstance(),
+                WeekPeriodicity.getInstance(),
+                DayPeriodicity.getInstance()
         );
         periodicityCombo = ComboUtil.comboFromValues(values);
         ComboUtil.setComboBoxDisplay(periodicityCombo, Periodicity::getDisplayName);

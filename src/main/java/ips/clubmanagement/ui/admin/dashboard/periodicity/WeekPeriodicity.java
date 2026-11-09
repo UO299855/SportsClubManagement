@@ -9,6 +9,13 @@ import java.util.List;
 public class WeekPeriodicity implements Periodicity {
 
     private static final int DAYS_AFTER_MONDAY_TO_SUNDAY = 6;
+    private static final WeekPeriodicity INSTANCE = new WeekPeriodicity();
+
+    private WeekPeriodicity() {}
+
+    public static WeekPeriodicity getInstance() {
+        return INSTANCE;
+    }
 
     @Override
     public String getDisplayName() {
@@ -33,7 +40,12 @@ public class WeekPeriodicity implements Periodicity {
                 DisplayNames.of(day),
                 moment -> moment.getDayOfWeek() == day
                         && moment.getMonth() == date.getMonth()
-                        && moment.getYear() == date.getYear()
+                        && moment.getYear() == date.getYear(),
+                DayPeriodicity::getInstance,
+                ref -> {
+                    var monday = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+                    return monday.plusDays(day.ordinal());
+                }
         );
     }
 

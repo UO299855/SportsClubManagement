@@ -7,8 +7,15 @@ import java.util.stream.IntStream;
 
 public class MonthPeriodicity implements Periodicity {
 
+    private static final MonthPeriodicity INSTANCE = new MonthPeriodicity();
     private static final int DAYS_PER_WEEK = 7;
     private static final int MAX_WEEKS_IN_MONTH = 5;
+
+    private MonthPeriodicity() {}
+
+    public static MonthPeriodicity getInstance() {
+        return INSTANCE;
+    }
 
     @Override
     public String getDisplayName() {
@@ -35,12 +42,16 @@ public class MonthPeriodicity implements Periodicity {
                 "Semana " + weekNumber,
                 moment -> moment.getYear() == reference.getYear()
                         && moment.getMonth() == reference.getMonth()
-                        && weekOfMonth(moment.getDayOfMonth()) == weekNumber
+                        && weekOfMonth(moment.getDayOfMonth()) == weekNumber,
+                WeekPeriodicity::getInstance,
+                ref -> {
+                    int day = Math.min((weekNumber - 1) * DAYS_PER_WEEK + 1, ref.lengthOfMonth());
+                    return ref.withDayOfMonth(day);
+                }
         );
     }
 
     private int weekOfMonth(int dayOfMonth) {
         return (dayOfMonth - 1) / DAYS_PER_WEEK + 1;
     }
-
 }
