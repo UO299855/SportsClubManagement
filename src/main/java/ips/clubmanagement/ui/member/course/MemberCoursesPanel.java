@@ -96,7 +96,9 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         JPanel panel = createListPanel("Cursillos disponibles y en curso");
         JTable table = createTable(new String[]{"Cursillo", "Horario"});
         availableTable = table;
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.getVerticalScrollBar().setUnitIncrement(48);
+        panel.add(scroll, BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton enroll = new JButton("Solicitar inscripción");
@@ -113,7 +115,9 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         JPanel panel = createListPanel("Mis cursillos y lista de espera");
         JTable table = createTable(new String[]{"Cursillo", "Horario", "Estado de inscripción"});
         enrolledTable = table;
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.getVerticalScrollBar().setUnitIncrement(48);
+        panel.add(scroll, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton remove = new JButton("Darse de baja / salir de la lista de espera");
         remove.setEnabled(false);

@@ -14,6 +14,7 @@ import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
+import ips.clubmanagement.ui.util.PanelUtil;
 
 
 import javax.swing.*;
@@ -133,7 +134,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
 
         JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         wrapper.add(content);
-        panel.add(new JScrollPane(wrapper), BorderLayout.CENTER);
+        panel.add(PanelUtil.scrollFromSpeed(wrapper, 48), BorderLayout.CENTER);
     }
 
     private JPanel createDaysOfWeekPanel() {
@@ -189,6 +190,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
 
         waitingList.setVisibleRowCount(5);
         waitingList.setEnabled(false);
+        waitingListScroll.getVerticalScrollBar().setUnitIncrement(48);
         panel.add(waitingListScroll, BorderLayout.CENTER);
         return panel;
     }
@@ -338,6 +340,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
             JList<String> list = new JList<>(names);
             list.setVisibleRowCount(Math.min(names.length, 10));
             JScrollPane scroll = new JScrollPane(list);
+            scroll.getVerticalScrollBar().setUnitIncrement(48);
             scroll.setPreferredSize(new Dimension(350, Math.min(names.length, 10) * 24 + 10));
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), scroll,
                     "Socios inscritos en " + selected.getName(), JOptionPane.PLAIN_MESSAGE);
