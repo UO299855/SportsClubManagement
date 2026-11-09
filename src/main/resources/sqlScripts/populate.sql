@@ -122,12 +122,12 @@ VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
 
+-- HU 35925 - Group booking facilities
 INSERT INTO facility (name, type, alias, team_id, capacity)
 VALUES ('Pista de Padel 1', 'PADEL', 'padel1', 2, 4);
 
 INSERT INTO facility (name, type, alias, team_id, capacity)
 VALUES ('Campo de Futbol 7', 'FOOTBALL', 'futbol7', 2, 14);
-
 
 
 -- =========================================================
@@ -796,16 +796,16 @@ VALUES (
 -- =========================================================
 
 INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
-    ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z'),
-    ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X'),
-    ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D'),
-    ('Ana Sánchez', '1995-07-30', FALSE, 'ES9420805801101234567891', '34567890V'),
-    ('David Fernández', '1988-09-10', TRUE, 'ES6621000418401234567891', '45678901H'),
-    ('Lucía Pérez', '2002-03-18', FALSE, 'ES7100302053091234567895', '56789012J'),
-    ('Javier Gómez', '1975-12-05', TRUE, 'ES1000492352082414205416', '67890123L'),
-    ('Marta Ruiz', '1998-06-22', FALSE, 'ES7921000813610123456789', '78901234P'),
-    ('Pablo Díaz', '1992-01-14', TRUE, 'ES1521000418450200051333', '89012345R'),
-    ('Elena Moreno', '2001-08-09', FALSE, 'ES4421000418450200051334', '90123456M');
+                                                                        ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z'),
+                                                                        ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X'),
+                                                                        ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D'),
+                                                                        ('Ana Sánchez', '1995-07-30', FALSE, 'ES9420805801101234567891', '34567890V'),
+                                                                        ('David Fernández', '1988-09-10', TRUE, 'ES6621000418401234567891', '45678901H'),
+                                                                        ('Lucía Pérez', '2002-03-18', FALSE, 'ES7100302053091234567895', '56789012J'),
+                                                                        ('Javier Gómez', '1975-12-05', TRUE, 'ES1000492352082414205416', '67890123L'),
+                                                                        ('Marta Ruiz', '1998-06-22', FALSE, 'ES7921000813610123456789', '78901234P'),
+                                                                        ('Pablo Díaz', '1992-01-14', TRUE, 'ES1521000418450200051333', '89012345R'),
+                                                                        ('Elena Moreno', '2001-08-09', FALSE, 'ES4421000418450200051334', '90123456M');
 
 
 INSERT INTO course (
@@ -1068,7 +1068,7 @@ VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003'
 -- Mismo precio para el mismo numero de usos
 
 INSERT INTO voucher_type
-    (name, facility_type, price, included_uses)
+(name, facility_type, price, included_uses)
 VALUES
     ('Piscina - 5 usos', 'POOL', 5.00, 5),
     ('Piscina - 10 usos', 'POOL', 9.00, 10),
@@ -1080,7 +1080,6 @@ VALUES
 
     ('Tenis - 5 usos', 'TENNIS_COURT', 5.00, 5),
     ('Tenis - 10 usos', 'TENNIS_COURT', 9.00, 10),
-
     ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15),
 
     -- HU 35925 - Vouchers for group facilities
@@ -1093,7 +1092,4 @@ VALUES
     ('Futbol 7 - 15 usos', 'FOOTBALL', 13.00, 15);
 
 
-
-
 COMMIT;
-

@@ -53,13 +53,30 @@ public class InscriptionGatewayImpl implements InscriptionGateway {
     }
 
     @Override
+    public List<InscriptionDto> findAllIncludingInactive(Connection conn) {
+        String query = QUERIES.getProperty("inscription.findAllIncludingInactive");
+        return AppDatabase.executeQueryPojo(InscriptionDto.class, query, conn);
+    }
+
+    @Override
+    public Optional<InscriptionDto> findByMemberCourseAndMonth(
+            int memberId, int courseId, java.time.LocalDate inscriptionMonth, Connection conn) {
+        String query = QUERIES.getProperty("inscription.findByMemberCourseAndMonth");
+        List<InscriptionDto> dtos = AppDatabase.executeQueryPojo(
+                InscriptionDto.class, query, conn, memberId, courseId, inscriptionMonth);
+        if (dtos.isEmpty()) return Optional.empty();
+        return Optional.of(dtos.get(0));
+    }
+
+    @Override
     public int insert(InscriptionDto inscription, Connection conn) {
         String query = QUERIES.getProperty("inscription.insert");
         return AppDatabase.executeInsert(query, conn,
                 inscription.memberId(),
                 inscription.courseId(),
                 inscription.inscriptionDate(),
-                inscription.inscriptionMonth()
+                inscription.inscriptionMonth(),
+                inscription.active()
         );
     }
 
@@ -71,8 +88,16 @@ public class InscriptionGatewayImpl implements InscriptionGateway {
                 inscription.courseId(),
                 inscription.inscriptionDate(),
                 inscription.inscriptionMonth(),
+                inscription.active(),
                 inscription.id()
         );
+        return rowsAffected > 0;
+    }
+
+    @Override
+    public boolean deactivate(int id, Connection conn) {
+        String query = QUERIES.getProperty("inscription.deactivate");
+        int rowsAffected = AppDatabase.executeUpdate(query, conn, id);
         return rowsAffected > 0;
     }
 

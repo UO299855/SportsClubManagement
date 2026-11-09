@@ -42,6 +42,9 @@ import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
 
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
+import ips.clubmanagement.db.tdg.retroactive_fee.impl.RetroactiveFeeGatewayImpl;
+
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
 import ips.clubmanagement.db.tdg.reservation.impl.ReservationGatewayImpl;
 
@@ -87,9 +90,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
 
-    // Funcionalidades incorporadas desde main
+    // Other functionalities
     private final ReceiptGateway receiptGateway;
     private final ReceiptCourseGateway receiptCourseGateway;
+    private final RetroactiveFeeGateway retroactiveFeeGateway;
     private final ReceiptBatchGateway receiptBatchGateway;
     private final BankFileGateway bankFileGateway;
     private final InscriptionGateway inscriptionGateway;
@@ -119,6 +123,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
         this.receiptGateway = new ReceiptGatewayImpl();
         this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
+        this.retroactiveFeeGateway = new RetroactiveFeeGatewayImpl();
         this.receiptBatchGateway = new ReceiptBatchGatewayImpl();
         this.bankFileGateway = new BankFileGatewayImpl();
         this.inscriptionGateway = new InscriptionGatewayImpl();
@@ -212,6 +217,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public ReceiptCourseGateway createReceiptCourseGateway() {
         return receiptCourseGateway;
+    }
+
+    @Override
+    public RetroactiveFeeGateway createRetroactiveFeeGateway() {
+        return retroactiveFeeGateway;
     }
 
     @Override

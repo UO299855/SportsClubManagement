@@ -36,7 +36,12 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
                 Object[] args = new Object[components.length];
                 for (int i = 0; i < components.length; i++) {
                     String name = components[i].getName();
-                    args[i] = rs.getObject(name, components[i].getType());
+                    Class<?> type = components[i].getType();
+                    if (type == boolean.class || type == Boolean.class) {
+                        args[i] = rs.getBoolean(name);
+                    } else {
+                        args[i] = rs.getObject(name, type);
+                    }
                 }
                 result.add(constructor.newInstance(args));
             }
