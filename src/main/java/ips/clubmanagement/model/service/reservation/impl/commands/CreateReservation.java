@@ -69,6 +69,13 @@ public class CreateReservation implements Command<Integer> {
                 .orElseThrow(() -> new BusinessException(
                         "Facility does not exist"));
 
+        // Check the number of participants
+        if (!new CheckReservationParticipants(facilityId, memberIds)
+                .execute(conn)) {
+            throw new BusinessException(
+                    "Invalid number of participants for this facility");
+        }
+
         // Check overlapping reservations
         if (!new IsTimeSlotFree(facilityId, start, durationHours).execute(conn)) {
             throw new BusinessException(
@@ -82,7 +89,6 @@ public class CreateReservation implements Command<Integer> {
                     "A participant has another reservation within 24 hours");
         }
 
-        // TODO: Validate activity-specific group size
         // Validate every participant's vouchers
         if (!new CheckReservationVouchers(facilityId, memberIds).execute(conn)) {
             throw new BusinessException(

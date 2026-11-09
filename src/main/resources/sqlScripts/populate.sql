@@ -122,6 +122,13 @@ VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
 
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Pista de Padel 1', 'PADEL', 'padel1', 2, 4);
+
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Campo de Futbol 7', 'FOOTBALL', 'futbol7', 2, 14);
+
+
 
 -- =========================================================
 -- 4. JORNADAS
@@ -1073,7 +1080,19 @@ VALUES
 
     ('Tenis - 5 usos', 'TENNIS_COURT', 5.00, 5),
     ('Tenis - 10 usos', 'TENNIS_COURT', 9.00, 10),
-    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15);
+
+    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15),
+
+    -- HU 35925 - Vouchers for group facilities
+    ('Padel - 5 usos', 'PADEL', 5.00, 5),
+    ('Padel - 10 usos', 'PADEL', 9.00, 10),
+    ('Padel - 15 usos', 'PADEL', 13.00, 15),
+
+    ('Futbol 7 - 5 usos', 'FOOTBALL', 5.00, 5),
+    ('Futbol 7 - 10 usos', 'FOOTBALL', 9.00, 10),
+    ('Futbol 7 - 15 usos', 'FOOTBALL', 13.00, 15);
+
+
 
 
 COMMIT;
