@@ -148,7 +148,7 @@ public class ReservationPanel extends AbstractStatsPanel {
         Map<String, Long> reservationsByFacility = reservations.stream()
                 .filter(r -> r.getFacility() != null)
                 .collect(Collectors.groupingBy(
-                        r -> r.getFacility().toString(),
+                        r -> r.getFacility().getName(),
                         Collectors.counting()));
 
         long total = reservationsByFacility.values().stream().mapToLong(Long::longValue).sum();

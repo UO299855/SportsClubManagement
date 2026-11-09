@@ -37,10 +37,13 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
                 for (int i = 0; i < components.length; i++) {
                     String name = components[i].getName();
                     Class<?> type = components[i].getType();
+
                     if (type == boolean.class || type == Boolean.class) {
                         args[i] = rs.getBoolean(name);
                     } else {
-                        args[i] = rs.getObject(name, type);
+                        // rs.getObject requiere tipos envoltorio (Integer, Long, etc.) en lugar de tipos primitivos (int, long)
+                        Class<?> targetType = toObjectType(type);
+                        args[i] = rs.getObject(name, targetType);
                     }
                 }
                 result.add(constructor.newInstance(args));
@@ -49,5 +52,19 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
             throw new SQLException("Error when instancing record: " + recordClass.getName(), e);
         }
         return result;
+    }
+
+    private Class<?> toObjectType(Class<?> clazz) {
+        if (!clazz.isPrimitive()) {
+            return clazz;
+        }
+        if (clazz == int.class) return Integer.class;
+        if (clazz == long.class) return Long.class;
+        if (clazz == double.class) return Double.class;
+        if (clazz == float.class) return Float.class;
+        if (clazz == short.class) return Short.class;
+        if (clazz == byte.class) return Byte.class;
+        if (clazz == char.class) return Character.class;
+        return clazz;
     }
 }
