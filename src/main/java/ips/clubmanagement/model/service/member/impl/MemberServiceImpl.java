@@ -25,8 +25,21 @@ public class MemberServiceImpl implements MemberService {
         if (member.getBirthDate() != null && member.getBirthDate().isAfter(LocalDate.now())) {
             throw new BusinessException("La fecha de nacimiento no puede ser futura.");
         }
+        String iban = member.getIban() == null ? null : member.getIban().trim();
+        String nif = member.getNif() == null ? null : member.getNif().trim();
+        if (nif == null || nif.isEmpty()) {
+            throw new BusinessException("El NIF del socio es obligatorio.");
+        }
+        if (iban != null && iban.length() > 34) {
+            throw new BusinessException("El IBAN no puede superar los 34 caracteres.");
+        }
+        if (nif.length() > 20) {
+            throw new BusinessException("El NIF no puede superar los 20 caracteres.");
+        }
 
-        MemberDto dto = new MemberDto(null, name, member.getBirthDate(), member.isLargeFamily());
+        MemberDto dto = new MemberDto(null, name, member.getBirthDate(), member.isLargeFamily(),
+                iban == null || iban.isEmpty() ? null : iban,
+                nif);
         int id = CommandExecutor.execute(conn ->
                 Factories.persistence.createMemberGateway().insert(dto, conn));
         member.setId(id);
