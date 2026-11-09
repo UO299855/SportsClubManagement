@@ -15,6 +15,8 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +27,10 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     private JPanel centerPanel;
     private JTable availableTable;
     private JTable enrolledTable;
+    private JComboBox<String> sportFilter;
+    private JComboBox<String> dayFilter;
+    private Member currentMember;
+    private final List<MemberCourse> courses = new ArrayList<>();
     private final List<MemberCourse> availableCourses = new ArrayList<>();
     private final List<MemberCourse> enrolledCourses = new ArrayList<>();
 
@@ -45,8 +51,6 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         centerPanel = new JPanel(new BorderLayout(10, 15));
         centerPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         JPanel header = new JPanel(new BorderLayout(0, 10));
-        header.add(new JLabel("Las acciones de inscripción y los filtros aún no están disponibles."),
-                BorderLayout.NORTH);
         header.add(createFiltersPanel(), BorderLayout.CENTER);
         centerPanel.add(header, BorderLayout.NORTH);
         JPanel lists = new JPanel(new GridLayout(1, 2, 25, 0));
@@ -73,21 +77,18 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         panel.setBorder(BorderFactory.createTitledBorder("Filtros"));
 
-        JComboBox<String> sport = new JComboBox<>(new String[]{"Todos"});
-        sport.setEnabled(false);
-        JComboBox<String> day = new JComboBox<>(new String[]{
+        sportFilter = new JComboBox<>(new String[]{"Todos"});
+        dayFilter = new JComboBox<>(new String[]{
                 "Todos", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"
         });
-        day.setEnabled(false);
-        JCheckBox enrolled = new JCheckBox("Solo cursillos en los que estoy apuntado");
-        enrolled.setEnabled(false);
+        JButton filter = new JButton("Filtrar");
+        filter.addActionListener(event -> showCourses());
 
         panel.add(new JLabel("Deporte:"));
-        panel.add(sport);
+        panel.add(sportFilter);
         panel.add(new JLabel("Día:"));
-        panel.add(day);
-        panel.add(enrolled);
-        panel.add(createDisabledButton("Filtrar"));
+        panel.add(dayFilter);
+        panel.add(filter);
         return panel;
     }
 
@@ -98,7 +99,12 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.add(createDisabledButton("Solicitar inscripción"));
+        JButton enroll = new JButton("Solicitar inscripción");
+        enroll.setEnabled(false);
+        table.getSelectionModel().addListSelectionListener(event ->
+                enroll.setEnabled(table.getSelectedRow() >= 0));
+        enroll.addActionListener(event -> enrollSelectedCourse());
+        actions.add(enroll);
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
@@ -109,7 +115,15 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         enrolledTable = table;
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.add(createDisabledButton("Darse de baja"));
+        JButton remove = new JButton("Darse de baja / salir de la lista de espera");
+        remove.setEnabled(false);
+        table.getSelectionModel().addListSelectionListener(event ->
+                remove.setEnabled(table.getSelectedRow() >= 0));
+        remove.addActionListener(event -> {
+            int row = table.getSelectedRow();
+            if (row >= 0) removeFromCourse(enrolledCourses.get(table.convertRowIndexToModel(row)));
+        });
+        actions.add(remove);
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
@@ -158,7 +172,13 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
             if ("En lista de espera".equalsIgnoreCase(status)) {
                 details.add(new JLabel("Posición en lista de espera:"));
                 details.add(new JLabel(String.valueOf(entry.waitingPosition())));
-                details.add(createDisabledButton("Salir de la lista de espera"));
+                JButton leave = new JButton("Salir de la lista de espera");
+                leave.addActionListener(event -> {
+                    if (removeFromCourse(entry)) {
+                        SwingUtilities.getWindowAncestor(leave).dispose();
+                    }
+                });
+                details.add(leave);
             }
         }
         JOptionPane.showMessageDialog(centerPanel, details, "Información del cursillo",
@@ -184,26 +204,94 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     @Override
     public void onShow(Member member) {
         getCenterPanel();
+        currentMember = member;
+        loadCourses();
+    }
+
+    private boolean loadCourses() {
+        try {
+            List<MemberCourse> result = Factories.service.createCourseService()
+                    .findCoursesForMember(currentMember.getId());
+            courses.clear();
+            courses.addAll(result);
+            String selectedSport = (String) sportFilter.getSelectedItem();
+            sportFilter.removeAllItems();
+            sportFilter.addItem("Todos");
+            courses.stream().map(entry -> entry.course().getSport()).distinct().sorted()
+                    .forEach(sportFilter::addItem);
+            sportFilter.setSelectedItem(selectedSport);
+            if (sportFilter.getSelectedIndex() < 0) sportFilter.setSelectedIndex(0);
+            showCourses();
+            return true;
+        } catch (RuntimeException e) {
+            courses.clear();
+            showCourses();
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al consultar cursillos", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    private void showCourses() {
         availableCourses.clear();
         enrolledCourses.clear();
         DefaultTableModel availableModel = (DefaultTableModel) availableTable.getModel();
         DefaultTableModel enrolledModel = (DefaultTableModel) enrolledTable.getModel();
         availableModel.setRowCount(0);
         enrolledModel.setRowCount(0);
-        try {
-            for (MemberCourse entry : Factories.service.createCourseService().findCoursesForMember(member.getId())) {
-                Course course = entry.course();
-                if (entry.status() == MemberCourseStatus.NOT_ENROLLED) {
-                    availableCourses.add(entry);
-                    availableModel.addRow(new Object[]{course.getName(), schedule(course)});
-                } else {
-                    enrolledCourses.add(entry);
-                    String status = entry.status() == MemberCourseStatus.ENROLLED ? "Inscrito" : "En lista de espera";
-                    enrolledModel.addRow(new Object[]{course.getName(), schedule(course), status});
-                }
+        String sport = (String) sportFilter.getSelectedItem();
+        int day = dayFilter.getSelectedIndex();
+        for (MemberCourse entry : courses) {
+            Course course = entry.course();
+            if (course.getEndDate().isBefore(LocalDate.now())) continue;
+            if (sport != null && !"Todos".equals(sport) && !sport.equals(course.getSport())) continue;
+            if (day > 0 && !course.getDaysOfWeek().contains(DayOfWeek.of(day))) continue;
+            if (entry.status() == MemberCourseStatus.NOT_ENROLLED) {
+                availableCourses.add(entry);
+                availableModel.addRow(new Object[]{course.getName(), schedule(course)});
+            } else {
+                enrolledCourses.add(entry);
+                String status = entry.status() == MemberCourseStatus.ENROLLED ? "Inscrito" : "En lista de espera";
+                enrolledModel.addRow(new Object[]{course.getName(), schedule(course), status});
             }
+        }
+    }
+
+    private void enrollSelectedCourse() {
+        int row = availableTable.getSelectedRow();
+        if (row < 0) return;
+        MemberCourse entry = availableCourses.get(availableTable.convertRowIndexToModel(row));
+        try {
+            Factories.service.createCourseService().addMemberToCourse(entry.course().getId(), currentMember.getId());
+            if (!loadCourses()) {
+                JOptionPane.showMessageDialog(centerPanel, "La solicitud se ha procesado, pero no se ha podido consultar su estado.",
+                        "Solicitud de inscripción", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            MemberCourse updated = courses.stream()
+                    .filter(course -> course.course().getId().equals(entry.course().getId()))
+                    .findFirst().orElse(null);
+            String message = updated == null ? "La solicitud se ha procesado, pero no se ha podido consultar su estado."
+                    : updated.status() == MemberCourseStatus.WAITING
+                    ? "Te has incorporado a la lista de espera. Posición: " + updated.waitingPosition()
+                    : updated.status() == MemberCourseStatus.ENROLLED ? "Tu inscripción se ha confirmado."
+                    : "La solicitud se ha procesado, pero no se ha podido confirmar su estado.";
+            JOptionPane.showMessageDialog(centerPanel, message, "Solicitud de inscripción", JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException e) {
-            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al consultar cursillos", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al solicitar la inscripción", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private boolean removeFromCourse(MemberCourse entry) {
+        try {
+            Factories.service.createCourseService().removeMemberFromCourse(entry.course().getId(), currentMember.getId());
+            loadCourses();
+            String message = entry.status() == MemberCourseStatus.WAITING
+                    ? "Has salido de la lista de espera." : "Te has dado de baja del cursillo.";
+            JOptionPane.showMessageDialog(centerPanel, message, "Baja del cursillo", JOptionPane.INFORMATION_MESSAGE);
+            return true;
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al darse de baja", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
     }
 
@@ -240,9 +328,4 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         return table;
     }
 
-    private JButton createDisabledButton(String text) {
-        JButton button = new JButton(text);
-        button.setEnabled(false);
-        return button;
-    }
 }
