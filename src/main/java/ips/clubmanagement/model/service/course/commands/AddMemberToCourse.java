@@ -25,9 +25,10 @@ public class AddMemberToCourse implements Command<Void> {
             throw new BusinessException("El socio seleccionado no existe.");
         }
         var gateway = Factories.persistence.createInscriptionGateway();
+        var waitingList = Factories.persistence.createCourseWaitingListGateway();
         boolean enrolled = gateway.findByCourse(courseId, conn).stream()
                 .anyMatch(inscription -> inscription.memberId() == memberId);
-        boolean waiting = gateway.findWaitingList(courseId, conn).stream()
+        boolean waiting = waitingList.findWaitingList(courseId, conn).stream()
                 .anyMatch(member -> member.memberId() == memberId);
         if (enrolled || waiting) {
             throw new BusinessException("El socio ya está inscrito o en la lista de espera del cursillo.");
@@ -37,7 +38,7 @@ public class AddMemberToCourse implements Command<Void> {
         if (CourseInscriptionPeriod.availablePlaces(courseId, course, conn) > 0) {
             CourseInscriptionPeriod.enroll(courseId, memberId, conn);
         } else {
-            gateway.insertWaitingMember(courseId, memberId, conn);
+            waitingList.insertWaitingMember(courseId, memberId, conn);
         }
         return null;
     }
@@ -45,11 +46,12 @@ public class AddMemberToCourse implements Command<Void> {
     private void validateSchedule(CourseDto course, Connection conn) {
         var courses = Factories.persistence.createCourseGateway();
         var inscriptions = Factories.persistence.createInscriptionGateway();
+        var waitingList = Factories.persistence.createCourseWaitingListGateway();
         for (var summary : courses.findAll(conn)) {
             if (summary.id() == courseId) continue;
             boolean enrolled = inscriptions.findByCourse(summary.id(), conn).stream()
                     .anyMatch(entry -> entry.memberId() == memberId);
-            boolean waiting = inscriptions.findWaitingList(summary.id(), conn).stream()
+            boolean waiting = waitingList.findWaitingList(summary.id(), conn).stream()
                     .anyMatch(entry -> entry.memberId() == memberId);
             if (!enrolled && !waiting) continue;
             var other = courses.findById(summary.id(), conn).orElseThrow();

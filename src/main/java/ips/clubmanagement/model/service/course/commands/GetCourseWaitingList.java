@@ -19,7 +19,7 @@ public class GetCourseWaitingList implements Command<WaitingList> {
     @Override
     public WaitingList execute(Connection conn) {
         var course = CourseInscriptionPeriod.findCourse(courseId, conn);
-        var gateway = Factories.persistence.createInscriptionGateway();
+        var gateway = Factories.persistence.createCourseWaitingListGateway();
         List<WaitingMember> members = new ArrayList<>();
         for (var waiting : gateway.findWaitingList(courseId, conn)) {
             members.add(new WaitingMember(members.size() + 1, waiting.memberId(),

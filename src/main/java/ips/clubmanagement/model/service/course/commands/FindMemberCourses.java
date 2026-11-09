@@ -26,6 +26,7 @@ public class FindMemberCourses implements Command<List<MemberCourse>> {
     @Override
     public List<MemberCourse> execute(Connection conn) {
         var gateway = Factories.persistence.createInscriptionGateway();
+        var waitingList = Factories.persistence.createCourseWaitingListGateway();
         List<MemberCourse> result = new ArrayList<>();
         for (var course : new FindCourses().execute(conn)) {
             if (course.getEndDate().isBefore(LocalDate.now())) continue;
@@ -35,7 +36,7 @@ public class FindMemberCourses implements Command<List<MemberCourse>> {
             long occupied = inscriptions.stream().map(entry -> entry.memberId()).distinct().count();
             int available = (int) Math.max(0, course.getMaxPlaces() - occupied);
             boolean enrolled = inscriptions.stream().anyMatch(entry -> entry.memberId() == memberId);
-            var waiting = gateway.findWaitingList(course.getId(), conn);
+            var waiting = waitingList.findWaitingList(course.getId(), conn);
             Integer position = null;
             for (int i = 0; i < waiting.size(); i++) {
                 if (waiting.get(i).memberId() == memberId) {
