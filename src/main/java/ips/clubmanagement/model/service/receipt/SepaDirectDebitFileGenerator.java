@@ -8,9 +8,10 @@ import java.util.Locale;
 /**
  * Genera un fichero SEPA de adeudos directos (pain.008.001.02, esquema CORE).
  *
- * <p>Cada fichero corresponde a un único socio (deudor) y puede contener varias
- * transacciones, una por cada recibo incluido en el lote. Se usa la secuencia
- * OOFF porque cada recibo mensual se tramita como un adeudo puntual.</p>
+ * <p>Cada fichero corresponde a un lote completo y contiene un único
+ * {@code PmtInf} con todas las transacciones del lote. Un mismo {@code PmtInf}
+ * puede incluir varios deudores. Se usa la secuencia OOFF porque cada recibo
+ * mensual se tramita como un adeudo puntual.</p>
  */
 public final class SepaDirectDebitFileGenerator {
 
@@ -31,17 +32,17 @@ public final class SepaDirectDebitFileGenerator {
             double amount,
             String concept,
             java.time.LocalDate emissionDate,
-            java.time.LocalDate valueDate) {
+            java.time.LocalDate valueDate,
+            Debtor debtor) {
     }
 
     public static String generate(
             int batchId,
             LocalDateTime createdAt,
             Creditor creditor,
-            Debtor debtor,
             List<Transaction> transactions) {
 
-        String messageId = "LOTE-" + batchId + "-SOCIO-" + debtor.memberId();
+        String messageId = "LOTE-" + batchId;
         String paymentInfoId = messageId + "-PMT";
         String collectionDate = createdAt.toLocalDate().toString();
         String creationDateTime = createdAt.format(DATE_TIME_FORMAT);
@@ -109,7 +110,7 @@ public final class SepaDirectDebitFileGenerator {
         xml.append("      </CdtrSchmeId>\n");
 
         for (Transaction transaction : transactions) {
-            appendTransaction(xml, createdAt, debtor, transaction);
+            appendTransaction(xml, createdAt, transaction);
         }
 
         xml.append("    </PmtInf>\n");
@@ -121,14 +122,14 @@ public final class SepaDirectDebitFileGenerator {
     private static void appendTransaction(
             StringBuilder xml,
             LocalDateTime createdAt,
-            Debtor debtor,
             Transaction transaction) {
 
+        Debtor debtor = transaction.debtor();
         String endToEndId = "REC-" + transaction.receiptId();
         String mandateId = "MANDATE-" + debtor.memberId();
         String signatureDate = createdAt.toLocalDate().toString();
         String remittance = "Recibo " + transaction.receiptId() + " - "
-                + (transaction.concept() == null ? "" : transaction.concept())
+                + sanitizeConcept(transaction.concept())
                 + " - Emision: " + transaction.emissionDate()
                 + " - Valor: " + transaction.valueDate();
 
@@ -189,6 +190,16 @@ public final class SepaDirectDebitFileGenerator {
 
     private static String normalize(String value) {
         return value == null ? "" : value.replace(" ", "").trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static String sanitizeConcept(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+                .replaceAll("\\R", " | ")
+                .replaceAll("\\s+", " ")
+                .trim();
     }
 
     private static String truncate(String value, int maxLength) {

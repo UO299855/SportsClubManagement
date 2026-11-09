@@ -14,6 +14,7 @@ import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
+import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
@@ -61,6 +62,8 @@ public interface GatewayFactory {
     ReceiptGateway createReceiptGateway();
 
     ReceiptCourseGateway createReceiptCourseGateway();
+
+    RetroactiveFeeGateway createRetroactiveFeeGateway();
 
     ReceiptBatchGateway createReceiptBatchGateway();
 

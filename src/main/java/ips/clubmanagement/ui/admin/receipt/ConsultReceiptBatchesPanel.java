@@ -3,7 +3,10 @@ package ips.clubmanagement.ui.admin.receipt;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.ReceiptStatus;
+import ips.clubmanagement.model.entity.ReturnReason;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BankResponseDetails;
+import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BankReturn;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
@@ -31,6 +34,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * Pantalla de consulta de lotes de cobro y de los recibos que contiene cada uno.
@@ -58,7 +63,10 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
     private JLabel detailDateLabel;
     private JLabel detailCountLabel;
     private JLabel detailTotalLabel;
+    private JLabel detailResponseLabel;
+    private JButton simulateButton;
     private BatchReceiptTableModel detailTableModel;
+    private BatchDetails currentDetails;
 
     public ConsultReceiptBatchesPanel(HostPanel<Employee> parent) {
         super(parent);
@@ -137,25 +145,37 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
         detailDateLabel = new JLabel(" ");
         detailCountLabel = new JLabel(" ");
         detailTotalLabel = new JLabel(" ");
+        detailResponseLabel = new JLabel(" ");
 
         JPanel info = new JPanel(new GridLayout(0, 1, 2, 2));
         info.add(detailTitleLabel);
         info.add(detailDateLabel);
         info.add(detailCountLabel);
         info.add(detailTotalLabel);
+        info.add(detailResponseLabel);
 
         JButton backButton = new JButton("Volver a lotes");
         backButton.addActionListener(event -> backToList());
 
+        simulateButton = new JButton("Simular respuesta del banco");
+        simulateButton.setEnabled(false);
+        simulateButton.addActionListener(event -> simulateBankResponse());
+
+        JPanel headerButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        headerButtons.add(simulateButton);
+        headerButtons.add(backButton);
+
         JPanel header = new JPanel(new BorderLayout());
         header.add(info, BorderLayout.WEST);
-        header.add(backButton, BorderLayout.EAST);
+        header.add(headerButtons, BorderLayout.EAST);
         view.add(header, BorderLayout.NORTH);
 
         detailTableModel = new BatchReceiptTableModel();
         JTable detailTable = new JTable(detailTableModel);
         detailTable.setFillsViewportHeight(true);
         detailTable.setRowHeight(26);
+        detailTable.getColumnModel().getColumn(2)
+                .setCellRenderer(new MultilineTableCellRenderer());
         view.add(new JScrollPane(detailTable), BorderLayout.CENTER);
 
         return view;
@@ -208,14 +228,64 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
     }
 
     private void showDetails(BatchDetails details) {
+        currentDetails = details;
         detailTitleLabel.setText("Lote " + details.id());
         detailDateLabel.setText("Fecha de creación: "
                 + details.createdAt().format(DATE_TIME_FORMATTER));
         detailCountLabel.setText("Nº de recibos: " + details.receiptCount());
         detailTotalLabel.setText("Importe total: "
                 + CURRENCY_FORMAT.format(details.totalAmount()));
+        detailResponseLabel.setText(details.bankResponseFileName() == null
+                ? "Respuesta del banco: no simulada"
+                : "Respuesta del banco: " + details.bankResponseFileName());
+        simulateButton.setEnabled(details.bankResponseFileName() == null
+                && !details.receipts().isEmpty()
+                && details.receipts().stream()
+                        .allMatch(receipt -> receipt.status() == ReceiptStatus.ISSUED));
         detailTableModel.setRows(details.receipts());
         cardLayout.show(cards, DETAIL_CARD);
+    }
+
+    private void simulateBankResponse() {
+        if (currentDetails == null) {
+            return;
+        }
+
+        BankResponseDialog dialog = new BankResponseDialog(
+                hostPanel.getParentWindow(), currentDetails);
+        Optional<Map<Integer, ReturnReason>> selection = dialog.showDialog();
+        if (selection.isEmpty()) {
+            return;
+        }
+
+        try {
+            BankResponseDetails response = service.simulateBankResponse(
+                    currentDetails.id(), selection.get());
+
+            StringBuilder message = new StringBuilder();
+            message.append("Respuesta del banco simulada correctamente.\n");
+            message.append("Fichero: ").append(response.fileName()).append('\n');
+            message.append("Recibos devueltos: ").append(response.returns().size()).append('\n');
+            for (BankReturn returned : response.returns()) {
+                message.append(" - Recibo ").append(returned.receiptId())
+                        .append(": ").append(returned.reason())
+                        .append(" (").append(returned.reasonCode()).append(")\n");
+            }
+
+            JOptionPane.showMessageDialog(
+                    hostPanel.getParentWindow(),
+                    message.toString(),
+                    "Respuesta del banco",
+                    JOptionPane.INFORMATION_MESSAGE);
+
+            showDetails(service.findBatch(currentDetails.id()));
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(
+                    hostPanel.getParentWindow(),
+                    exception.getMessage(),
+                    "Error al simular la respuesta",
+                    JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void backToList() {
