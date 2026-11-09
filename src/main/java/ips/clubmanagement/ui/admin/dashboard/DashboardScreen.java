@@ -53,6 +53,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
                 new VoucherUsagePanel()
         );
         for(var statsPanel : statsPanels) {
+            statsPanel.setOnMemberClickListener(this::handleMemberClick);
             tabbedPane.addTab(statsPanel.getTabTitle(), statsPanel);
         }
         this.statsPanelsByAlias = CollectionsUtil.toMap(
@@ -61,6 +62,28 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
         );
         TabbedPaneUtil.onTabChange(tabbedPane, this::onTabChange);
         return tabbedPane;
+    }
+
+    private void handleMemberClick(PeriodicityMember member) {
+        if (member == null) return;
+
+        var optPeriodicity = member.createPeriodicity();
+        if (optPeriodicity.isEmpty()) return;
+
+        // Cambiar a Swing Event Dispatch Thread (EDT) ya que la llamada proviene del hilo de JavaFX
+        SwingUtilities.invokeLater(() -> {
+            LocalDate currentDate = getDatePicker().getDate();
+            var optNewDate = member.createReference(currentDate);
+
+            // 1. Actualizar fecha de referencia
+            optNewDate.ifPresent(newDate -> getDatePicker().setDate(newDate));
+
+            // 2. Cambiar valor del combo a la nueva periodicidad
+            getTimePeriodCombo().setSelectedItem(optPeriodicity.get());
+
+            // 3. Notificar los cambios para refrescar la vista (efecto zoom)
+            onPeriodDateChange();
+        });
     }
 
     private void onTabChange(String newTabTitle) {

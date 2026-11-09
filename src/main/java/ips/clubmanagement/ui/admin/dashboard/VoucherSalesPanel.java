@@ -17,6 +17,7 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
+import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 
 import java.time.LocalDate;
@@ -234,20 +235,53 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
         }
 
         salesEvolutionChart.getData().add(series);
-        applyEvolutionStyle(series);
+        applyEvolutionStyle(series, members);
         salesEvolutionChart.requestLayout();
         applyEvolutionLegendColor();
+
+        // Habilitar clics interactivos en las etiquetas del eje X
+        applyAxisLabelClickListeners(members);
     }
 
-    private void applyEvolutionStyle(XYChart.Series<Number, Number> series) {
+    private void applyEvolutionStyle(XYChart.Series<Number, Number> series, List<PeriodicityMember> members) {
         series.nodeProperty().addListener((obs, oldNode, node) -> {
             if (node != null) node.setStyle("-fx-stroke: " + EVOLUTION_COLOR + ";");
         });
-        for (var point : series.getData()) {
+
+        for (int i = 0; i < series.getData().size(); i++) {
+            var point = series.getData().get(i);
+            var member = members.get(i);
+            boolean canZoom = member.createPeriodicity().isPresent();
+
             point.nodeProperty().addListener((obs, oldNode, node) -> {
-                if (node != null) node.setStyle("-fx-background-color: " + EVOLUTION_COLOR + ", white;");
+                if (node != null) {
+                    String style = "-fx-background-color: " + EVOLUTION_COLOR + ", white;";
+                    if (canZoom) {
+                        style += " -fx-cursor: hand;";
+                        node.setOnMouseClicked(e -> notifyMemberClick(member));
+                    }
+                    node.setStyle(style);
+                }
             });
         }
+    }
+
+    private void applyAxisLabelClickListeners(List<PeriodicityMember> members) {
+        salesEvolutionChart.applyCss();
+        salesEvolutionChart.layout();
+
+        salesEvolutionChart.getXAxis().lookupAll("Text").forEach(node -> {
+            if (node instanceof Text text) {
+                String labelText = text.getText();
+                members.stream()
+                        .filter(m -> m.getName().equals(labelText) && m.createPeriodicity().isPresent())
+                        .findFirst()
+                        .ifPresent(member -> {
+                            text.setStyle("-fx-cursor: hand;");
+                            text.setOnMouseClicked(event -> notifyMemberClick(member));
+                        });
+            }
+        });
     }
 
     private void applyLegendColors() {
