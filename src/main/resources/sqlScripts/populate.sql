@@ -956,7 +956,12 @@ VALUES
     (10, 5,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     50.00, 'GENERATED');
+     50.00, 'GENERATED'),
+    -- Recibo del socio 6 generado antes de su inscripción tardía
+    (11, 6,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     25.00, 'GENERATED');
 
 INSERT INTO receipt_course (receipt_id, course_id, amount)
 VALUES
@@ -965,8 +970,7 @@ VALUES
     (8, 3, 25.00),
     (9, 4, 25.00),
     (10, 1, 25.00),
-    (10, 2, 25.00);
-
+    (11, 2, 25.00);
 -- =========================================================
 -- 10. ENTRENADORES Y CURSILLOS
 --
