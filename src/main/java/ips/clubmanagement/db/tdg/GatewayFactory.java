@@ -22,6 +22,7 @@ import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherUseGateway;
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 
 public interface GatewayFactory {
@@ -56,6 +57,10 @@ public interface GatewayFactory {
     VoucherPurchaseGateway createVoucherPurchaseGateway();
 
     VoucherGateway createVoucherGateway();
+
+    VoucherUseGateway createVoucherUseGateway();
+
+    // Funcionalidades incorporadas desde main
 
     // Other functionalities
     ReceiptGateway createReceiptGateway();

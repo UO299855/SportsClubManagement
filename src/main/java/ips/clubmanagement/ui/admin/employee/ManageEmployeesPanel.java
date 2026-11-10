@@ -2,6 +2,7 @@ package ips.clubmanagement.ui.admin.employee;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.admin.AdminPanel;
+import ips.clubmanagement.ui.admin.schedule.SeeEmployeeSchedule;
 import ips.clubmanagement.ui.contract.AbstractIntermediateMenu;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
@@ -33,6 +34,7 @@ public class ManageEmployeesPanel extends AbstractIntermediateMenu<Employee> {
         menuScreens.add(new AddEmployeePanel(panel));
         menuScreens.add(new ModifyEmployeeAndSchedulesPanel(panel));
         menuScreens.add(new DeleteEmployeePanel(panel));
+        menuScreens.add(new SeeEmployeeSchedule(panel));
         return menuScreens;
     }
 }

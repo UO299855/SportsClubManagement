@@ -1,5 +1,7 @@
 package ips.clubmanagement.model.service.receipt;
 
+import ips.clubmanagement.model.entity.Receipt;
+import ips.clubmanagement.model.entity.ReceiptBatch;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 
 import java.time.LocalDate;
@@ -119,4 +121,6 @@ public interface ReceiptService {
     List<YearMonth> findReceiptMonths();
 
     List<ReceiptView> findReceipts(Integer memberId, YearMonth month, Integer courseId, ReceiptStatus status);
+
+    List<Receipt> findInTimeInterval(LocalDate start, LocalDate end);
 }

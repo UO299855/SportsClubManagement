@@ -6,6 +6,7 @@ import ips.clubmanagement.db.exception.AppDbSetupException;
 import ips.clubmanagement.db.util.AppDbUtil;
 import ips.clubmanagement.db.util.PropertiesUtil;
 import org.apache.commons.dbutils.DbUtils;
+import org.h2.tools.Console;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -84,6 +85,18 @@ public class AppDatabase extends AppDbUtil {
 	 */
 	public void populateDatabase() {
 		executeScript(SQL_POPULATE);
+	}
+
+	public static void openSwingConsole() {
+		Thread t = new Thread(() -> {
+			try {
+				Console.main("-url", getURL());
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}, "h2-console");
+		t.setDaemon(true);
+		t.start();
 	}
 	
 }

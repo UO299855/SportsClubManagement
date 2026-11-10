@@ -42,6 +42,8 @@ import ips.clubmanagement.model.service.team.impl.TeamServiceImpl;
 
 import ips.clubmanagement.model.service.voucher.VoucherService;
 import ips.clubmanagement.model.service.voucher.impl.VoucherServiceImpl;
+import ips.clubmanagement.model.service.summary.InfoSummaryService;
+import ips.clubmanagement.model.service.summary.impl.InfoSummaryServiceImpl;
 
 public class ServiceFactoryImpl implements ServiceFactory {
 
@@ -90,6 +92,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     // HU 35924 - Compra de bonos
     private final VoucherService voucherService =
             new VoucherServiceImpl();
+
+    private final InfoSummaryService infoSummaryService =
+            new InfoSummaryServiceImpl();
 
     private ServiceFactoryImpl() {
     }
@@ -166,5 +171,10 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public VoucherService createVoucherService() {
         return this.voucherService;
+    }
+
+    @Override
+    public InfoSummaryService createInfoSummaryService() {
+        return this.infoSummaryService;
     }
 }

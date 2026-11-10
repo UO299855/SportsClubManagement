@@ -14,6 +14,7 @@ import ips.clubmanagement.model.service.schedule.ScheduleService;
 import ips.clubmanagement.model.service.swimmingpool.PoolMonitorService;
 import ips.clubmanagement.model.service.team.TeamService;
 import ips.clubmanagement.model.service.voucher.VoucherService;
+import ips.clubmanagement.model.service.summary.InfoSummaryService;
 
 public interface ServiceFactory {
     CourseService createCourseService();
@@ -33,4 +34,6 @@ public interface ServiceFactory {
 
     // HU 35924 - Compra de bonos
     VoucherService createVoucherService();
+
+    InfoSummaryService createInfoSummaryService();
 }

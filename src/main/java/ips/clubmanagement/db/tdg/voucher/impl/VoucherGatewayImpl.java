@@ -1,14 +1,16 @@
 package ips.clubmanagement.db.tdg.voucher.impl;
 
-import java.math.BigDecimal;
-import java.sql.Connection;
-import java.util.List;
-import java.util.Properties;
-
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.util.PropertiesUtil;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
 
 public class VoucherGatewayImpl implements VoucherGateway {
 
@@ -34,16 +36,24 @@ public class VoucherGatewayImpl implements VoucherGateway {
     }
 
     @Override
-    public List<VoucherDto> findByPurchaseId(
-            int purchaseId,
+    public List<VoucherDto> findByPurchaseId(int purchaseId, Connection conn) throws PersistenceException {
+        return findByPurchaseIds(List.of(purchaseId), conn);
+    }
+
+    @Override
+    public List<VoucherDto> findByPurchaseIds(
+            Collection<Integer> ids,
             Connection conn) throws PersistenceException {
 
-        return AppDatabase.executeQueryPojo(
-                VoucherDto.class,
-                QUERIES.getProperty("voucher.findByPurchaseId"),
-                conn,
-                purchaseId
-        );
+        if(ids.isEmpty()) return List.of();
+        String query = PropertiesUtil.fillPlaceholders(QUERIES, "voucher.findByPurchaseIds", ids);
+        return AppDatabase.executeQueryPojo(VoucherDto.class, query, conn, ids.toArray());
+    }
+
+    @Override
+    public Optional<VoucherDto> findById(int voucherId, Connection conn) {
+        String query = QUERIES.getProperty("voucher.findById");
+        return AppDatabase.executeQueryPojo(VoucherDto.class, query, conn, voucherId).stream().findFirst();
     }
 
     @Override

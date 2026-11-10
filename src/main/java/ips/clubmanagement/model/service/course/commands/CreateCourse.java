@@ -61,7 +61,8 @@ public class CreateCourse implements Command<Void> {
         }
 
         Set<DayOfWeek> days = course.getDaysOfWeek();
-        gateway.insert(new CourseDto(course.getName().trim(), course.getSport().trim(), course.getDescription(),
+        gateway.insert(new CourseDto(course.getId(),
+                course.getName().trim(), course.getSport().trim(), course.getDescription(),
                 course.getStartDate(), course.getEndDate(), course.getStartTime(), course.getEndTime(),
                 course.getMaxPlaces(), trainer.id(), course.getFacility().getId(),
                 days.contains(DayOfWeek.MONDAY), days.contains(DayOfWeek.TUESDAY),
