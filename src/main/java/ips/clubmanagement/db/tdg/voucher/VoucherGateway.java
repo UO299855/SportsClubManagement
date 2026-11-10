@@ -19,6 +19,20 @@ public interface VoucherGateway {
 
     record VoucherUseCountDto(Long usedUses) {}
 
+    record VoucherBalanceDto(
+            Integer id,
+            Integer purchaseId,
+            String typeName,
+            String facilityType,
+            Integer includedUses,
+            Long usedUses,
+            BigDecimal unitPrice
+    ) {
+        public long remainingUses() {
+            return Math.max(0, includedUses.longValue() - usedUses);
+        }
+    }
+
     int add(
             int purchaseId,
             int voucherTypeId,
@@ -43,12 +57,16 @@ public interface VoucherGateway {
             Connection conn
     ) throws PersistenceException;
 
+    List<VoucherBalanceDto> findBalancesByMemberId(
+            int memberId,
+            Connection conn
+    ) throws PersistenceException;
+
     long countUsesByVoucherId(
             int voucherId,
             Connection conn
     ) throws PersistenceException;
 
-    // Record one voucher use
     int addUse(
             int voucherId,
             int facilityId,
