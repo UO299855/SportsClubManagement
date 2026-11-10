@@ -30,7 +30,7 @@ public interface IncidentService {
     List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId);
     List<AdminIncidentDto> findIncidentsForAdmin(int adminId, LocalDate date, IncidentType type,
                                                  Integer creatorId, Integer assigneeID);
-
+    List<IncidentGateway.IncidentRecord> findAll();
 
     AdminIncidentDto findIncidentDetailsForAdmin(int adminId, int incidentId);
     void reassignIncident(int adminId, int incidentId, Integer newEmployeeId);
@@ -39,4 +39,5 @@ public interface IncidentService {
             int incidentId
     );
 
+    List<IncidentGateway.IncidentSnapshotDto> findSnapshot(LocalDate start, LocalDate end);
 }

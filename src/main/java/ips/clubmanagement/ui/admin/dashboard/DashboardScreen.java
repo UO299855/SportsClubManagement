@@ -56,7 +56,8 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
                 selectedPanel,
                 new VoucherUsagePanel(),
                 new ReservationPanel(),
-                new CourseStatsPanel(this)
+                new CourseStatsPanel(this),
+                new IncidentStatsPanel()
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);
