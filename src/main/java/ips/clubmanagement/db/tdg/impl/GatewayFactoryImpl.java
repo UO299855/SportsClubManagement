@@ -60,10 +60,12 @@ import ips.clubmanagement.db.tdg.team.impl.TeamGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway;
+import ips.clubmanagement.db.tdg.voucher.VoucherUseGateway;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherPurchaseGatewayImpl;
 import ips.clubmanagement.db.tdg.voucher.impl.VoucherTypeGatewayImpl;
 
+import ips.clubmanagement.db.tdg.voucher.impl.VoucherUseGatewayImpl;
 import ips.clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 import ips.clubmanagement.db.tdg.water_measurement.impl.WaterMeasurementGatewayImpl;
 
@@ -102,6 +104,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final InscriptionGateway inscriptionGateway;
     private final CourseWaitingListGateway courseWaitingListGateway;
     private final ReservationGateway reservationGateway;
+    private final VoucherUseGateway voucherUseGateway;
 
     private GatewayFactoryImpl() {
 
@@ -124,6 +127,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.voucherTypeGateway = new VoucherTypeGatewayImpl();
         this.voucherPurchaseGateway = new VoucherPurchaseGatewayImpl();
         this.voucherGateway = new VoucherGatewayImpl();
+        this.voucherUseGateway = new VoucherUseGatewayImpl();
 
         this.receiptGateway = new ReceiptGatewayImpl();
         this.receiptCourseGateway = new ReceiptCourseGatewayImpl();
@@ -212,6 +216,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public VoucherGateway createVoucherGateway() {
         return voucherGateway;
+    }
+
+    @Override
+    public VoucherUseGateway createVoucherUseGateway() {
+        return this.voucherUseGateway;
     }
 
     @Override

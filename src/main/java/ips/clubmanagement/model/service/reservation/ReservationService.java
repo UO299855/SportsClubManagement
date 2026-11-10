@@ -1,5 +1,8 @@
 package ips.clubmanagement.model.service.reservation;
 
+import ips.clubmanagement.model.entity.Reservation;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -26,8 +29,8 @@ public interface ReservationService {
     List<MemberReservationSummary> findMemberReservationSummaries(int memberId);
 
     List<Reservation> reservationsForMember(int memberId);
-
     List<Reservation> reservationsForFacility(int facilityId);
+    List<Reservation> reservationsForInterval(LocalDate start, LocalDate end);
 
     boolean isTimeSlotFree(
             int facilityId,

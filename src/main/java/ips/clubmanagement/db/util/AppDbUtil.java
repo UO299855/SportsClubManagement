@@ -5,9 +5,7 @@ import ips.clubmanagement.db.exception.PersistenceException;
 import org.apache.commons.dbutils.DbUtils;
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.ResultSetHandler;
-import org.apache.commons.dbutils.handlers.ArrayListHandler;
-import org.apache.commons.dbutils.handlers.BeanListHandler;
-import org.apache.commons.dbutils.handlers.MapListHandler;
+import org.apache.commons.dbutils.handlers.*;
 
 import java.io.FileReader;
 import java.io.Reader;
@@ -19,7 +17,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.dbutils.handlers.ScalarHandler;
 import org.apache.ibatis.jdbc.ScriptRunner;
 
 /**
@@ -78,6 +75,18 @@ public abstract class AppDbUtil {
 			throw new PersistenceException(e);
 		} finally {
 			DbUtils.closeQuietly(conn);
+		}
+	}
+
+	/**
+	 * Ejecuta una query sql devuelviendo los valores de la primera columna como una lista del tipo indicado.
+	 */
+	public static <T> List<T> executeQuerySingleColumn(String sql, Connection conn, Object... params) throws PersistenceException {
+		try {
+			QueryRunner runner = new QueryRunner();
+			return runner.query(conn, sql, new ColumnListHandler<T>(), params);
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
 		}
 	}
 

@@ -1,6 +1,7 @@
 package ips.clubmanagement.db.tdg.reservation.impl;
 
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -42,12 +43,8 @@ public class ReservationGatewayImpl implements ReservationGateway {
     }
 
     @Override
-    public List<ReservationDto> findByMemberId(
-            int memberId,
-            Connection conn) {
-
+    public List<ReservationDto> findByMemberId(int memberId, Connection conn) {
         String query = QUERIES.getProperty("reservation.findByMemberId");
-
         return AppDatabase.executeQueryPojo(
                 ReservationDto.class,
                 query,
@@ -57,17 +54,28 @@ public class ReservationGatewayImpl implements ReservationGateway {
     }
 
     @Override
-    public List<ReservationDto> findByFacilityId(
-            int facilityId,
-            Connection conn) {
-
+    public List<ReservationDto> findByFacilityId(int facilityId, Connection conn) {
         String query = QUERIES.getProperty("reservation.findByFacilityId");
-
         return AppDatabase.executeQueryPojo(
                 ReservationDto.class,
                 query,
                 conn,
                 facilityId
+        );
+    }
+
+    @Override
+    public List<ReservationDto> findInInterval(LocalDate start, LocalDate end, Connection conn) {
+        var startTime = start.atStartOfDay();
+        var endTime = end.atTime(23, 59,59);
+
+        String query = QUERIES.getProperty("reservation.findInInterval");
+        return AppDatabase.executeQueryPojo(
+                ReservationDto.class,
+                query,
+                conn,
+                startTime,
+                endTime
         );
     }
 
@@ -101,8 +109,8 @@ public class ReservationGatewayImpl implements ReservationGateway {
 
     @Override
     public int add(int facilityId, LocalDateTime start,
-                   int durationHours,
-                   Connection conn) throws PersistenceException {
+            int durationHours,
+            Connection conn) throws PersistenceException {
 
         // Save the reservation and get its ID
         return AppDatabase.executeInsert(
@@ -116,7 +124,7 @@ public class ReservationGatewayImpl implements ReservationGateway {
 
     @Override
     public int addMember(int reservationId, int memberId,
-                         Connection conn) throws PersistenceException {
+            Connection conn) throws PersistenceException {
 
         // Store one participant for this reservation
         return AppDatabase.executeUpdate(

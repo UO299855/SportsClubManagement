@@ -4,9 +4,8 @@ import ips.clubmanagement.ui.util.LabelUtil;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.HashSet;
+import java.util.*;
 import java.util.List;
-import java.util.Set;
 
 public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPanel<T>, HostPanel<T>{
 
@@ -114,9 +113,8 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
         this.selectedMenuElement.getMenuItem().setEnabled(false);
 
         registerScreen(selectedScreen);
-        this.selectedScreen.onShow(this.selectedChoice);
-
         this.cardLayout.show(getPanelCenter(), screen.getScreenTitle());
+        this.selectedScreen.onShow(this.selectedChoice);
     }
 
     private void registerScreen(TerminalScreen<T> screen) {

@@ -62,25 +62,8 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
             String column,
             Class<?> type) throws SQLException {
 
-        // JDBC necesita las clases envoltorio de los tipos primitivos
-        Class<?> jdbcType = type;
-
-        if (type == int.class) {
-            jdbcType = Integer.class;
-        } else if (type == long.class) {
-            jdbcType = Long.class;
-        } else if (type == boolean.class) {
-            jdbcType = Boolean.class;
-        } else if (type == double.class) {
-            jdbcType = Double.class;
-        } else if (type == float.class) {
-            jdbcType = Float.class;
-        } else if (type == short.class) {
-            jdbcType = Short.class;
-        } else if (type == byte.class) {
-            jdbcType = Byte.class;
-        }
-
+        // char / Character: no todos los drivers soportan getObject(col, Character.class),
+        // así que se lee como String y se toma el primer carácter
         if (type == char.class || type == Character.class) {
             String value = rs.getString(column);
 
@@ -96,7 +79,9 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
             return value.charAt(0);
         }
 
-        Object value = rs.getObject(column, jdbcType);
+        // getObject requiere tipos envoltorio (Integer, Long, etc.) en lugar de primitivos
+        // Boolean también pasa por aquí: se conserva el NULL en Boolean (getBoolean lo convertiría en false)
+        Object value = rs.getObject(column, toObjectType(type));
 
         if (value == null && type.isPrimitive()) {
             throw new SQLException(
@@ -104,5 +89,20 @@ public class RecordListHandler<T> implements ResultSetHandler<List<T>> {
         }
 
         return value;
+    }
+
+    private Class<?> toObjectType(Class<?> clazz) {
+        if (!clazz.isPrimitive()) {
+            return clazz;
+        }
+        if (clazz == int.class) return Integer.class;
+        if (clazz == long.class) return Long.class;
+        if (clazz == boolean.class) return Boolean.class;
+        if (clazz == double.class) return Double.class;
+        if (clazz == float.class) return Float.class;
+        if (clazz == short.class) return Short.class;
+        if (clazz == byte.class) return Byte.class;
+        if (clazz == char.class) return Character.class;
+        return clazz;
     }
 }

@@ -101,4 +101,18 @@ public class CourseGatewayImpl implements CourseGateway {
         );
     }
 
+    @Override
+    public List<CourseDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn) throws PersistenceException {
+        var startTime = start.atStartOfDay();
+        var endTime = end.atTime(23,59,59);
+        String query = QUERIES.getProperty("course.findInTimeInterval");
+        return AppDatabase.executeQueryPojo(
+                CourseDto.class,
+                query,
+                conn,
+                endTime,    // VERY IMPORTANT: we MUST pass endTime first
+                startTime   // and startTime last for the query to work
+        );
+    }
+
 }

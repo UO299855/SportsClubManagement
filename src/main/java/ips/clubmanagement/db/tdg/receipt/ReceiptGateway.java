@@ -57,6 +57,8 @@ public interface ReceiptGateway {
      */
     List<ReceiptDto> findAll(Connection conn);
 
+    List<ReceiptDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn);
+
     /**
      * Inserts a new receipt into the database.
      *
