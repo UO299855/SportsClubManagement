@@ -1,7 +1,9 @@
 package ips.clubmanagement.model.service.course.impl;
 
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
+import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
@@ -11,6 +13,8 @@ import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
 import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
 import ips.clubmanagement.model.service.course.commands.FindCourses;
+import ips.clubmanagement.model.service.course.commands.FindMemberCourses;
+import ips.clubmanagement.model.service.course.commands.FindEnrolledMembers;
 import java.util.List;
 
 public class CourseServiceImpl implements CourseService {
@@ -53,7 +57,38 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    public List<Member> findEnrolledMembers(int courseId) {
+        return CommandExecutor.execute(new FindEnrolledMembers(courseId));
+    }
+
+    @Override
     public List<Course> findAllCourses() {
         return CommandExecutor.execute(new FindCourses());
+    }
+
+    @Override
+    public List<MemberCourse> findCoursesForMember(int memberId) {
+        return CommandExecutor.execute(new FindMemberCourses(memberId));
+    }
+
+    @Override
+    public List<MemberCourse> findCoursesForMember(int memberId, String sport) {
+        return CommandExecutor.execute(new FindMemberCourses(memberId, sport));
+    }
+
+    @Override
+    public List<PendingAssignment> findPendingAssignments(int memberId) {
+        return CommandExecutor.execute(conn -> Factories.persistence.createCourseWaitingListGateway()
+                .findPendingAssignments(memberId, conn).stream()
+                .map(entry -> new PendingAssignment(entry.id(), entry.courseName())).toList());
+    }
+
+    @Override
+    public void acknowledgeAssignment(int memberId, int assignmentId) {
+        CommandExecutor.execute(conn -> {
+            Factories.persistence.createCourseWaitingListGateway()
+                    .deletePendingAssignment(assignmentId, memberId, conn);
+            return null;
+        });
     }
 }

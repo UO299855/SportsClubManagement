@@ -7,6 +7,7 @@ import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
 import ips.clubmanagement.ui.contract.TerminalScreen;
+import ips.clubmanagement.ui.employee.course.TrainerCoursesPanel;
 import ips.clubmanagement.ui.employee.incident.AssignedIncidentsPanel;
 import ips.clubmanagement.ui.employee.incident.CreateIncidentPanel;
 import ips.clubmanagement.ui.employee.incident.MyIncidentsPanel;
@@ -47,6 +48,7 @@ public class EmployeePanel extends AbstractSectionPanel<Employee> {
         menuScreens.add(new AssignedIncidentsPanel(this));
         menuScreens.add(new CreateLeaveRequestPanel(this));
         menuScreens.add(new MyLeaveRequestsPanel(this));
+        menuScreens.add(new TrainerCoursesPanel(this));
 
         // Pantalla de notificaciones
         notificationsPanel = new NotificationsPanel(this);

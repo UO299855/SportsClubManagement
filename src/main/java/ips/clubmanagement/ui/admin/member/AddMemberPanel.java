@@ -11,6 +11,8 @@ import ips.clubmanagement.ui.contract.HostPanel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 
 public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
@@ -21,6 +23,8 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
     private final JTextField nameField = new JTextField(20);
     private final ThemeAwareDatePicker birthDatePicker = new ThemeAwareDatePicker();
     private final JCheckBox largeFamilyCheckBox = new JCheckBox("Familia numerosa");
+    private final JTextField ibanField = new JTextField(20);
+    private final JTextField nifField = new JTextField(20);
 
     public AddMemberPanel(HostPanel<Employee> parent) {
         super(parent);
@@ -35,8 +39,29 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
         form.add(birthDatePicker);
         form.add(new JLabel("Familia numerosa:"));
         form.add(largeFamilyCheckBox);
+        form.add(new JLabel("NIF:"));
+        form.add(nifField);
+        form.add(new JLabel("IBAN (opcional):"));
+        form.add(ibanField);
         form.add(new JLabel());
         JButton saveButton = new JButton("Guardar");
+        saveButton.setEnabled(false);
+        DocumentListener listener = new DocumentListener() {
+            private void updateSaveButton() {
+                saveButton.setEnabled(!nameField.getText().isBlank() && !nifField.getText().isBlank());
+            }
+
+            @Override
+            public void insertUpdate(DocumentEvent event) { updateSaveButton(); }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) { updateSaveButton(); }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) { updateSaveButton(); }
+        };
+        nameField.getDocument().addDocumentListener(listener);
+        nifField.getDocument().addDocumentListener(listener);
         saveButton.addActionListener(event -> addMember(parent));
         form.add(saveButton);
         panel.add(form);
@@ -52,6 +77,8 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
             member.setName(nameField.getText().trim());
             member.setBirthDate(birthDatePicker.getDate());
             member.setLargeFamily(largeFamilyCheckBox.isSelected());
+            member.setIban(ibanField.getText().trim());
+            member.setNif(nifField.getText().trim());
             Factories.service.createMemberService().addMember(member);
 
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "El socio se ha creado correctamente.",
@@ -59,6 +86,8 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
             nameField.setText("");
             birthDatePicker.clear();
             largeFamilyCheckBox.setSelected(false);
+            ibanField.setText("");
+            nifField.setText("");
             parent.backToParent();
         } catch (RuntimeException exception) {
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(),

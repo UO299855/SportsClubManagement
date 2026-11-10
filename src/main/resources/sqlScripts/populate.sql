@@ -122,6 +122,13 @@ VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
 
+-- HU 35925 - Group booking facilities
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Pista de Padel 1', 'PADEL', 'padel1', 2, 4);
+
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Campo de Futbol 7', 'FOOTBALL', 'futbol7', 2, 14);
+
 
 -- =========================================================
 -- 4. JORNADAS
@@ -803,6 +810,7 @@ INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
 
 INSERT INTO course (
     name,
+    sport,
     description,
     start_date,
     end_date,
@@ -821,6 +829,7 @@ INSERT INTO course (
 VALUES
     (
         'Natación Infantil',
+        'Natación',
         'Cursillo mensual de natación para socios infantiles.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -828,7 +837,8 @@ VALUES
         '17:00', '18:00', 12, 2, 1
     ),
     (
-        'AquaGym',
+        'Aquagym para adultos',
+        'Aquagym',
         'Cursillo mensual de actividad física en el agua.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -836,7 +846,8 @@ VALUES
         '18:00', '19:00', 15, 3, 2
     ),
     (
-        'Tenis Iniciación',
+        'Tenis iniciación - Grupo 1',
+        'Tenis',
         'Cursillo mensual de iniciación al tenis.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -845,6 +856,7 @@ VALUES
     ),
     (
         'Gimnasio Funcional',
+        'Entrenamiento funcional',
         'Cursillo mensual de entrenamiento funcional.',
         DATEADD('MONTH', -2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
         DATEADD('MONTH', 2, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -897,16 +909,10 @@ VALUES
     (5, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    -- El socio 6 se inscribió tarde al cursillo 1: su recibo del mes anterior
-    -- ya se había generado solo con el cursillo 2. Esa inscripción tardía
-    -- genera una cuota retroactiva en el recibo del mes siguiente.
-    (6, 2,
+    -- Inscripciones del mes anterior sin recibo, pendientes de generación manual.
+    (6, 1,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    (6, 1,
-     DATEADD('DAY', 10, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    -- Inscripción del mes anterior sin recibo, pendiente de generación manual.
     (7, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
@@ -956,7 +962,7 @@ VALUES
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      50.00, 'GENERATED'),
-    -- Recibo del socio 6 generado antes de que se inscribiera al cursillo 1.
+    -- Recibo del socio 6 generado antes de su inscripción tardía
     (11, 6,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -1005,26 +1011,38 @@ VALUES
 -- Natación y aquagym coinciden martes y jueves de 10:30 a 11:00:
 -- 12 + 10 = 22 plazas de las 30 de la piscina interior.
 INSERT INTO course (
-    name, description, start_date, end_date,
+    name, sport, description, start_date, end_date,
     monday, tuesday, wednesday, thursday, friday, saturday,
     start_time, end_time, max_places, trainer_id, facility_id
 )
 VALUES
-    ('Natación iniciación', 'Aprendizaje de las técnicas básicas de natación.',
+    ('Natación iniciación - Grupo 1', 'Natación', 'Aprendizaje de las técnicas básicas de natación.',
      CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:00', '11:00', 12, 10, 1),
-    ('Aquagym', 'Ejercicio suave en el agua.',
+    ('Iniciación a aquagym - Grupo 1', 'Aquagym', 'Ejercicio suave en el agua.',
      CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '10:30', '11:30', 10, 12, 1),
-    ('Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+    ('Pilates para mejorar la postura - Grupo 1', 'Pilates', 'Movilidad, postura y fortalecimiento muscular.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, '17:00', '18:00', 15, 11, 4),
-    ('Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
+    ('Fuerza y resistencia funcional', 'Entrenamiento funcional', 'Ejercicios de fuerza y resistencia.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
      FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, '18:00', '19:00', 20, 11, 4),
-    ('Tenis iniciación', 'Introducción al tenis en grupos reducidos.',
+    ('Tenis iniciación - Grupo 2', 'Tenis', 'Introducción al tenis en grupos reducidos.',
      DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
-     FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5);
+     FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, '12:00', '13:00', 4, 12, 5),
+    ('Natación iniciación - Grupo 2', 'Natación', 'Aprendizaje de las técnicas básicas de natación.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, '09:00', '10:00', 12, 10, 1),
+    ('Iniciación a aquagym - Grupo 2', 'Aquagym', 'Ejercicio suave en el agua.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, '12:00', '13:00', 10, 12, 1),
+    ('Pilates para mejorar la postura - Grupo 2', 'Pilates', 'Movilidad, postura y fortalecimiento muscular.',
+     DATEADD('DAY', 7, CURRENT_DATE), DATEADD('DAY', 60, CURRENT_DATE),
+     TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, '15:00', '16:00', 15, 11, 4),
+    ('Natación adultos - Grupo 1', 'Natación', 'Clases de natación para adultos en grupos reducidos.',
+     CURRENT_DATE, DATEADD('DAY', 60, CURRENT_DATE),
+     FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, '09:00', '10:00', 4, 10, 1);
 
 -- Cursillo 9 completo, con tres socios en una única lista de espera.
 -- Se reutilizan los socios existentes; la espera no genera inscripciones ni recibos.
@@ -1065,6 +1083,42 @@ VALUES ('Socio mayor', '1950-01-10', FALSE, 'ES4321000418455000000002', '3333333
 INSERT INTO club_member (name, birth_date, large_family, iban, nif)
 VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A');
 
+-- Cursillo de natación completo, con cuatro socios en lista de espera.
+INSERT INTO club_member (name, birth_date, large_family, nif) VALUES
+    ('Alba Romero', '1991-04-12', FALSE, '21000001N'),
+    ('Sergio Vega', '1987-07-19', FALSE, '21000002J'),
+    ('Clara Iglesias', '1994-02-08', FALSE, '21000003Z'),
+    ('Diego Castro', '1989-10-21', FALSE, '21000004S'),
+    ('Paula Navarro', '1996-03-14', FALSE, '21000005Q'),
+    ('Andrés Molina', '1990-09-30', FALSE, '21000006V'),
+    ('Nuria Blanco', '1993-11-05', FALSE, '21000007H'),
+    ('Rubén Prieto', '1986-06-17', FALSE, '21000008L');
+
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
+FROM club_member m CROSS JOIN course c
+WHERE c.name = 'Natación adultos - Grupo 1'
+  AND m.nif IN ('21000001N', '21000002J', '21000003Z', '21000004S');
+
+INSERT INTO course_waiting_list (member_id, course_id, requested_at)
+SELECT m.id, c.id,
+       DATEADD('HOUR', CASE m.nif WHEN '21000005Q' THEN -4 WHEN '21000006V' THEN -3
+                                  WHEN '21000007H' THEN -2 ELSE -1 END, CURRENT_TIMESTAMP)
+FROM club_member m CROSS JOIN course c
+WHERE c.name = 'Natación adultos - Grupo 1'
+  AND m.nif IN ('21000005Q', '21000006V', '21000007H', '21000008L');
+
+-- Otros cursillos con plazas ocupadas y libres. Pilates - Grupo 2 queda vacío.
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
+FROM club_member m CROSS JOIN course c
+WHERE (c.name = 'Natación iniciación - Grupo 1' AND m.nif IN ('21000001N', '21000002J', '21000003Z'))
+   OR (c.name = 'Iniciación a aquagym - Grupo 1' AND m.nif IN ('21000004S', '21000005Q', '21000006V'))
+   OR (c.name = 'Pilates para mejorar la postura - Grupo 1' AND m.nif IN ('21000001N', '21000002J', '21000003Z'))
+   OR (c.name = 'Fuerza y resistencia funcional' AND m.nif IN ('21000004S', '21000005Q', '21000006V'))
+   OR (c.name = 'Natación iniciación - Grupo 2' AND m.nif IN ('21000005Q', '21000006V', '21000007H'))
+   OR (c.name = 'Iniciación a aquagym - Grupo 2' AND m.nif IN ('21000001N', '21000002J', '21000003Z'));
+
 
 -- =========================================================
 -- 12. TIPOS DE BONOS DE PRUEBA - HU 35924
@@ -1073,7 +1127,7 @@ VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003'
 -- Mismo precio para el mismo numero de usos
 
 INSERT INTO voucher_type
-    (name, facility_type, price, included_uses)
+(name, facility_type, price, included_uses)
 VALUES
     ('Piscina - 5 usos', 'POOL', 5.00, 5),
     ('Piscina - 10 usos', 'POOL', 9.00, 10),
@@ -1085,7 +1139,16 @@ VALUES
 
     ('Tenis - 5 usos', 'TENNIS_COURT', 5.00, 5),
     ('Tenis - 10 usos', 'TENNIS_COURT', 9.00, 10),
-    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15);
+    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15),
+
+    -- HU 35925 - Vouchers for group facilities
+    ('Padel - 5 usos', 'PADEL', 5.00, 5),
+    ('Padel - 10 usos', 'PADEL', 9.00, 10),
+    ('Padel - 15 usos', 'PADEL', 13.00, 15),
+
+    ('Futbol 7 - 5 usos', 'FOOTBALL', 5.00, 5),
+    ('Futbol 7 - 10 usos', 'FOOTBALL', 9.00, 10),
+    ('Futbol 7 - 15 usos', 'FOOTBALL', 13.00, 15);
 
 
 -- =========================================================
@@ -1622,3 +1685,4 @@ INSERT INTO reservation_member (reservation_id, member_id) VALUES
                                                                (12, 5);
 
 COMMIT;
+

@@ -82,7 +82,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
         addRow(personalData, 4, "", resetPersonalDataButton);
         tabs.addTab("Datos personales", personalData);
         tabs.addTab("Jornadas laborales",
-                PanelUtil.scrollFromSpeed(createSchedulePanel(),16));
+                PanelUtil.scrollFromSpeed(createSchedulePanel(),48));
         panel.add(tabs, BorderLayout.CENTER);
 
         saveButton.setEnabled(false);

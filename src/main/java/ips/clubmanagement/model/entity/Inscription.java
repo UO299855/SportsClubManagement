@@ -10,6 +10,7 @@ public class Inscription {
     private Integer courseId;
     private LocalDate inscriptionDate;
     private LocalDate inscriptionMonth;
+    private boolean active;
 
     public Inscription() {
     }
@@ -54,6 +55,14 @@ public class Inscription {
         this.inscriptionMonth = inscriptionMonth;
     }
 
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
@@ -76,6 +85,7 @@ public class Inscription {
                 ", courseId=" + courseId +
                 ", inscriptionDate=" + inscriptionDate +
                 ", inscriptionMonth=" + inscriptionMonth +
+                ", active=" + active +
                 '}';
     }
 }
