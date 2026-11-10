@@ -1099,4 +1099,119 @@ VALUES
     ('Futbol 7 - 15 usos', 'FOOTBALL', 13.00, 15);
 
 
+
+
+-- =========================================================
+-- 13. SOCIOS Y BONOS DE PRUEBA - HU 35925
+--
+-- Carga pensada para pruebas manuales de reservas.
+-- Los socios 1-46 tienen bonos de POOL, GYM, PADEL y FOOTBALL.
+-- Los socios 47-50 no tienen bono de FOOTBALL.
+-- Los socios 51-52 no tienen ningun bono.
+-- El socio 53 tiene su bono de PADEL agotado.
+-- El socio 54 conserva un unico uso de FOOTBALL.
+-- =========================================================
+
+INSERT INTO club_member (name, birth_date, large_family, nif)
+VALUES
+    ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0001'),
+    ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0002'),
+    ('Reserva 03 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0003'),
+    ('Reserva 04 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0004'),
+    ('Reserva 05 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0005'),
+    ('Reserva 06 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0006'),
+    ('Reserva 07 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0007'),
+    ('Reserva 08 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0008'),
+    ('Reserva 09 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0009'),
+    ('Reserva 10 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0010'),
+    ('Reserva 11 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0011'),
+    ('Reserva 12 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0012'),
+    ('Reserva 13 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0013'),
+    ('Reserva 14 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0014'),
+    ('Reserva 15 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0015'),
+    ('Reserva 16 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0016'),
+    ('Reserva 17 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0017'),
+    ('Reserva 18 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0018'),
+    ('Reserva 19 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0019'),
+    ('Reserva 20 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0020'),
+    ('Reserva 21 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0021'),
+    ('Reserva 22 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0022'),
+    ('Reserva 23 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0023'),
+    ('Reserva 24 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0024'),
+    ('Reserva 25 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0025'),
+    ('Reserva 26 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0026'),
+    ('Reserva 27 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0027'),
+    ('Reserva 28 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0028'),
+    ('Reserva 29 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0029'),
+    ('Reserva 30 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0030'),
+    ('Reserva 31 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0031'),
+    ('Reserva 32 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0032'),
+    ('Reserva 33 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0033'),
+    ('Reserva 34 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0034'),
+    ('Reserva 35 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0035'),
+    ('Reserva 36 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0036'),
+    ('Reserva 37 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0037'),
+    ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0038'),
+    ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'RESERVA0039'),
+    ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'RESERVA0040');
+
+-- Una compra ficticia por socio con precios y descuentos coherentes.
+-- 4 bonos = 30%; 2 bonos = 20%; 1 bono = 0%.
+-- Los descuentos personales se calculan con la fecha actual.
+INSERT INTO voucher_purchase (
+    member_id, subtotal, quantity_discount_pct, member_discount_pct, total_paid
+)
+SELECT d.member_id, d.subtotal, d.quantity_pct, d.member_pct,
+       ROUND(d.subtotal * (100.00 - d.quantity_pct - d.member_pct) / 100.00, 2)
+FROM (
+         SELECT m.id AS member_id,
+                CASE WHEN m.id <= 46 THEN 20.00
+                     WHEN m.id <= 50 THEN 10.00
+                     ELSE 5.00 END AS subtotal,
+                CASE WHEN m.id <= 46 THEN 30.00
+                     WHEN m.id <= 50 THEN 20.00
+                     ELSE 0.00 END AS quantity_pct,
+                (CASE WHEN m.large_family THEN 5.00 ELSE 0.00 END
+                    + CASE WHEN m.birth_date > DATEADD('YEAR', -18, CURRENT_DATE)
+                        OR m.birth_date < DATEADD('YEAR', -65, CURRENT_DATE)
+                               THEN 5.00 ELSE 0.00 END) AS member_pct
+         FROM club_member m
+         WHERE m.id BETWEEN 1 AND 50 OR m.id IN (53, 54)
+     ) d;
+
+-- Cada fila de voucher representa UN bono comprado.
+-- No se alteran las compras ni recibos de las otras HU.
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price
+FROM voucher_purchase vp
+         CROSS JOIN voucher_type vt
+WHERE vt.included_uses = 5
+  AND ((vp.member_id BETWEEN 1 AND 46
+    AND vt.facility_type IN ('POOL', 'GYM', 'PADEL', 'FOOTBALL'))
+    OR (vp.member_id BETWEEN 47 AND 50
+        AND vt.facility_type IN ('POOL', 'PADEL'))
+    OR (vp.member_id = 53 AND vt.facility_type = 'PADEL')
+    OR (vp.member_id = 54 AND vt.facility_type = 'FOOTBALL'));
+
+-- Un bono de padel completamente agotado (5 de 5).
+INSERT INTO voucher_use (voucher_id, facility_id)
+SELECT v.id, 7
+FROM voucher v
+         JOIN voucher_purchase vp ON vp.id = v.purchase_id
+         CROSS JOIN (
+    SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3
+    UNION ALL SELECT 4 UNION ALL SELECT 5
+) uses_data
+WHERE vp.member_id = 53;
+
+-- Un bono de futbol con solo un uso disponible (4 de 5).
+INSERT INTO voucher_use (voucher_id, facility_id)
+SELECT v.id, 8
+FROM voucher v
+         JOIN voucher_purchase vp ON vp.id = v.purchase_id
+         CROSS JOIN (
+    SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+) uses_data
+WHERE vp.member_id = 54;
+
 COMMIT;
