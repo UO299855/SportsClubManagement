@@ -21,7 +21,7 @@ public class MemberGatewayImpl implements MemberGateway {
     @Override
     public int insert(MemberDto member, Connection conn) throws PersistenceException {
         return AppDatabase.executeInsert(QUERIES.getProperty("member.insert"), conn,
-                member.name(), member.birthDate(), member.largeFamily());
+                member.name(), member.birthDate(), member.largeFamily(), member.iban(), member.nif());
     }
 
     @Override
