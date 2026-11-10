@@ -6,10 +6,10 @@ import java.util.Map;
 
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
+import ips.clubmanagement.db.tdg.voucher.VoucherGateway.VoucherBalanceDto;
 
 public interface VoucherService {
 
-    // Presupuesto: calcula el importe sin registrar la compra
     record PurchasePreview(
             long quantity,
             BigDecimal subtotal,
@@ -22,7 +22,6 @@ public interface VoucherService {
         }
     }
 
-    // Resultado de una compra registrada
     record PurchaseResult(
             int purchaseId,
             long quantity,
@@ -39,6 +38,8 @@ public interface VoucherService {
     List<MemberDto> findAllMembers();
 
     List<VoucherTypeDto> findAllVoucherTypes();
+
+    List<VoucherBalanceDto> findMemberVoucherBalances(int memberId);
 
     PurchasePreview previewPurchase(
             int memberId,

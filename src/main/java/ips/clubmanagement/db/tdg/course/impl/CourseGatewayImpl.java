@@ -76,7 +76,7 @@ public class CourseGatewayImpl implements CourseGateway {
     @Override
     public int insert(CourseDto course, Connection conn) throws PersistenceException {
         return AppDatabase.executeInsert(QUERIES.getProperty("course.insert"), conn,
-                course.name(), course.description(), course.startDate(), course.endDate(),
+                course.name(), course.sport(), course.description(), course.startDate(), course.endDate(),
                 course.startTime(), course.endTime(), course.maxPlaces(), course.trainerId(), course.facilityId(),
                 course.monday(), course.tuesday(), course.wednesday(), course.thursday(),
                 course.friday(), course.saturday());
@@ -90,7 +90,7 @@ public class CourseGatewayImpl implements CourseGateway {
 
     @Override
     public List<CourseDto> findByFacilityOn(int facilityId, LocalDate date, Connection conn) throws PersistenceException {
-        String query = "course.findByFacilityOn";
+        String query = QUERIES.getProperty("course.findByFacilityOn");
         return AppDatabase.executeQueryPojo(
                 CourseDto.class,
                 query,

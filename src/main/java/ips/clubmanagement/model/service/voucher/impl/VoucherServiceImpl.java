@@ -5,10 +5,12 @@ import java.util.Map;
 
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
+import ips.clubmanagement.db.tdg.voucher.VoucherGateway.VoucherBalanceDto;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.voucher.VoucherService;
 import ips.clubmanagement.model.service.voucher.commands.FindAllMembers;
 import ips.clubmanagement.model.service.voucher.commands.FindAllVoucherTypes;
+import ips.clubmanagement.model.service.voucher.commands.FindMemberVoucherBalances;
 import ips.clubmanagement.model.service.voucher.commands.PreviewVoucherPurchase;
 import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
 
@@ -25,6 +27,13 @@ public class VoucherServiceImpl implements VoucherService {
     public List<VoucherTypeDto> findAllVoucherTypes() {
         return CommandExecutor.execute(
                 new FindAllVoucherTypes()
+        );
+    }
+
+    @Override
+    public List<VoucherBalanceDto> findMemberVoucherBalances(int memberId) {
+        return CommandExecutor.execute(
+                new FindMemberVoucherBalances(memberId)
         );
     }
 

@@ -2,10 +2,12 @@ package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway.InscriptionDto;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import java.sql.Connection;
 import java.time.LocalDate;
+import java.util.Optional;
 
 class CourseInscriptionPeriod {
 
@@ -35,8 +37,8 @@ class CourseInscriptionPeriod {
     static void enroll(int courseId, int memberId, Connection conn) {
         LocalDate acceptedDate = LocalDate.now();
         LocalDate inscriptionMonth = acceptedDate.withDayOfMonth(1);
-        var gateway = Factories.persistence.createInscriptionGateway();
-        var existing = gateway.findByMemberCourseAndMonth(
+        InscriptionGateway gateway = Factories.persistence.createInscriptionGateway();
+        Optional<InscriptionDto> existing = gateway.findByMemberCourseAndMonth(
                 memberId, courseId, inscriptionMonth, conn);
         if (existing.isPresent()) {
             InscriptionDto inscription = existing.get();

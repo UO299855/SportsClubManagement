@@ -45,4 +45,60 @@ public class VoucherGatewayImpl implements VoucherGateway {
                 purchaseId
         );
     }
+
+    @Override
+    public List<VoucherDto> findByMemberId(
+            int memberId,
+            Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeQueryPojo(
+                VoucherDto.class,
+                QUERIES.getProperty("voucher.findByMemberId"),
+                conn,
+                memberId
+        );
+    }
+
+    @Override
+    public List<VoucherBalanceDto> findBalancesByMemberId(
+            int memberId,
+            Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeQueryPojo(
+                VoucherBalanceDto.class,
+                QUERIES.getProperty("voucher.findBalancesByMemberId"),
+                conn,
+                memberId
+        );
+    }
+
+    @Override
+    public long countUsesByVoucherId(
+            int voucherId,
+            Connection conn) throws PersistenceException {
+
+        List<VoucherUseCountDto> result =
+                AppDatabase.executeQueryPojo(
+                        VoucherUseCountDto.class,
+                        QUERIES.getProperty("voucher.countUsesByVoucherId"),
+                        conn,
+                        voucherId
+                );
+
+        return result.get(0).usedUses();
+    }
+
+    @Override
+    public int addUse(
+            int voucherId,
+            int facilityId,
+            Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.insertUse"),
+                conn,
+                voucherId,
+                facilityId
+        );
+    }
 }

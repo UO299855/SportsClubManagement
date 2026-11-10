@@ -2,6 +2,7 @@ package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseCapacityDto;
+import ips.clubmanagement.db.tdg.facility.FacilityGateway.FacilityDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
@@ -26,7 +27,7 @@ public class GetAvailablePlaces implements Command<Integer> {
     @Override
     public Integer execute(Connection conn) throws PersistenceException {
         validateSchedule();
-        var facility = Factories.persistence.createFacilityGateway()
+        FacilityDto facility = Factories.persistence.createFacilityGateway()
                 .findById(course.getFacility().getId(), conn)
                 .orElseThrow(() -> new BusinessException("La instalación seleccionada no existe."));
         List<CourseCapacityDto> overlapping = Factories.persistence.createCourseGateway().findOverlapping(

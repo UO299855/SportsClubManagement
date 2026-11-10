@@ -3,11 +3,15 @@ package ips.clubmanagement.model.service.course.commands;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseCapacityDto;
+import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway.LeaveRequestDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.LeaveStatus;
+import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
@@ -15,6 +19,9 @@ import ips.clubmanagement.model.service.course.InsufficientCourseCapacityExcepti
 import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Set;
 
 public class CreateCourse implements Command<Void> {
     private final Course course;
@@ -26,14 +33,14 @@ public class CreateCourse implements Command<Void> {
     @Override
     public Void execute(Connection conn) throws PersistenceException, BusinessException {
         validateCourse();
-        var gateway = Factories.persistence.createCourseGateway();
+        CourseGateway gateway = Factories.persistence.createCourseGateway();
         if (!gateway.lockFacility(course.getFacility().getId(), conn)) {
             throw new BusinessException("La instalación seleccionada no existe.");
         }
         if (!gateway.lockTrainer(course.getTrainer().getId(), conn)) {
             throw new BusinessException("El entrenador seleccionado no existe.");
         }
-        var trainer = Factories.persistence.createEmployeeGateway()
+        EmployeeDto trainer = Factories.persistence.createEmployeeGateway()
                 .findById(course.getTrainer().getId(), conn)
                 .orElseThrow(() -> new BusinessException("El entrenador seleccionado no existe."));
         if (!Boolean.TRUE.equals(trainer.isActive()) || !Role.TRAINER.name().equals(trainer.role())) {
@@ -45,7 +52,7 @@ public class CreateCourse implements Command<Void> {
             throw new InsufficientCourseCapacityException(course.getMaxPlaces(), available);
         }
         validateTrainerAvailability(conn);
-        var overlapping = gateway.findTrainerOverlapping(trainer.id(), course.getStartDate(),
+        List<CourseCapacityDto> overlapping = gateway.findTrainerOverlapping(trainer.id(), course.getStartDate(),
                 course.getEndDate(), course.getStartTime(), course.getEndTime(), conn);
         for (CourseCapacityDto other : overlapping) {
             if (sharesSession(other)) {
@@ -53,8 +60,8 @@ public class CreateCourse implements Command<Void> {
             }
         }
 
-        var days = course.getDaysOfWeek();
-        gateway.insert(new CourseDto(course.getName().trim(), course.getDescription(),
+        Set<DayOfWeek> days = course.getDaysOfWeek();
+        gateway.insert(new CourseDto(course.getName().trim(), course.getSport().trim(), course.getDescription(),
                 course.getStartDate(), course.getEndDate(), course.getStartTime(), course.getEndTime(),
                 course.getMaxPlaces(), trainer.id(), course.getFacility().getId(),
                 days.contains(DayOfWeek.MONDAY), days.contains(DayOfWeek.TUESDAY),
@@ -69,6 +76,12 @@ public class CreateCourse implements Command<Void> {
         }
         if (course.getName().trim().length() > 100) {
             throw new BusinessException("El nombre del cursillo no puede superar los 100 caracteres.");
+        }
+        if (course.getSport() == null || course.getSport().isBlank()) {
+            throw new BusinessException("El deporte del cursillo es obligatorio.");
+        }
+        if (course.getSport().trim().length() > 100) {
+            throw new BusinessException("El deporte no puede superar los 100 caracteres.");
         }
         if (course.getId() != null) {
             throw new BusinessException("El cursillo debe ser nuevo.");
@@ -86,10 +99,10 @@ public class CreateCourse implements Command<Void> {
 
     private void validateTrainerAvailability(Connection conn) throws PersistenceException {
         int trainerId = course.getTrainer().getId();
-        var schedules = Factories.persistence.createScheduleGateway()
+        List<Schedule> schedules = Factories.persistence.createScheduleGateway()
                 .findByEmployeeId(trainerId, conn).stream()
                 .map(dto -> ScheduleCreator.createSchedule(dto, null)).toList();
-        var leaveRequests = Factories.persistence.createLeaveRequestGateway()
+        List<LeaveRequestDto> leaveRequests = Factories.persistence.createLeaveRequestGateway()
                 .findOverlappingByEmployeeId(trainerId, course.getStartDate(), course.getEndDate(), conn);
 
         for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
@@ -99,7 +112,7 @@ public class CreateCourse implements Command<Void> {
                 if (sessionDate.isBefore(schedule.getStartDate()) || sessionDate.isAfter(schedule.getEndDate())) {
                     return false;
                 }
-                var start = schedule.getStartTimes().get(sessionDate.getDayOfWeek());
+                LocalTime start = schedule.getStartTimes().get(sessionDate.getDayOfWeek());
                 return start != null && !course.getStartTime().isBefore(start)
                         && !course.getEndTime().isAfter(start.plusHours(schedule.getShiftType().durationHours));
             });
