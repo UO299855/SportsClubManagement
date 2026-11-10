@@ -40,6 +40,22 @@ public class ReceiptGatewayImpl implements ReceiptGateway {
     }
 
     @Override
+    public List<ReceiptDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn) {
+        String query = QUERIES.getProperty("receipt.findInTimeInterval");
+        var startTime = start.atStartOfDay();
+        var endTime = end.atTime(23,59,59);
+
+        return AppDatabase
+                .executeQueryPojo(
+                    ReceiptDto.class,
+                    query,
+                    conn,
+                    startTime,
+                    endTime
+                );
+    }
+
+    @Override
     public int insert(ReceiptDto receipt, Connection conn) {
         String query = QUERIES.getProperty("receipt.insert");
         return AppDatabase.executeInsert(query, conn,
