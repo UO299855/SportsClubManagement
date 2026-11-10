@@ -5,6 +5,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.ui.member.course.CourseDetailsDialog;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Side;
@@ -14,11 +15,8 @@ import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
-import javafx.scene.control.Tooltip;
+import javafx.scene.control.*;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -47,15 +45,17 @@ public class CourseStatsPanel extends AbstractStatsPanel {
     private final Map<String, String> sportColors = new HashMap<>();
     private final Map<String, String> trainerColors = new HashMap<>();
     private final Map<String, String> facilityColors = new HashMap<>();
+    private final DashboardScreen dashboard;
 
     // UI Components
-    private ListView<String> coursesListView;
+    private ListView<Course> coursesListView;
     private PieChart sportChart;
     private PieChart trainerChart;
     private PieChart facilityChart;
     private BarChart<String, Number> daysChart;
 
-    public CourseStatsPanel() {
+    public CourseStatsPanel(DashboardScreen dashboardScreen) {
+        this.dashboard = dashboardScreen;
         Platform.runLater(this::initScene);
     }
 
@@ -100,7 +100,7 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         Platform.runLater(() -> {
             // 1. Update left list
             coursesListView.setItems(FXCollections.observableArrayList(
-                    courses.stream().map(Course::getName).toList()
+                    courses
             ));
 
             // 2. Aggregate data
@@ -136,6 +136,7 @@ public class CourseStatsPanel extends AbstractStatsPanel {
 
     private void initScene() {
         coursesListView = new ListView<>();
+        setupCourseView();
 
         sportChart = createPieChart("Distribución por Deportes");
         trainerChart = createPieChart("Distribución por Entrenadores");
@@ -158,6 +159,29 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         grid.add(rightTabPane, 1, 0);
 
         setScene(new Scene(grid));
+    }
+
+    private void setupCourseView() {
+        coursesListView.setCellFactory(listView -> {
+            ListCell<Course> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(Course course, boolean empty) {
+                    super.updateItem(course, empty);
+                    setText(empty || course == null ? null : course.getName());
+                }
+            };
+
+            // Double click with the primary button on a non-empty cell
+            cell.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY
+                        && event.getClickCount() == 2
+                        && !cell.isEmpty()) {
+                    CourseDetailsDialog.show(dashboard.getParentWindow(), cell.getItem());
+                }
+            });
+
+            return cell;
+        });
     }
 
     private ColumnConstraints createHalfColumn() {

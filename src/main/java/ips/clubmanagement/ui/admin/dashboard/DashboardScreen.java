@@ -22,6 +22,10 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
     private Map<String, AbstractStatsPanel> statsPanelsByAlias;
     private AbstractStatsPanel selectedPanel;
 
+    JFrame getParentWindow(){
+        return hostPanel.getParentWindow();
+    }
+
     public DashboardScreen(HostPanel<Employee> hostPanel) {
         super(hostPanel);
     }
@@ -52,7 +56,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
                 selectedPanel,
                 new VoucherUsagePanel(),
                 new ReservationPanel(),
-                new CourseStatsPanel()
+                new CourseStatsPanel(this)
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);
