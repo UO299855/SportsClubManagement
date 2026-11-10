@@ -26,6 +26,8 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
+    private final MemberPanel parent;
+    private final JButton refresh = new JButton("Actualizar pantalla");
     private JPanel centerPanel;
     private JTable availableTable;
     private JTable enrolledTable;
@@ -38,6 +40,10 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
 
     public MemberCoursesPanel(MemberPanel parent) {
         super(parent);
+        this.parent = parent;
+        refresh.addActionListener(event -> {
+            if (loadCourses()) showPendingAssignments();
+        });
     }
 
     @Override
@@ -69,14 +75,6 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
             }
         });
         centerPanel.add(lists, BorderLayout.CENTER);
-        JPanel detailsActions = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        detailsActions.add(createMoreInfoButton());
-        JButton refresh = new JButton("Actualizar pantalla");
-        refresh.addActionListener(event -> {
-            if (loadCourses()) showPendingAssignments();
-        });
-        detailsActions.add(refresh);
-        centerPanel.add(detailsActions, BorderLayout.SOUTH);
         return centerPanel;
     }
 
@@ -114,6 +112,7 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
                 enroll.setEnabled(table.getSelectedRow() >= 0));
         enroll.addActionListener(event -> enrollSelectedCourse());
         actions.add(enroll);
+        actions.add(createMoreInfoButton(table, false));
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
@@ -144,26 +143,18 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
             if (row >= 0) removeFromCourse(enrolledCourses.get(table.convertRowIndexToModel(row)));
         });
         actions.add(remove);
+        actions.add(createMoreInfoButton(table, true));
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
 
-    private JButton createMoreInfoButton() {
+    private JButton createMoreInfoButton(JTable table, boolean hasStatus) {
         JButton button = new JButton("Más información del cursillo");
         button.setEnabled(false);
-        availableTable.getSelectionModel().addListSelectionListener(event ->
-                button.setEnabled(availableTable.getSelectedRow() >= 0 || enrolledTable.getSelectedRow() >= 0));
-        enrolledTable.getSelectionModel().addListSelectionListener(event ->
-                button.setEnabled(availableTable.getSelectedRow() >= 0 || enrolledTable.getSelectedRow() >= 0));
-        button.addActionListener(event -> {
-            if (availableTable.getSelectedRow() >= 0) {
-                showCourseDetails(availableTable, false);
-            } else {
-                showCourseDetails(enrolledTable, true);
-            }
-        });
-        addDetailsDoubleClick(availableTable, false);
-        addDetailsDoubleClick(enrolledTable, true);
+        table.getSelectionModel().addListSelectionListener(event ->
+                button.setEnabled(table.getSelectedRow() >= 0));
+        button.addActionListener(event -> showCourseDetails(table, hasStatus));
+        addDetailsDoubleClick(table, hasStatus);
         return button;
     }
 
@@ -218,7 +209,21 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     public void onShow(Member member) {
         getCenterPanel();
         currentMember = member;
+        showCourseRefreshButton(true);
         if (loadCourses()) showPendingAssignments();
+    }
+
+    @Override
+    public void onLeave() {
+        showCourseRefreshButton(false);
+    }
+
+    private void showCourseRefreshButton(boolean show) {
+        JPanel actions = (JPanel) ((BorderLayout) parent.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
+        if (show) actions.add(refresh);
+        else actions.remove(refresh);
+        actions.revalidate();
+        actions.repaint();
     }
 
     private void showPendingAssignments() {
