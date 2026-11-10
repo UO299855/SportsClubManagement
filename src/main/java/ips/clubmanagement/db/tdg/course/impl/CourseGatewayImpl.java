@@ -90,7 +90,7 @@ public class CourseGatewayImpl implements CourseGateway {
 
     @Override
     public List<CourseDto> findByFacilityOn(int facilityId, LocalDate date, Connection conn) throws PersistenceException {
-        String query = "course.findByFacilityOn";
+        String query = QUERIES.getProperty("course.findByFacilityOn");
         return AppDatabase.executeQueryPojo(
                 CourseDto.class,
                 query,
