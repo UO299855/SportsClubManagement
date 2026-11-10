@@ -2,6 +2,8 @@ package ips.clubmanagement.model.service.reservation.impl.commands;
 
 import java.sql.Connection;
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.TreeMap;
 
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
@@ -27,19 +29,8 @@ public class IsTimeSlotFree implements Command<Boolean> {
             LocalDateTime start,
             int durationHours) {
 
-        if (facilityId <= 0) {
-            throw new IllegalArgumentException(
-                    "ID de instalacion no valido");
-        }
-
-        if (start == null) {
-            throw new IllegalArgumentException(
-                    "La fecha de inicio es obligatoria");
-        }
-
-        if (durationHours <= 0) {
-            throw new IllegalArgumentException(
-                    "La duracion debe ser positiva");
+        if (facilityId <= 0 || start == null || durationHours <= 0) {
+            throw new IllegalArgumentException("Invalid reservation data");
         }
 
         this.facilityId = facilityId;
@@ -48,32 +39,58 @@ public class IsTimeSlotFree implements Command<Boolean> {
     }
 
     @Override
-    public Boolean execute(Connection conn)
-            throws PersistenceException {
+    public Boolean execute(Connection conn) throws PersistenceException {
 
-        // Comprobar que existe la instalacion
-        if (!facilities.exists(facilityId, conn)) {
-            throw new BusinessException(
-                    "La instalacion no existe");
+        var facility = facilities.findById(facilityId, conn)
+                .orElseThrow(() -> new BusinessException(
+                        "Facility does not exist"));
+
+        LocalDateTime end = start.plusHours(durationHours);
+        boolean group = "PADEL".equals(facility.type())
+                || "FOOTBALL".equals(facility.type());
+
+        if (facility.capacity() == null || facility.capacity() <= 0) {
+            return false;
         }
 
-        // Calcular el final del horario solicitado
-        LocalDateTime end = start.plusHours(durationHours);
+        // Group bookings always require exclusive use
+        // Individual bookings can overlap until capacity is reached
+        Map<LocalDateTime, Integer> occupancyChanges = new TreeMap<>();
 
-        // Consultar las reservas de la instalacion
         for (var reservation : reservations.findByFacilityId(facilityId, conn)) {
 
-            LocalDateTime existingStart = reservation.start();
+            LocalDateTime previousStart = reservation.start();
+            LocalDateTime previousEnd =
+                    previousStart.plusHours(reservation.durationHours());
 
-            LocalDateTime existingEnd = existingStart.plusHours(reservation.durationHours());
+            if (!start.isBefore(previousEnd) || !previousStart.isBefore(end)) {
+                continue;
+            }
 
-            // Comprobar si los horarios se solapan
-            if (start.isBefore(existingEnd) && existingStart.isBefore(end)) {
+            if (group) {
+                return false;
+            }
+
+            LocalDateTime overlapStart =
+                    start.isAfter(previousStart) ? start : previousStart;
+            LocalDateTime overlapEnd =
+                    end.isBefore(previousEnd) ? end : previousEnd;
+
+            // Each returned row represents one booked participant
+            occupancyChanges.merge(overlapStart, 1, Integer::sum);
+            occupancyChanges.merge(overlapEnd, -1, Integer::sum);
+        }
+
+        int occupancy = 0;
+
+        for (var change : occupancyChanges.entrySet()) {
+            occupancy += change.getValue();
+
+            if (occupancy >= facility.capacity()) {
                 return false;
             }
         }
 
-        // No hay reservas que se solapen
         return true;
     }
 }

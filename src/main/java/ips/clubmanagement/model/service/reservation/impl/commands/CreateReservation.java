@@ -1,7 +1,9 @@
 package ips.clubmanagement.model.service.reservation.impl.commands;
 
 import java.sql.Connection;
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +20,9 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.command.Command;
 
 public class CreateReservation implements Command<Integer> {
+
+    private static final LocalTime OPENING_TIME = LocalTime.of(8, 0);
+    private static final LocalTime CLOSING_TIME = LocalTime.of(20, 0);
 
     private final int facilityId;
     private final LocalDateTime start;
@@ -64,77 +69,77 @@ public class CreateReservation implements Command<Integer> {
     @Override
     public Integer execute(Connection conn) throws PersistenceException {
 
-        // Find the requested facility
+        // Validate the reservation period
+        if (start.isBefore(LocalDateTime.now())) {
+            throw new BusinessException("The reservation date must be in the future");
+        }
+
+        if (durationHours > 2) {
+            throw new BusinessException("A reservation cannot exceed 2 hours");
+        }
+
+        LocalDateTime end = start.plusHours(durationHours);
+
+        if (start.getDayOfWeek() == DayOfWeek.SUNDAY
+                || start.toLocalTime().isBefore(OPENING_TIME)
+                || !end.toLocalDate().equals(start.toLocalDate())
+                || end.toLocalTime().isAfter(CLOSING_TIME)) {
+            throw new BusinessException("Reservation outside club opening hours");
+        }
+
+        // Lock participants and facility before checking availability
+        reservations.lockForBooking(facilityId, memberIds, conn);
+
         var facility = facilities.findById(facilityId, conn)
                 .orElseThrow(() -> new BusinessException(
                         "Facility does not exist"));
 
-        // Check the number of participants
         if (!new CheckReservationParticipants(facilityId, memberIds)
                 .execute(conn)) {
             throw new BusinessException(
                     "Invalid number of participants for this facility");
         }
 
-        // Check overlapping reservations
         if (!new IsTimeSlotFree(facilityId, start, durationHours).execute(conn)) {
             throw new BusinessException(
                     "The selected time slot is not available");
         }
 
-        // Enforce the 24-hour restriction
-        if (!new CheckReservationCooldown(facilityId, start, memberIds)
-                .execute(conn)) {
+        // Sum reserved time per facility type over rolling 24-hour windows
+        if (!new CheckReservationCooldown(
+                facilityId, start, durationHours, memberIds).execute(conn)) {
             throw new BusinessException(
-                    "A participant has another reservation within 24 hours");
+                    "A participant exceeds 2 reserved hours within 24 hours "
+                            + "for this facility type");
         }
 
-        // Validate every participant's vouchers
         if (!new CheckReservationVouchers(facilityId, memberIds).execute(conn)) {
             throw new BusinessException(
                     "A participant has no available voucher");
         }
 
-        // Select one available voucher per participant
         Map<Integer, Integer> selectedVouchers = new LinkedHashMap<>();
 
         for (Integer memberId : memberIds) {
-            int voucherId = findAvailableVoucher(
-                    memberId,
-                    facility.type(),
-                    conn
-            );
-
-            selectedVouchers.put(memberId, voucherId);
+            selectedVouchers.put(memberId,
+                    findAvailableVoucher(memberId, facility.type(), conn));
         }
 
-        // Save the reservation
+        // Save the reservation and consume one use per participant
         int reservationId = reservations.add(
-                facilityId,
-                start,
-                durationHours,
-                conn
-        );
+                facilityId, start, durationHours, conn);
 
         for (Integer memberId : memberIds) {
 
-            // Link the participant
             int inserted = reservations.addMember(
-                    reservationId,
-                    memberId,
-                    conn
-            );
+                    reservationId, memberId, conn);
 
             if (inserted != 1) {
                 throw new BusinessException("Could not register participant");
             }
 
-            // Consume one voucher use
             int used = vouchers.addUse(
-                    selectedVouchers.get(memberId),
-                    facilityId,
-                    conn
-            );
+                    selectedVouchers.get(memberId), facilityId, conn);
 
             if (used != 1) {
                 throw new BusinessException("Could not consume voucher use");

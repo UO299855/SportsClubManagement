@@ -127,7 +127,8 @@ INSERT INTO facility (name, type, alias, team_id, capacity)
 VALUES ('Pista de Padel 1', 'PADEL', 'padel1', 2, 4);
 
 INSERT INTO facility (name, type, alias, team_id, capacity)
-VALUES ('Campo de Futbol 7', 'FOOTBALL', 'futbol7', 2, 14);
+VALUES ('Campo de Futbol 7', 'FOOTBALL', 'futbol7', 2, 32);
+
 
 
 -- =========================================================

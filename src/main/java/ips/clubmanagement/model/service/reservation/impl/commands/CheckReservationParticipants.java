@@ -46,23 +46,17 @@ public class CheckReservationParticipants implements Command<Boolean> {
     @Override
     public Boolean execute(Connection conn) throws PersistenceException {
 
-        // Load the facility and its capacity
         var facility = facilities.findById(facilityId, conn)
                 .orElseThrow(() -> new BusinessException(
                         "Facility does not exist"));
 
-        // Check if booking rules are defined
         if (!SUPPORTED_TYPES.contains(facility.type())) {
             throw new BusinessException(
                     "Participant rules are not defined for " + facility.type());
         }
 
-        // Validate the participant count
         return hasValidParticipantCount(
-                facility.type(),
-                facility.capacity(),
-                memberIds.size()
-        );
+                facility.type(), facility.capacity(), memberIds.size());
     }
 
     static boolean hasValidParticipantCount(
@@ -77,8 +71,8 @@ public class CheckReservationParticipants implements Command<Boolean> {
 
         return switch (facilityType) {
             case "POOL", "GYM" -> participantCount == 1;
-            case "PADEL" -> participantCount >= 2;
-            case "FOOTBALL" -> participantCount >= 14;
+            case "PADEL" -> participantCount >= 2 && participantCount <= 4;
+            case "FOOTBALL" -> participantCount >= 14 && participantCount <= 32;
             default -> false;
         };
     }

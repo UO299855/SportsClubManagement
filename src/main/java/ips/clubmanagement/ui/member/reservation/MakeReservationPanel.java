@@ -5,6 +5,8 @@ import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.text.ParseException;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,9 +29,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerDateModel;
 import javax.swing.SwingConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Facility;
@@ -119,6 +124,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                 facilityCombo,
                 Facility::getName
         );
+
         facilityCombo.addActionListener(e -> {
             updateFacilitySelection();
             invalidateCheck();
@@ -130,31 +136,65 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         dateSpinner = new JSpinner(
                 new SpinnerDateModel()
         );
+
         JSpinner.DateEditor dateEditor =
                 new JSpinner.DateEditor(dateSpinner, "dd/MM/yyyy");
+
         dateSpinner.setEditor(dateEditor);
         dateSpinner.addChangeListener(e -> invalidateCheck());
 
         // Time selector
         timeCombo = new JComboBox<>();
+        timeCombo.setEditable(true);
+
         loadTimeOptions();
+
         timeCombo.addActionListener(e -> invalidateCheck());
+
+        // Invalidate a previous check when the time is edited manually
+        if (timeCombo.getEditor().getEditorComponent()
+                instanceof JTextField field) {
+
+            field.getDocument().addDocumentListener(
+                    new DocumentListener() {
+
+                        @Override
+                        public void insertUpdate(DocumentEvent e) {
+                            invalidateCheck();
+                        }
+
+                        @Override
+                        public void removeUpdate(DocumentEvent e) {
+                            invalidateCheck();
+                        }
+
+                        @Override
+                        public void changedUpdate(DocumentEvent e) {
+                            invalidateCheck();
+                        }
+                    }
+            );
+        }
 
         // Duration selector
         durationCombo = new JComboBox<>(
-                new Integer[]{1, 2, 3, 4}
+                new Integer[]{1, 2}
         );
+
         durationCombo.addActionListener(e -> invalidateCheck());
 
         participantsList = new JList<>(
                 new DefaultListModel<>()
         );
+
         participantsList.setVisibleRowCount(7);
         participantsList.setSelectionMode(
                 ListSelectionModel.MULTIPLE_INTERVAL_SELECTION
         );
+
         participantsList.setCellRenderer(
                 new DefaultListCellRenderer() {
+
                     @Override
                     public java.awt.Component getListCellRendererComponent(
                             JList<?> list,
@@ -163,13 +203,14 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                             boolean isSelected,
                             boolean cellHasFocus) {
 
-                        JLabel label = (JLabel) super.getListCellRendererComponent(
-                                list,
-                                value,
-                                index,
-                                isSelected,
-                                cellHasFocus
-                        );
+                        JLabel label =
+                                (JLabel) super.getListCellRendererComponent(
+                                        list,
+                                        value,
+                                        index,
+                                        isSelected,
+                                        cellHasFocus
+                                );
 
                         if (value instanceof Member m) {
                             label.setText(
@@ -181,6 +222,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                     }
                 }
         );
+
         participantsList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 invalidateCheck();
@@ -188,14 +230,19 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         });
 
         participantsPanel = new JPanel(new BorderLayout(0, 5));
+
         participantsPanel.add(
-                new JLabel("Otros participantes (el socio actual está incluido):"),
+                new JLabel(
+                        "Otros participantes (el socio actual está incluido):"
+                ),
                 BorderLayout.NORTH
         );
+
         participantsPanel.add(
                 new JScrollPane(participantsList),
                 BorderLayout.CENTER
         );
+
         participantsPanel.add(
                 new JLabel(
                         "Selecciona varios socios manteniendo pulsado Ctrl.",
@@ -224,16 +271,21 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                 BorderLayout.CENTER
         );
 
-        checkButton = new JButton("Comprobar disponibilidad y bonos");
+        checkButton = new JButton(
+                "Comprobar disponibilidad y bonos"
+        );
+
         checkButton.addActionListener(e -> checkReservation());
 
         reserveButton = new JButton("Confirmar reserva");
         reserveButton.setEnabled(false);
+
         reserveButton.addActionListener(e -> createReservation());
 
         JPanel buttons = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT)
         );
+
         buttons.add(checkButton);
         buttons.add(reserveButton);
 
@@ -258,6 +310,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
             java.awt.Component component) {
 
         GridBagConstraints gbc = new GridBagConstraints();
+
         gbc.gridx = 0;
         gbc.gridy = row;
         gbc.weightx = 1;
@@ -269,13 +322,17 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
     }
 
     private void loadTimeOptions() {
+
         timeCombo.removeAllItems();
 
-        for (int hour = 9; hour <= 20; hour++) {
-            timeCombo.addItem(String.format("%02d:00", hour));
-            if (hour != 20) {
-                timeCombo.addItem(String.format("%02d:30", hour));
-            }
+        for (int hour = 8; hour <= 19; hour++) {
+            timeCombo.addItem(
+                    String.format("%02d:00", hour)
+            );
+
+            timeCombo.addItem(
+                    String.format("%02d:30", hour)
+            );
         }
     }
 
@@ -291,9 +348,13 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         );
 
         LocalDate tomorrow = LocalDate.now().plusDays(1);
+
         Date defaultDate = Date.from(
-                tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant()
+                tomorrow.atStartOfDay(
+                        ZoneId.systemDefault()
+                ).toInstant()
         );
+
         dateSpinner.setValue(defaultDate);
 
         timeCombo.setSelectedItem("10:00");
@@ -317,12 +378,15 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         facilityCombo.removeAllItems();
 
         try {
+
             var facilities = facilityService
                     .getAllFacilities()
                     .stream()
                     .filter(f -> f.getId() != null
                             && RESERVABLE_TYPES.contains(f.getType()))
-                    .sorted(Comparator.comparing(Facility::getName))
+                    .sorted(
+                            Comparator.comparing(Facility::getName)
+                    )
                     .toList();
 
             for (Facility facility : facilities) {
@@ -334,8 +398,13 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
             );
 
         } catch (RuntimeException e) {
+
             checkButton.setEnabled(false);
-            showError("No se han podido cargar las instalaciones.", e);
+
+            showError(
+                    "No se han podido cargar las instalaciones.",
+                    e
+            );
         }
     }
 
@@ -347,16 +416,24 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         model.clear();
 
         try {
+
+            // Exclude the current member from the list
             memberService.findAll()
                     .stream()
                     .filter(m -> m.getId() != null
                             && (member == null
                             || !m.getId().equals(member.getId())))
-                    .sorted(Comparator.comparing(Member::getName))
+                    .sorted(
+                            Comparator.comparing(Member::getName)
+                    )
                     .forEach(model::addElement);
 
         } catch (RuntimeException e) {
-            showError("No se han podido cargar los socios.", e);
+
+            showError(
+                    "No se han podido cargar los socios.",
+                    e
+            );
         }
     }
 
@@ -375,20 +452,31 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         participantsList.clearSelection();
 
         if (facility == null) {
-            infoLabel.setText("No hay instalación seleccionada.");
+
+            infoLabel.setText(
+                    "No hay instalación seleccionada."
+            );
+
         } else if (group) {
+
             int minimum = facility.getType() == FacilityType.PADEL
                     ? 2
                     : 14;
 
+            int maximum = facility.getType() == FacilityType.PADEL
+                    ? Math.min(4, facility.getCapacity())
+                    : Math.min(32, facility.getCapacity());
+
             infoLabel.setText(
-                    "Grupal. Mínimo " + minimum
-                            + " socios; capacidad: "
-                            + facility.getCapacity()
+                    "Grupal y exclusiva: de " + minimum
+                            + " a " + maximum + " socios."
             );
+
         } else {
+
             infoLabel.setText(
-                    "Individual: solo el socio actual."
+                    "Individual: se permite compartir horario "
+                            + "hasta completar el aforo."
             );
         }
 
@@ -397,6 +485,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
     }
 
     private boolean isGroupFacility(Facility facility) {
+
         return facility != null
                 && (facility.getType() == FacilityType.PADEL
                 || facility.getType() == FacilityType.FOOTBALL);
@@ -411,6 +500,8 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         }
 
         List<Integer> ids = new ArrayList<>();
+
+        // Include the current member automatically
         ids.add(member.getId());
 
         if (isGroupFacility(
@@ -418,6 +509,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
             for (Member selected :
                     participantsList.getSelectedValuesList()) {
+
                 ids.add(selected.getId());
             }
         }
@@ -427,26 +519,55 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
     private LocalDateTime getRequestedStart() {
 
+        try {
+            dateSpinner.commitEdit();
+        } catch (ParseException e) {
+            throw new IllegalArgumentException(
+                    "La fecha introducida no es válida.", e
+            );
+        }
+
         Date selectedDate = (Date) dateSpinner.getValue();
-        LocalDate localDate = Instant.ofEpochMilli(selectedDate.getTime())
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
 
-        String selectedTime = (String) timeCombo.getSelectedItem();
+        LocalDate localDate =
+                Instant.ofEpochMilli(selectedDate.getTime())
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDate();
 
-        if (selectedTime == null || selectedTime.isBlank()) {
+        Object rawTime = timeCombo.getEditor().getItem();
+
+        String selectedTime = rawTime == null
+                ? ""
+                : rawTime.toString().trim();
+
+        if (selectedTime.isBlank()) {
             throw new IllegalArgumentException(
                     "Selecciona una hora."
             );
         }
 
-        LocalTime localTime = LocalTime.parse(selectedTime);
+        LocalTime localTime;
 
-        LocalDateTime start = LocalDateTime.of(localDate, localTime);
+        try {
+            localTime = LocalTime.parse(selectedTime);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(
+                    "Introduce una hora válida con formato HH:mm.", e
+            );
+        }
+
+        LocalDateTime start =
+                LocalDateTime.of(localDate, localTime);
 
         if (start.isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException(
                     "La fecha y hora deben ser futuras."
+            );
+        }
+
+        if (start.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            throw new IllegalArgumentException(
+                    "El club no admite reservas los domingos."
             );
         }
 
@@ -455,7 +576,8 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
     private int getDurationHours() {
 
-        Integer duration = (Integer) durationCombo.getSelectedItem();
+        Integer duration =
+                (Integer) durationCombo.getSelectedItem();
 
         if (duration == null || duration <= 0) {
             throw new IllegalArgumentException(
@@ -466,11 +588,28 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         return duration;
     }
 
+    private void checkOpeningHours(
+            LocalDateTime start,
+            int duration) {
+
+        LocalDateTime end = start.plusHours(duration);
+
+        if (start.toLocalTime().isBefore(LocalTime.of(8, 0))
+                || !start.toLocalDate().equals(end.toLocalDate())
+                || end.toLocalTime().isAfter(LocalTime.of(20, 0))) {
+
+            throw new IllegalArgumentException(
+                    "El horario debe estar entre las 08:00 y las 20:00."
+            );
+        }
+    }
+
     private void checkReservation() {
 
         invalidateCheck();
 
         try {
+
             Facility facility =
                     (Facility) facilityCombo.getSelectedItem();
 
@@ -482,6 +621,9 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
             LocalDateTime start = getRequestedStart();
             int duration = getDurationHours();
+
+            checkOpeningHours(start, duration);
+
             List<Integer> participants = getParticipantIds();
 
             int minimum = facility.getType() == FacilityType.PADEL
@@ -490,14 +632,22 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                     ? 14
                     : 1;
 
+            int maximum = facility.getType() == FacilityType.PADEL
+                    ? Math.min(4, facility.getCapacity())
+                    : facility.getType() == FacilityType.FOOTBALL
+                    ? Math.min(32, facility.getCapacity())
+                    : 1;
+
             if (participants.size() < minimum
-                    || participants.size() > facility.getCapacity()) {
+                    || participants.size() > maximum) {
 
                 throw new IllegalArgumentException(
-                        "Número de participantes no permitido para esta instalación."
+                        "Número de participantes no permitido "
+                                + "para esta instalación."
                 );
             }
 
+            // Check the selected time slot
             if (!reservationService.isTimeSlotFree(
                     facility.getId(),
                     start,
@@ -506,9 +656,26 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                 resultLabel.setText(
                         "El horario seleccionado está ocupado."
                 );
+
                 return;
             }
 
+            // Check the two-hour limit for every participant
+            if (!reservationService.checkReservationTimeLimit(
+                    facility.getId(),
+                    start,
+                    duration,
+                    participants)) {
+
+                resultLabel.setText(
+                        "Algún participante supera las 2 h en 24 h "
+                                + "o tiene otra reserva solapada."
+                );
+
+                return;
+            }
+
+            // Check every participant's vouchers
             if (!reservationService.checkReservationVouchers(
                     facility.getId(),
                     participants)) {
@@ -516,16 +683,23 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                 resultLabel.setText(
                         "Algún participante no tiene bono disponible."
                 );
+
                 return;
             }
 
             resultLabel.setText(
-                    "Horario y bonos correctos. Se validará todo al confirmar."
+                    "Horario y bonos correctos. "
+                            + "Se validará todo al confirmar."
             );
+
             reserveButton.setEnabled(true);
 
         } catch (Exception e) {
-            showError("No se ha podido comprobar la reserva.", e);
+
+            showError(
+                    "No se ha podido comprobar la reserva.",
+                    e
+            );
         }
     }
 
@@ -536,11 +710,15 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         }
 
         try {
+
             Facility facility =
                     (Facility) facilityCombo.getSelectedItem();
 
             LocalDateTime start = getRequestedStart();
             int duration = getDurationHours();
+
+            checkOpeningHours(start, duration);
+
             List<Integer> participants = getParticipantIds();
 
             int answer = JOptionPane.showConfirmDialog(
@@ -569,6 +747,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
             reserveButton.setEnabled(false);
             checkButton.setEnabled(false);
 
+            // Save the reservation and consume vouchers
             int reservationId =
                     reservationService.createReservation(
                             facility.getId(),
@@ -579,7 +758,8 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
             JOptionPane.showMessageDialog(
                     hostPanel.getParentWindow(),
-                    "Reserva registrada. Identificador: " + reservationId,
+                    "Reserva registrada. Identificador: "
+                            + reservationId,
                     TITLE,
                     JOptionPane.INFORMATION_MESSAGE
             );

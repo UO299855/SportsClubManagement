@@ -1,4 +1,3 @@
-
 package ips.clubmanagement.model.service.reservation;
 
 import java.time.LocalDateTime;
@@ -16,6 +15,14 @@ public interface ReservationService {
             int facilityId,
             LocalDateTime start,
             int durationHours
+    );
+
+    // Check the two-hour limit per facility type in every 24-hour window
+    boolean checkReservationTimeLimit(
+            int facilityId,
+            LocalDateTime start,
+            int durationHours,
+            List<Integer> memberIds
     );
 
     boolean checkReservationVouchers(

@@ -26,6 +26,13 @@ public interface ReservationGateway {
             Connection conn
     );
 
+    // Lock members and facility in the current reservation transaction
+    void lockForBooking(
+            int facilityId,
+            List<Integer> memberIds,
+            Connection conn
+    ) throws PersistenceException;
+
     // Insert the reservation and return its generated ID
     int add(
             int facilityId,

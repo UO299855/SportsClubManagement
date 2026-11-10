@@ -6,6 +6,7 @@ import java.util.List;
 import ips.clubmanagement.model.entity.Reservation;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.reservation.ReservationService;
+import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationCooldown;
 import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationVouchers;
 import ips.clubmanagement.model.service.reservation.impl.commands.CreateReservation;
 import ips.clubmanagement.model.service.reservation.impl.commands.IsTimeSlotFree;
@@ -36,6 +37,19 @@ public class ReservationServiceImpl implements ReservationService {
 
         return CommandExecutor.execute(
                 new IsTimeSlotFree(facilityId, start, durationHours)
+        );
+    }
+
+    @Override
+    public boolean checkReservationTimeLimit(
+            int facilityId,
+            LocalDateTime start,
+            int durationHours,
+            List<Integer> memberIds) {
+
+        return CommandExecutor.execute(
+                new CheckReservationCooldown(
+                        facilityId, start, durationHours, memberIds)
         );
     }
 
