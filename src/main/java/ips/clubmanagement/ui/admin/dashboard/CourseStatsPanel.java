@@ -9,13 +9,19 @@ import ips.clubmanagement.ui.member.course.CourseDetailsDialog;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Side;
+import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
-import javafx.scene.control.*;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -26,6 +32,8 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.*;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class CourseStatsPanel extends AbstractStatsPanel {
@@ -39,13 +47,14 @@ public class CourseStatsPanel extends AbstractStatsPanel {
             "#bcbd22", "#17becf", "#393b79", "#5254a3", "#6b6ecf"
     );
     private static final String BAR_COLOR = "#17becf";
+    private static final String HIGHLIGHT_STYLE = "-fx-background-color: #fff3b0;";
 
     // Slice label -> color, one map per pie chart. Used for both slices and legend,
     // and rebuilt on every update so it only ever contains the labels currently shown
     private final Map<String, String> sportColors = new HashMap<>();
     private final Map<String, String> trainerColors = new HashMap<>();
     private final Map<String, String> facilityColors = new HashMap<>();
-    private final DashboardScreen dashboard;
+    private final DashboardScreen dashboardScreen;
 
     // UI Components
     private ListView<Course> coursesListView;
@@ -54,8 +63,12 @@ public class CourseStatsPanel extends AbstractStatsPanel {
     private PieChart facilityChart;
     private BarChart<String, Number> daysChart;
 
+    // Current highlight in the course list: null means nothing is highlighted
+    private Predicate<Course> highlightFilter;
+    private String highlightKey;
+
     public CourseStatsPanel(DashboardScreen dashboardScreen) {
-        this.dashboard = dashboardScreen;
+        this.dashboardScreen = dashboardScreen;
         Platform.runLater(this::initScene);
     }
 
@@ -83,6 +96,7 @@ public class CourseStatsPanel extends AbstractStatsPanel {
 
     private void showNoData() {
         Platform.runLater(() -> {
+            resetHighlight();
             coursesListView.getItems().clear();
             sportChart.getData().clear();
             trainerChart.getData().clear();
@@ -98,10 +112,9 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         }
 
         Platform.runLater(() -> {
-            // 1. Update left list
-            coursesListView.setItems(FXCollections.observableArrayList(
-                    courses
-            ));
+            // 1. Update left list (data changed, so any previous highlight is no longer valid)
+            resetHighlight();
+            coursesListView.setItems(FXCollections.observableArrayList(courses));
 
             // 2. Aggregate data
             Map<String, Long> sportsCount = courses.stream()
@@ -121,10 +134,18 @@ public class CourseStatsPanel extends AbstractStatsPanel {
                     .flatMap(c -> c.getDaysOfWeek().stream())
                     .collect(Collectors.groupingBy(day -> day, Collectors.counting()));
 
-            // 3. Update charts
-            updatePieChart(sportChart, sportsCount, sportColors);
-            updatePieChart(trainerChart, trainersCount, trainerColors);
-            updatePieChart(facilityChart, facilitiesCount, facilityColors);
+            // 3. Update charts. Each one says how a slice maps to a filter over the course list
+            updatePieChart(sportChart, sportsCount, sportColors, "sport",
+                    sport -> course -> sport.equals(course.getSport()));
+
+            updatePieChart(trainerChart, trainersCount, trainerColors, "trainer",
+                    name -> course -> course.getTrainer() != null
+                            && name.equals(course.getTrainer().getName()));
+
+            updatePieChart(facilityChart, facilitiesCount, facilityColors, "facility",
+                    name -> course -> course.getFacility() != null
+                            && name.equals(course.getFacility().getName()));
+
             updateBarChart(daysCount);
 
             // 4. Force a repaint once everything is updated (same as VoucherUsagePanel)
@@ -132,11 +153,69 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         });
     }
 
+    // ---------- Course interaction ----------
+
+    private void onCourseDoubleClicked(Course course) {
+        CourseDetailsDialog.show(dashboardScreen.getParentWindow(), course);
+    }
+
+    // ---------- Course list highlight ----------
+
+    /** Highlights the courses matching the filter; clicking the same element again clears it. */
+    private void toggleHighlight(String key, Predicate<Course> filter) {
+        if (key.equals(highlightKey)) {
+            resetHighlight();
+        } else {
+            highlightKey = key;
+            highlightFilter = filter;
+        }
+        coursesListView.refresh();
+    }
+
+    private void resetHighlight() {
+        highlightKey = null;
+        highlightFilter = null;
+    }
+
+    /** Visual only: it does not touch the selection model, so no selection listeners fire. */
+    private void refreshHighlight(ListCell<Course> cell) {
+        boolean highlighted = !cell.isEmpty()
+                && !cell.isSelected() // let the selection color win over the highlight
+                && highlightFilter != null
+                && highlightFilter.test(cell.getItem());
+        cell.setStyle(highlighted ? HIGHLIGHT_STYLE : null);
+    }
+
     // ---------- Scene & Layout Initialization ----------
 
     private void initScene() {
         coursesListView = new ListView<>();
-        setupCourseView();
+
+        // Show the course name in each cell, but keep the whole Course as the cell item
+        coursesListView.setCellFactory(listView -> {
+            ListCell<Course> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(Course course, boolean empty) {
+                    super.updateItem(course, empty);
+                    setText(empty || course == null ? null : course.getName());
+                    refreshHighlight(this);
+                }
+            };
+
+            // Selecting/deselecting a row changes whether the highlight should be visible
+            cell.selectedProperty().addListener((obs, wasSelected, isSelected) -> refreshHighlight(cell));
+
+            // Double click with the primary button on a non-empty cell
+            cell.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY
+                        && event.getClickCount() == 2
+                        && !cell.isEmpty()) {
+                    onCourseDoubleClicked(cell.getItem());
+                }
+            });
+
+            return cell;
+        });
 
         sportChart = createPieChart("Distribución por Deportes");
         trainerChart = createPieChart("Distribución por Entrenadores");
@@ -159,29 +238,6 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         grid.add(rightTabPane, 1, 0);
 
         setScene(new Scene(grid));
-    }
-
-    private void setupCourseView() {
-        coursesListView.setCellFactory(listView -> {
-            ListCell<Course> cell = new ListCell<>() {
-                @Override
-                protected void updateItem(Course course, boolean empty) {
-                    super.updateItem(course, empty);
-                    setText(empty || course == null ? null : course.getName());
-                }
-            };
-
-            // Double click with the primary button on a non-empty cell
-            cell.setOnMouseClicked(event -> {
-                if (event.getButton() == MouseButton.PRIMARY
-                        && event.getClickCount() == 2
-                        && !cell.isEmpty()) {
-                    CourseDetailsDialog.show(dashboard.getParentWindow(), cell.getItem());
-                }
-            });
-
-            return cell;
-        });
     }
 
     private ColumnConstraints createHalfColumn() {
@@ -217,7 +273,15 @@ public class CourseStatsPanel extends AbstractStatsPanel {
 
     // ---------- Pie charts ----------
 
-    private void updatePieChart(PieChart chart, Map<String, Long> data, Map<String, String> colorMap) {
+    /**
+     * @param keyPrefix identifies the chart in the highlight key (e.g. "sport")
+     * @param matcher   given a slice name, returns the filter selecting that slice's courses
+     */
+    private void updatePieChart(PieChart chart,
+                                Map<String, Long> data,
+                                Map<String, String> colorMap,
+                                String keyPrefix,
+                                Function<String, Predicate<Course>> matcher) {
         long total = data.values().stream().mapToLong(Long::longValue).sum();
 
         // Rebuild the label -> color map from scratch so slices and legend share a single source of truth
@@ -228,11 +292,13 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         List<PieChart.Data> slices = data.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
                 .map(e -> {
-                    PieChart.Data slice = new PieChart.Data(e.getKey(), e.getValue().doubleValue());
+                    String name = e.getKey();
+                    PieChart.Data slice = new PieChart.Data(name, e.getValue().doubleValue());
                     // IMPORTANT: the node listener must be attached BEFORE setData(...).
                     // PieChart creates the slice node synchronously inside setData, so a listener
-                    // attached afterwards would never fire (no color, no tooltip).
-                    applySliceStyle(slice, colorMap.get(e.getKey()), total);
+                    // attached afterwards would never fire (no color, no tooltip, no click).
+                    applySliceStyle(slice, colorMap.get(name), total,
+                            () -> toggleHighlight(keyPrefix + ":" + name, matcher.apply(name)));
                     return slice;
                 })
                 .toList();
@@ -252,14 +318,20 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         }
     }
 
-    /** Applies the slice color and installs the tooltip as soon as the slice node exists. */
-    private void applySliceStyle(PieChart.Data slice, String color, long total) {
+    /** Applies the slice color, tooltip and click behavior as soon as the slice node exists. */
+    private void applySliceStyle(PieChart.Data slice, String color, long total, Runnable onClick) {
         String tooltipText = buildTooltipText(slice.getName(), (long) slice.getPieValue(), total);
 
         slice.nodeProperty().addListener((obs, oldNode, node) -> {
             if (node != null) {
                 node.setStyle("-fx-pie-color: " + color + ";");
                 Tooltip.install(node, new Tooltip(tooltipText));
+
+                // Click on a slice highlights its courses in the list
+                node.setCursor(Cursor.HAND);
+                node.setOnMouseClicked(event -> {
+                    if (event.getButton() == MouseButton.PRIMARY) onClick.run();
+                });
             }
         });
     }
@@ -304,6 +376,15 @@ public class CourseStatsPanel extends AbstractStatsPanel {
             dataPoint.nodeProperty().addListener((obs, oldNode, node) -> {
                 if (node != null) {
                     node.setStyle("-fx-bar-fill: " + BAR_COLOR + ";");
+
+                    // Click on a bar highlights courses held on (at least) that day
+                    node.setCursor(Cursor.HAND);
+                    node.setOnMouseClicked(event -> {
+                        if (event.getButton() == MouseButton.PRIMARY) {
+                            toggleHighlight("day:" + day, course ->
+                                    course.getDaysOfWeek() != null && course.getDaysOfWeek().contains(day));
+                        }
+                    });
                 }
             });
 
