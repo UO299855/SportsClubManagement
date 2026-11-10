@@ -129,6 +129,12 @@ public class CreateReservation implements Command<Integer> {
         int reservationId = reservations.add(
                 facilityId, start, durationHours, conn);
 
+        // La UI coloca al socio organizador en la primera posición.
+        // Registrar este dato permite diferenciar quien organizó y quien participa.
+        if (reservations.setOrganizer(reservationId, memberIds.get(0), conn) != 1) {
+            throw new BusinessException("Could not register reservation organizer");
+        }
+
         for (Integer memberId : memberIds) {
 
             int inserted = reservations.addMember(

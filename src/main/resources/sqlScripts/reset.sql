@@ -454,8 +454,11 @@ CREATE TABLE reservation (
                              facility_id INT NOT NULL,
                              start_datetime DATETIME NOT NULL,
                              duration_hours INT NOT NULL,
+                             organizer_member_id INT,
 
-                             FOREIGN KEY (facility_id) REFERENCES facility(id)
+                             FOREIGN KEY (facility_id) REFERENCES facility(id),
+                             CONSTRAINT fk_reservation_organizer
+                                 FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
 );
 
 

@@ -16,6 +16,27 @@ public interface ReservationGateway {
             int durationHours
     ) {}
 
+    // Cada fila representa un participante de una reserva del socio consultado.
+    record MemberReservationRowDto(
+            Integer id,
+            String facilityName,
+            String facilityType,
+            LocalDateTime start,
+            Integer durationHours,
+            Integer organizerMemberId,
+            String organizerName,
+            Integer participantMemberId,
+            String participantName
+    ) {}
+
+    List<MemberReservationRowDto> findMemberReservationRows(
+            int memberId, Connection conn
+    ) throws PersistenceException;
+
+    int setOrganizer(
+            int reservationId, int organizerMemberId, Connection conn
+    ) throws PersistenceException;
+
     List<ReservationDto> findByMemberId(
             int memberId,
             Connection conn

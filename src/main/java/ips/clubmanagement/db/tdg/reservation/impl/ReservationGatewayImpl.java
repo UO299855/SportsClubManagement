@@ -20,6 +20,28 @@ public class ReservationGatewayImpl implements ReservationGateway {
             "src/main/resources/queries/reservation.properties");
 
     @Override
+    public List<MemberReservationRowDto> findMemberReservationRows(
+            int memberId, Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeQueryPojo(
+                MemberReservationRowDto.class,
+                QUERIES.getProperty("reservation.findMemberReservationRows"),
+                conn, memberId
+        );
+    }
+
+    @Override
+    public int setOrganizer(
+            int reservationId, int organizerMemberId, Connection conn)
+            throws PersistenceException {
+
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("reservation.setOrganizer"),
+                conn, organizerMemberId, reservationId
+        );
+    }
+
+    @Override
     public List<ReservationDto> findByMemberId(
             int memberId,
             Connection conn) {
