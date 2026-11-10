@@ -62,7 +62,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
                 new ReservationPanel(this),
                 new CourseStatsPanel(this),
                 new ReceiptStatsPanel(this),
-                new IncidentStatsPanel()
+                new IncidentStatsPanel(this)
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);

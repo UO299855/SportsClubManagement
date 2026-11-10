@@ -6,6 +6,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentSnapshotDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Side;
@@ -38,6 +39,7 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
     private static final Locale LOCALE = Locale.forLanguageTag("es-ES");
     private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final String UNKNOWN_LABEL = "Desconocido";
+    private final DashboardScreen dashboardScreen;
 
     /** A list row: the snapshot plus the up-to-date status of the same incident (null if not found). */
     private record IncidentRow(IncidentSnapshotDto snapshot, String currentStatus) {}
@@ -54,7 +56,8 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
     private PieChart statusChart;
     private PieChart facilityChart;
 
-    public IncidentStatsPanel() {
+    public IncidentStatsPanel(DashboardScreen screen) {
+        this.dashboardScreen = screen;
         Platform.runLater(this::initScene);
     }
 
@@ -152,8 +155,8 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
             return cell;
         });
 
-        statusChart = createPieChart("Distribución por Estado");
-        facilityChart = createPieChart("Distribución por Instalación");
+        statusChart = createPieChart("Distribución por Estado", "Consultar y reasignar incidencias");
+        facilityChart = createPieChart("Distribución por Instalación", "Plano interactivo de las instalaciones");
 
         TabPane rightTabPane = new TabPane();
         rightTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
@@ -183,10 +186,18 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
         return row;
     }
 
-    private PieChart createPieChart(String title) {
+    private PieChart createPieChart(String title, String navTo) {
         PieChart chart = new PieChart();
         chart.setTitle(title);
         chart.setLegendSide(Side.BOTTOM);
+
+        // Manejador de doble clic para todo el gráfico
+        chart.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                this.dashboardScreen.getHostPanel().show(navTo);
+            }
+        });
+
         return chart;
     }
 
@@ -202,13 +213,15 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
                 ? "—"
                 : row.currentStatus();
 
-        return String.format("Incidencia %s · %s · %s · Estado en la fecha: %s · Estado actual: %s · Creada: %s",
+        return String.format(
+                "Incidencia #%s\nInstalación: %s\nTipo: %s\nEstado a la fecha: %s (Actual: %s)\nCreada el: %s",
                 Objects.toString(s.id(), "—"),
                 Objects.toString(s.facilityName(), "—"),
                 Objects.toString(s.type(), "—"),
                 Objects.toString(s.status(), "—"),
                 currentStatus,
-                createdAt);
+                createdAt
+        );
     }
 
     private String labelOrUnknown(String value) {
