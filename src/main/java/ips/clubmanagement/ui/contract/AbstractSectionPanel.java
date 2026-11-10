@@ -6,6 +6,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
+import java.util.function.Consumer;
 
 public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPanel<T>, HostPanel<T>{
 
@@ -122,6 +123,73 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
         if(this.registeredScreenAliases.contains(alias)) return;
         this.registeredScreenAliases.add(alias);
         this.getPanelCenter().add(screen.getCenterPanel(), alias);
+    }
+
+    // ---------- Programmatic navigation ----------
+
+    /**
+     * Navigates to the given screen, running the preparer on it before it is shown.
+     * Nothing happens if there is no logged in choice yet or if the screen is not
+     * available for the current choice (same rule as the menu).
+     * The target must also be a {@link NavMenuElement} (as {@link AbstractTerminalScreen} is).
+     */
+    @Override
+    public <S extends TerminalScreen<T>> void navigateTo(S targetScreen, Consumer<S> preparer) {
+        if(!initialized || selectedChoice == null) return;
+        if(!(targetScreen instanceof NavMenuElement<?>)) {
+            throw new IllegalArgumentException(
+                    "The target screen must also be a NavMenuElement: " + targetScreen.getScreenTitle());
+        }
+
+        @SuppressWarnings("unchecked")
+        NavMenuElement<T> menuElement = (NavMenuElement<T>) targetScreen;
+        if(!menuElement.isAvailable(selectedChoice)) return;
+
+        // Screens are lazy: their UI is only built when getCenterPanel() is called (on registration).
+        // Register first so the preparer can safely use the screen's components.
+        registerScreen(targetScreen);
+        if(preparer != null) preparer.accept(targetScreen);
+
+        // onShow(selectedChoice) runs after the preparer, inside requestShow
+        requestShow(targetScreen, menuElement);
+    }
+
+    @Override
+    public void show(String screenTitle) {
+        show(screenTitle, null);
+    }
+
+    @Override
+    public void show(String screenTitle, Consumer<TerminalScreen<T>> preparer) {
+        TerminalScreen<T> screen = findScreen(screenTitle);
+        if(screen == null) {
+            throw new IllegalArgumentException("There is no screen titled \"" + screenTitle + "\"");
+        }
+        navigateTo(screen, preparer);
+    }
+
+    private TerminalScreen<T> findScreen(String screenTitle) {
+        if(screenTitle == null) return null;
+        if(screenTitle.equals(defaultScreen.getScreenTitle())) return defaultScreen;
+        return findScreen(screenTitle, menuElements);
+    }
+
+    /**
+     * Depth-first search through the menu tree (intermediate menus can nest screens)
+     */
+    private TerminalScreen<T> findScreen(String screenTitle, List<NavMenuElement<T>> elements) {
+        for(NavMenuElement<T> element : elements) {
+            if(element instanceof TerminalScreen<?> candidate && screenTitle.equals(candidate.getScreenTitle())) {
+                @SuppressWarnings("unchecked")
+                TerminalScreen<T> found = (TerminalScreen<T>) candidate;
+                return found;
+            }
+            if(element instanceof AbstractIntermediateMenu<T> menu) {
+                TerminalScreen<T> found = findScreen(screenTitle, menu.getNestedElements());
+                if(found != null) return found;
+            }
+        }
+        return null;
     }
 
     private class LandingScreen extends AbstractTerminalScreen<T> {

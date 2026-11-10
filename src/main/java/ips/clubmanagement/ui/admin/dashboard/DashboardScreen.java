@@ -48,6 +48,10 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
         onPeriodDateChange();
     }
 
+    HostPanel<Employee> getHostPanel() {
+        return hostPanel;
+    }
+
     private JTabbedPane getTabbedPane() {
         JTabbedPane tabbedPane = new JTabbedPane();
         
