@@ -5,6 +5,8 @@ import ips.clubmanagement.model.entity.MemberCourseStatus;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.course.CourseService.MemberCourse;
+import ips.clubmanagement.model.service.course.CourseService;
+import ips.clubmanagement.model.service.course.CourseService.PendingAssignment;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
@@ -69,6 +71,11 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         centerPanel.add(lists, BorderLayout.CENTER);
         JPanel detailsActions = new JPanel(new FlowLayout(FlowLayout.CENTER));
         detailsActions.add(createMoreInfoButton());
+        JButton refresh = new JButton("Actualizar pantalla");
+        refresh.addActionListener(event -> {
+            if (loadCourses()) showPendingAssignments();
+        });
+        detailsActions.add(refresh);
         centerPanel.add(detailsActions, BorderLayout.SOUTH);
         return centerPanel;
     }
@@ -216,8 +223,8 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
 
     private void showPendingAssignments() {
         try {
-            var service = Factories.service.createCourseService();
-            for (var assignment : service.findPendingAssignments(currentMember.getId())) {
+            CourseService service = Factories.service.createCourseService();
+            for (PendingAssignment assignment : service.findPendingAssignments(currentMember.getId())) {
                 JOptionPane.showMessageDialog(centerPanel,
                         "Se te ha asignado una plaza en el cursillo " + assignment.courseName() + ".",
                         "Plaza asignada", JOptionPane.INFORMATION_MESSAGE);

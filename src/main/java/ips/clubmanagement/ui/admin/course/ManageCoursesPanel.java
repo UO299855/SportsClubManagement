@@ -7,6 +7,7 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
+import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.ClubOpeningHours;
 import ips.clubmanagement.model.service.course.CourseService;
@@ -303,7 +304,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
             return;
         }
         try {
-            var state = courseService.getWaitingList(selected.getId());
+            CourseService.WaitingList state = courseService.getWaitingList(selected.getId());
             availablePlacesLabel.setText("Plazas libres: " + state.availablePlaces());
             waitingList.setEnabled(true);
             DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -327,7 +328,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         Course selected = (Course) courseComboBox.getSelectedItem();
         if (selected == null || selected.getId() == null) return;
         try {
-            var members = courseService.findEnrolledMembers(selected.getId());
+            List<Member> members = courseService.findEnrolledMembers(selected.getId());
             if (members.isEmpty()) {
                 JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "No hay socios inscritos en este cursillo.",
                         "Socios inscritos", JOptionPane.INFORMATION_MESSAGE);

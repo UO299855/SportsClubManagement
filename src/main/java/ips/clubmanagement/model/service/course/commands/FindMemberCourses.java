@@ -1,6 +1,11 @@
 package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway.InscriptionDto;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway.WaitingMemberDto;
+import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.CourseService.MemberCourse;
 import ips.clubmanagement.model.entity.MemberCourseStatus;
@@ -25,18 +30,18 @@ public class FindMemberCourses implements Command<List<MemberCourse>> {
 
     @Override
     public List<MemberCourse> execute(Connection conn) {
-        var gateway = Factories.persistence.createInscriptionGateway();
-        var waitingList = Factories.persistence.createCourseWaitingListGateway();
+        InscriptionGateway gateway = Factories.persistence.createInscriptionGateway();
+        CourseWaitingListGateway waitingList = Factories.persistence.createCourseWaitingListGateway();
         List<MemberCourse> result = new ArrayList<>();
-        for (var course : new FindCourses().execute(conn)) {
+        for (Course course : new FindCourses().execute(conn)) {
             if (course.getEndDate().isBefore(LocalDate.now())) continue;
             if (!sport.isEmpty() && !course.getSport().equalsIgnoreCase(sport)) continue;
 
-            var inscriptions = gateway.findByCourse(course.getId(), conn);
+            List<InscriptionDto> inscriptions = gateway.findByCourse(course.getId(), conn);
             long occupied = inscriptions.stream().map(entry -> entry.memberId()).distinct().count();
             int available = (int) Math.max(0, course.getMaxPlaces() - occupied);
             boolean enrolled = inscriptions.stream().anyMatch(entry -> entry.memberId() == memberId);
-            var waiting = waitingList.findWaitingList(course.getId(), conn);
+            List<WaitingMemberDto> waiting = waitingList.findWaitingList(course.getId(), conn);
             Integer position = null;
             for (int i = 0; i < waiting.size(); i++) {
                 if (waiting.get(i).memberId() == memberId) {

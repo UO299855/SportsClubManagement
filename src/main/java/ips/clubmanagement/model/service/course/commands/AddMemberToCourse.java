@@ -2,6 +2,10 @@ package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
+import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.course.CourseGateway.CourseSummaryDto;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.command.Command;
 import java.sql.Connection;
@@ -20,12 +24,12 @@ public class AddMemberToCourse implements Command<Void> {
 
     @Override
     public Void execute(Connection conn) {
-        var course = CourseInscriptionPeriod.lockCourse(courseId, conn);
+        CourseDto course = CourseInscriptionPeriod.lockCourse(courseId, conn);
         if (Factories.persistence.createMemberGateway().findById(memberId, conn).isEmpty()) {
             throw new BusinessException("El socio seleccionado no existe.");
         }
-        var gateway = Factories.persistence.createInscriptionGateway();
-        var waitingList = Factories.persistence.createCourseWaitingListGateway();
+        InscriptionGateway gateway = Factories.persistence.createInscriptionGateway();
+        CourseWaitingListGateway waitingList = Factories.persistence.createCourseWaitingListGateway();
         boolean enrolled = gateway.findByCourse(courseId, conn).stream()
                 .anyMatch(inscription -> inscription.memberId() == memberId);
         boolean waiting = waitingList.findWaitingList(courseId, conn).stream()
@@ -44,17 +48,17 @@ public class AddMemberToCourse implements Command<Void> {
     }
 
     private void validateSchedule(CourseDto course, Connection conn) {
-        var courses = Factories.persistence.createCourseGateway();
-        var inscriptions = Factories.persistence.createInscriptionGateway();
-        var waitingList = Factories.persistence.createCourseWaitingListGateway();
-        for (var summary : courses.findAll(conn)) {
+        CourseGateway courses = Factories.persistence.createCourseGateway();
+        InscriptionGateway inscriptions = Factories.persistence.createInscriptionGateway();
+        CourseWaitingListGateway waitingList = Factories.persistence.createCourseWaitingListGateway();
+        for (CourseSummaryDto summary : courses.findAll(conn)) {
             if (summary.id() == courseId) continue;
             boolean enrolled = inscriptions.findByCourse(summary.id(), conn).stream()
                     .anyMatch(entry -> entry.memberId() == memberId);
             boolean waiting = waitingList.findWaitingList(summary.id(), conn).stream()
                     .anyMatch(entry -> entry.memberId() == memberId);
             if (!enrolled && !waiting) continue;
-            var other = courses.findById(summary.id(), conn).orElseThrow();
+            CourseDto other = courses.findById(summary.id(), conn).orElseThrow();
             if (overlaps(course, other)) {
                 throw new BusinessException("El horario coincide con el cursillo " + other.name()
                         + ", en el que ya estás inscrito o en lista de espera.");

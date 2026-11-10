@@ -1,6 +1,9 @@
 package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway.WaitingMemberDto;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.CourseService.WaitingList;
 import ips.clubmanagement.model.service.course.CourseService.WaitingMember;
@@ -18,10 +21,10 @@ public class GetCourseWaitingList implements Command<WaitingList> {
 
     @Override
     public WaitingList execute(Connection conn) {
-        var course = CourseInscriptionPeriod.findCourse(courseId, conn);
-        var gateway = Factories.persistence.createCourseWaitingListGateway();
+        CourseDto course = CourseInscriptionPeriod.findCourse(courseId, conn);
+        CourseWaitingListGateway gateway = Factories.persistence.createCourseWaitingListGateway();
         List<WaitingMember> members = new ArrayList<>();
-        for (var waiting : gateway.findWaitingList(courseId, conn)) {
+        for (WaitingMemberDto waiting : gateway.findWaitingList(courseId, conn)) {
             members.add(new WaitingMember(members.size() + 1, waiting.memberId(),
                     waiting.memberName(), waiting.requestedAt()));
         }

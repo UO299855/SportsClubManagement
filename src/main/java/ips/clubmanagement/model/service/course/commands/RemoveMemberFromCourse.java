@@ -1,10 +1,16 @@
 package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
+import ips.clubmanagement.db.tdg.inscription.InscriptionGateway.InscriptionDto;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway.WaitingMemberDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.command.Command;
 import java.sql.Connection;
+import java.util.List;
+import java.util.Optional;
 
 public class RemoveMemberFromCourse implements Command<Void> {
 
@@ -18,12 +24,12 @@ public class RemoveMemberFromCourse implements Command<Void> {
 
     @Override
     public Void execute(Connection conn) {
-        var course = CourseInscriptionPeriod.lockCourse(courseId, conn);
-        var gateway = Factories.persistence.createInscriptionGateway();
-        var waitingList = Factories.persistence.createCourseWaitingListGateway();
-        var inscriptions = gateway.findByCourse(courseId, conn).stream()
+        CourseDto course = CourseInscriptionPeriod.lockCourse(courseId, conn);
+        InscriptionGateway gateway = Factories.persistence.createInscriptionGateway();
+        CourseWaitingListGateway waitingList = Factories.persistence.createCourseWaitingListGateway();
+        List<InscriptionDto> inscriptions = gateway.findByCourse(courseId, conn).stream()
                 .filter(entry -> entry.memberId() == memberId).toList();
-        var waiting = waitingList.findWaitingList(courseId, conn).stream()
+        Optional<WaitingMemberDto> waiting = waitingList.findWaitingList(courseId, conn).stream()
                 .filter(entry -> entry.memberId() == memberId).findFirst();
         if (inscriptions.isEmpty() && waiting.isEmpty()) {
             throw new BusinessException("El socio no está inscrito ni en espera en el cursillo.");
@@ -36,9 +42,9 @@ public class RemoveMemberFromCourse implements Command<Void> {
     }
 
     static void fillAvailablePlaces(int courseId, CourseDto course, Connection conn) {
-        var gateway = Factories.persistence.createCourseWaitingListGateway();
+        CourseWaitingListGateway gateway = Factories.persistence.createCourseWaitingListGateway();
         int available = CourseInscriptionPeriod.availablePlaces(courseId, course, conn);
-        for (var waiting : gateway.findWaitingList(courseId, conn)) {
+        for (WaitingMemberDto waiting : gateway.findWaitingList(courseId, conn)) {
             if (available <= 0) break;
             CourseInscriptionPeriod.enroll(courseId, waiting.memberId(), conn);
             if (!gateway.markAssigned(waiting.id(), conn)) {

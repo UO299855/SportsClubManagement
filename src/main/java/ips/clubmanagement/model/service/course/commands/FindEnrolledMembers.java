@@ -18,7 +18,7 @@ public class FindEnrolledMembers implements Command<List<Member>> {
 
     @Override
     public List<Member> execute(Connection conn) {
-        var memberIds = Factories.persistence.createInscriptionGateway().findByCourse(courseId, conn).stream()
+        List<Integer> memberIds = Factories.persistence.createInscriptionGateway().findByCourse(courseId, conn).stream()
                 .map(inscription -> inscription.memberId()).distinct().toList();
         return Factories.persistence.createMemberGateway().findByIds(memberIds, conn).stream()
                 .map(MemberCreator::fromDto).toList();

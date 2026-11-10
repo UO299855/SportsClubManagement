@@ -10,6 +10,8 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 
 public class TrainerCoursesValidator {
 
@@ -27,9 +29,9 @@ public class TrainerCoursesValidator {
     }
 
     public static void validateSchedule(int employeeId, Connection conn) throws PersistenceException {
-        var courses = Factories.persistence.createCourseGateway().findByTrainerId(employeeId, conn);
+        List<CourseDto> courses = Factories.persistence.createCourseGateway().findByTrainerId(employeeId, conn);
         if (courses.isEmpty()) return;
-        var schedules = Factories.persistence.createScheduleGateway().findByEmployeeId(employeeId, conn)
+        List<Schedule> schedules = Factories.persistence.createScheduleGateway().findByEmployeeId(employeeId, conn)
                 .stream().map(dto -> ScheduleCreator.createSchedule(dto, null)).toList();
         for (CourseDto course : courses) {
             for (LocalDate date = course.startDate(); !date.isAfter(course.endDate()); date = date.plusDays(1)) {
@@ -45,7 +47,7 @@ public class TrainerCoursesValidator {
 
     private static boolean covers(Schedule schedule, CourseDto course, LocalDate date) {
         if (date.isBefore(schedule.getStartDate()) || date.isAfter(schedule.getEndDate())) return false;
-        var start = schedule.getStartTime(date.getDayOfWeek());
+        LocalTime start = schedule.getStartTime(date.getDayOfWeek());
         return start != null && !course.startTime().isBefore(start)
                 && !course.endTime().isAfter(start.plusHours(schedule.getShiftType().durationHours));
     }
