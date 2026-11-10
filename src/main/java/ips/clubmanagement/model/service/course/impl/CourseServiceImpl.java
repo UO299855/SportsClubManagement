@@ -15,6 +15,9 @@ import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
 import ips.clubmanagement.model.service.course.commands.FindCourses;
 import ips.clubmanagement.model.service.course.commands.FindMemberCourses;
 import ips.clubmanagement.model.service.course.commands.FindEnrolledMembers;
+import ips.clubmanagement.model.service.course.impl.commands.findInTimeInterval;
+
+import java.time.LocalDate;
 import java.util.List;
 
 public class CourseServiceImpl implements CourseService {
@@ -90,5 +93,10 @@ public class CourseServiceImpl implements CourseService {
                     .deletePendingAssignment(assignmentId, memberId, conn);
             return null;
         });
+    }
+
+    @Override
+    public List<Course> findInTimeInterval(LocalDate start, LocalDate end) {
+        return CommandExecutor.execute(new findInTimeInterval(start, end));
     }
 }

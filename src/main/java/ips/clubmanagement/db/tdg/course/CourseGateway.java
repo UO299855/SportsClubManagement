@@ -9,7 +9,8 @@ import java.util.Optional;
 
 public interface CourseGateway {
 
-    record CourseDto(String name, String sport, String description, LocalDate startDate, LocalDate endDate,
+    record CourseDto(Integer id,
+            String name, String sport, String description, LocalDate startDate, LocalDate endDate,
                      LocalTime startTime, LocalTime endTime, Integer maxPlaces,
                      Integer trainerId, Integer facilityId, Boolean monday, Boolean tuesday,
                      Boolean wednesday, Boolean thursday, Boolean friday, Boolean saturday) {}
@@ -39,4 +40,5 @@ public interface CourseGateway {
 
     List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException;
     List<CourseDto> findByFacilityOn(int facilityId, LocalDate date, Connection conn) throws PersistenceException;
+    List<CourseDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn) throws PersistenceException;
 }

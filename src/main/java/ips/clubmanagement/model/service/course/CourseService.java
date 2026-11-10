@@ -4,6 +4,7 @@ import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.MemberCourseStatus;
 import ips.clubmanagement.model.entity.Member;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,4 +26,5 @@ public interface CourseService {
     List<MemberCourse> findCoursesForMember(int memberId, String sport);
     List<PendingAssignment> findPendingAssignments(int memberId);
     void acknowledgeAssignment(int memberId, int assignmentId);
+    List<Course> findInTimeInterval(LocalDate start, LocalDate end);
 }
