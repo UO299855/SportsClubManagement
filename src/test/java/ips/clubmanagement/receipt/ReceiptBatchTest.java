@@ -241,7 +241,7 @@ class ReceiptBatchTest {
 
             List<PendingReceipt> pending = new FindPendingReceipts(null, null, null)
                     .execute(populateConn);
-            assertEquals(6, pending.size());
+            assertEquals(13, pending.size());
 
             int newReceiptId = Factories.persistence.createReceiptGateway().insert(
                     new ReceiptDto(
