@@ -27,17 +27,14 @@ import javafx.scene.layout.RowConstraints;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class CourseStatsPanel extends AbstractStatsPanel {
 
     private final static CourseService courseService = Factories.service.createCourseService();
 
-    // Extended palette to support more items before repeating colors
+    // Palette large enough to avoid repeating colors within a single chart in most cases
     private static final List<String> PALETTE = List.of(
             "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728",
             "#9467bd", "#8c564b", "#e377c2", "#7f7f7f",
@@ -45,7 +42,8 @@ public class CourseStatsPanel extends AbstractStatsPanel {
     );
     private static final String BAR_COLOR = "#17becf";
 
-    // Maps to ensure consistent colors across updates
+    // Slice label -> color, one map per pie chart. Used for both slices and legend,
+    // and rebuilt on every update so it only ever contains the labels currently shown
     private final Map<String, String> sportColors = new HashMap<>();
     private final Map<String, String> trainerColors = new HashMap<>();
     private final Map<String, String> facilityColors = new HashMap<>();
@@ -128,6 +126,9 @@ public class CourseStatsPanel extends AbstractStatsPanel {
             updatePieChart(trainerChart, trainersCount, trainerColors);
             updatePieChart(facilityChart, facilitiesCount, facilityColors);
             updateBarChart(daysCount);
+
+            // 4. Force a repaint once everything is updated (same as VoucherUsagePanel)
+            repaint();
         });
     }
 
@@ -190,52 +191,76 @@ public class CourseStatsPanel extends AbstractStatsPanel {
         return chart;
     }
 
-    // ---------- Chart Updates & Styling ----------
+    // ---------- Pie charts ----------
 
     private void updatePieChart(PieChart chart, Map<String, Long> data, Map<String, String> colorMap) {
         long total = data.values().stream().mapToLong(Long::longValue).sum();
 
+        // Rebuild the label -> color map from scratch so slices and legend share a single source of truth
+        colorMap.clear();
+        assignColors(data.keySet(), colorMap);
+
+        // Alphabetical order keeps slice order and colors deterministic between updates
         List<PieChart.Data> slices = data.entrySet().stream()
-                .map(e -> new PieChart.Data(e.getKey(), e.getValue()))
+                .sorted(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
+                .map(e -> {
+                    PieChart.Data slice = new PieChart.Data(e.getKey(), e.getValue().doubleValue());
+                    // IMPORTANT: the node listener must be attached BEFORE setData(...).
+                    // PieChart creates the slice node synchronously inside setData, so a listener
+                    // attached afterwards would never fire (no color, no tooltip).
+                    applySliceStyle(slice, colorMap.get(e.getKey()), total);
+                    return slice;
+                })
                 .toList();
 
         chart.setData(FXCollections.observableArrayList(slices));
-
-        for (PieChart.Data slice : slices) {
-            String name = slice.getName();
-            int value = (int) slice.getPieValue();
-
-            // Assign color securely using module to allow infinite growth without OutOfBounds
-            String color = colorMap.computeIfAbsent(name,
-                    key -> PALETTE.get(colorMap.size() % PALETTE.size()));
-
-            String tooltipText = String.format(Locale.forLanguageTag("es-ES"),
-                    "%s: %d (%.1f%%)", name, value, total == 0 ? 0.0 : 100.0 * value / total);
-
-            slice.nodeProperty().addListener((obs, oldNode, node) -> {
-                if (node != null) {
-                    node.setStyle("-fx-pie-color: " + color + ";");
-                    Tooltip.install(node, new Tooltip(tooltipText));
-                }
-            });
-        }
-
         applyPieLegendColors(chart, colorMap);
     }
 
+    /** Assigns one palette color per label, in alphabetical order, cycling if there are more labels than colors. */
+    private void assignColors(Collection<String> labels, Map<String, String> colorMap) {
+        List<String> sortedLabels = labels.stream()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+
+        for (int i = 0; i < sortedLabels.size(); i++) {
+            colorMap.put(sortedLabels.get(i), PALETTE.get(i % PALETTE.size()));
+        }
+    }
+
+    /** Applies the slice color and installs the tooltip as soon as the slice node exists. */
+    private void applySliceStyle(PieChart.Data slice, String color, long total) {
+        String tooltipText = buildTooltipText(slice.getName(), (long) slice.getPieValue(), total);
+
+        slice.nodeProperty().addListener((obs, oldNode, node) -> {
+            if (node != null) {
+                node.setStyle("-fx-pie-color: " + color + ";");
+                Tooltip.install(node, new Tooltip(tooltipText));
+            }
+        });
+    }
+
+    /** Tooltip format: "Name: N (P%)", with P using one decimal. */
+    private String buildTooltipText(String name, long value, long total) {
+        double percentage = total == 0 ? 0.0 : 100.0 * value / total;
+        return String.format(Locale.forLanguageTag("es-ES"), "%s: %d (%.1f%%)", name, value, percentage);
+    }
+
+    /** Paints each legend symbol with the same color used by its slice. */
     private void applyPieLegendColors(PieChart chart, Map<String, String> colorMap) {
         chart.applyCss();
         chart.layout();
 
         chart.lookupAll(".chart-legend-item").forEach(node -> {
-            if (node instanceof Label label && label.getGraphic() != null) {
-                String color = colorMap.get(label.getText());
-                if (color != null) {
-                    label.getGraphic().setStyle("-fx-background-color: " + color + ";");
-                }
+            if (!(node instanceof Label label) || label.getGraphic() == null) return;
+            String color = colorMap.get(label.getText());
+            if (color != null) {
+                label.getGraphic().setStyle("-fx-background-color: " + color + ";");
             }
         });
     }
+
+    // ---------- Bar chart ----------
 
     private void updateBarChart(Map<DayOfWeek, Long> daysCount) {
         daysChart.getData().clear();
