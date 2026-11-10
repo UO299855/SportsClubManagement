@@ -135,15 +135,18 @@ public class ReassignIncident implements Command<Void> {
             }
         }
 
-        // 7. Cambiar responsable.
-        // Si newEmployeeId es null, queda sin asignar.
-        // El estado de la incidencia se modifica a OPEN si queda sin reasignar
+        // Update the assignee and determine the new status
+        String newStatus = status;
 
-        // Si quitamos el responsable, pasa a OPEN.
-        // Si asignamos otro empleado, conserva su estado.
-        String newStatus = newEmployeeId == null
-                ? IncidentStatus.OPEN.name()
-                : status;
+        if (newEmployeeId == null) {
+            // Unassign: the incident returns to OPEN
+            newStatus = IncidentStatus.OPEN.name();
+
+        } else if (previousEmployeeId == null
+                && IncidentStatus.OPEN.name().equals(status)) {
+            // First assignment: OPEN becomes ASSIGNED
+            newStatus = IncidentStatus.ASSIGNED.name();
+        }
 
         // Actualizar responsable y estado
         int updated = incidents.reassign(
@@ -159,7 +162,6 @@ public class ReassignIncident implements Command<Void> {
                     "Incident could not be reassigned because it changed");
         }
 
-
         // 8. Registrar el cambio en el historial
         history.add(
                 incidentId,
@@ -174,21 +176,18 @@ public class ReassignIncident implements Command<Void> {
                 conn
         );
 
-
-        // Registrar el cambio de estado cuando se quita el responsable
-        if (newEmployeeId == null
-                && !IncidentStatus.OPEN.name().equals(status)) {
+        // Save a status change only when the status changes
+        if (!newStatus.equals(status)) {
 
             history.add(
                     incidentId,
                     adminId,
                     IncidentChangeType.STATUS.name(),
                     status,
-                    IncidentStatus.OPEN.name(),
+                    newStatus,
                     conn
             );
         }
-
 
         // 9. Notificar únicamente si hay nuevo responsable
         if (newEmployeeId != null) {

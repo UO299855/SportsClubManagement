@@ -122,6 +122,13 @@ VALUES ('Pista de Tenis 1', 'TENNIS_COURT', 'tenis1',2,4);
 INSERT INTO facility (name, type, team_id, capacity)
 VALUES ('Pista de Tenis 2', 'TENNIS_COURT', 2, 4);
 
+-- HU 35925 - Group booking facilities
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Pista de Padel 1', 'PADEL', 'padel1', 2, 4);
+
+INSERT INTO facility (name, type, alias, team_id, capacity)
+VALUES ('Campo de Futbol 7', 'FOOTBALL', 'futbol7', 2, 14);
+
 
 -- =========================================================
 -- 4. JORNADAS
@@ -902,16 +909,10 @@ VALUES
     (5, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    -- El socio 6 se inscribió tarde al cursillo 1: su recibo del mes anterior
-    -- ya se había generado solo con el cursillo 2. Esa inscripción tardía
-    -- genera una cuota retroactiva en el recibo del mes siguiente.
-    (6, 2,
+    -- Inscripciones del mes anterior sin recibo, pendientes de generación manual.
+    (6, 1,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    (6, 1,
-     DATEADD('DAY', 10, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-    -- Inscripción del mes anterior sin recibo, pendiente de generación manual.
     (7, 2,
      DATEADD('DAY', 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
@@ -961,7 +962,7 @@ VALUES
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
      50.00, 'GENERATED'),
-    -- Recibo del socio 6 generado antes de que se inscribiera al cursillo 1.
+    -- Recibo del socio 6 generado antes de su inscripción tardía
     (11, 6,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
@@ -1126,7 +1127,7 @@ WHERE (c.name = 'Natación iniciación - Grupo 1' AND m.nif IN ('21000001N', '21
 -- Mismo precio para el mismo numero de usos
 
 INSERT INTO voucher_type
-    (name, facility_type, price, included_uses)
+(name, facility_type, price, included_uses)
 VALUES
     ('Piscina - 5 usos', 'POOL', 5.00, 5),
     ('Piscina - 10 usos', 'POOL', 9.00, 10),
@@ -1138,7 +1139,16 @@ VALUES
 
     ('Tenis - 5 usos', 'TENNIS_COURT', 5.00, 5),
     ('Tenis - 10 usos', 'TENNIS_COURT', 9.00, 10),
-    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15);
+    ('Tenis - 15 usos', 'TENNIS_COURT', 13.00, 15),
+
+    -- HU 35925 - Vouchers for group facilities
+    ('Padel - 5 usos', 'PADEL', 5.00, 5),
+    ('Padel - 10 usos', 'PADEL', 9.00, 10),
+    ('Padel - 15 usos', 'PADEL', 13.00, 15),
+
+    ('Futbol 7 - 5 usos', 'FOOTBALL', 5.00, 5),
+    ('Futbol 7 - 10 usos', 'FOOTBALL', 9.00, 10),
+    ('Futbol 7 - 15 usos', 'FOOTBALL', 13.00, 15);
 
 
 COMMIT;
