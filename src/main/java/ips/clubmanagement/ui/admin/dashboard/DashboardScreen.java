@@ -48,15 +48,21 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
         onPeriodDateChange();
     }
 
+    HostPanel<Employee> getHostPanel() {
+        return hostPanel;
+    }
+
     private JTabbedPane getTabbedPane() {
         JTabbedPane tabbedPane = new JTabbedPane();
         
-        this.selectedPanel = new VoucherSalesPanel();
+        this.selectedPanel = new VoucherSalesPanel(this);
         List<AbstractStatsPanel> statsPanels = List.of(
                 selectedPanel,
-                new VoucherUsagePanel(),
-                new ReservationPanel(),
-                new CourseStatsPanel(this)
+                new VoucherUsagePanel(this),
+                new ReservationPanel(this),
+                new CourseStatsPanel(this),
+                new ReceiptStatsPanel(this),
+                new IncidentStatsPanel(this)
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);

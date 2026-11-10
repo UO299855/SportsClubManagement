@@ -68,12 +68,12 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
     private JPanel getWrapperPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.add(
-            fxPanel,
-            GbcUtil.hSplit(.75, 0,0)
+                fxPanel,
+                GbcUtil.hSplit(.75, 0,0)
         );
         panel.add(
-            getFacilitySidePanel(),
-            GbcUtil.hSplit(.25, 0, 1)
+                getFacilitySidePanel(),
+                GbcUtil.hSplit(.25, 0, 1)
         );
         return panel;
     }
@@ -88,7 +88,7 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
         JPanel panel = new JPanel();
         JButton button = new JButton("Resetear vista");
         button.addActionListener( e ->
-            this.javaBridge.zoomToBounds()
+                this.javaBridge.zoomToBounds()
         );
         panel.add(button);
         panel.add(getFacilityCombo());
@@ -100,7 +100,7 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
         if(this.reservedCheckBox != null) return this.reservedCheckBox;
         this.reservedCheckBox = new JCheckBox("Solo instalaciones reservadas para hoy");
         this.reservedCheckBox.addActionListener(e ->
-            toggleReservedForToday(this.reservedCheckBox.isSelected())
+                toggleReservedForToday(this.reservedCheckBox.isSelected())
         );
         return this.reservedCheckBox;
     }
@@ -125,39 +125,59 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
 
     @Override
     public void onShow(Member m) {
+        refresh(m);
+    }
+
+    /**
+     * For hosts that have no member (e.g. employees): same map, but without
+     * the "reserved for today" filter, which only makes sense for a member.
+     */
+    public void showWithoutMember() {
+        refresh(null);
+    }
+
+    /**
+     * @param m Member whose reservations feed the "reserved for today" filter, or null for no filter
+     */
+    private void refresh(Member m) {
+        // The UI is lazy: make sure it exists before touching its components
+        getCenterPanel();
+
         setFacilitiesWithSupport(GeoJsonFetcher.fetchFacilityData().keySet());
         setReservedForToday(m);
         setCoursesByFacility();
         setReservationsByFacility();
 
+        getReservedCheckBox().setVisible(m != null);
+
         this.getFacilityCombo().setChoices(facilitiesWithSupport.values());
-        this.reservedCheckBox.setSelected(false);
+        getReservedCheckBox().setSelected(false);
         toggleReservedForToday(false);
         getFacilitySidePanel().setVisible(false);
     }
 
     private void setReservationsByFacility() {
         this.reservationsByFacility =
-            CollectionsUtil.toMap(
-                    this.facilitiesWithSupport.values().stream(),
-                    Facility::getAlias,
-                    f -> reservationService.reservationsForFacility(f.getId())
-            );
+                CollectionsUtil.toMap(
+                        this.facilitiesWithSupport.values().stream(),
+                        Facility::getAlias,
+                        f -> reservationService.reservationsForFacility(f.getId())
+                );
     }
 
     private void setCoursesByFacility() {
         this.coursesByFacility = CollectionsUtil.toMap(
                 courseService
-                .findAllCourses()
-                .stream()
-                .filter(c ->
-                        c.getFacility() != null
-                        && this.facilitiesWithSupport.containsKey(c.getFacility().getAlias())
-                ).collect(Collectors.groupingBy(
-                        c -> c.getFacility().getAlias()
-                )).entrySet()
-                    .stream()
-                    .filter(e -> this.facilitiesWithSupport.containsKey(e.getKey()))
+                        .findAllCourses()
+                        .stream()
+                        .filter(c ->
+                                c.getFacility() != null
+                                        && this.facilitiesWithSupport.containsKey(c.getFacility().getAlias())
+                        ).collect(Collectors.groupingBy(
+                                c -> c.getFacility().getAlias()
+                        )).entrySet()
+                        .stream()
+                        .filter(e -> this.facilitiesWithSupport.containsKey(e.getKey()))
         );
     }
 
@@ -182,16 +202,22 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
     }
 
     private void setReservedForToday(Member m) {
+        // No member -> no reservations to look up (and nothing to filter by)
+        if(m == null) {
+            this.facilitiesForToday = Map.of();
+            return;
+        }
+
         var reservedForToday =
-            reservationService.reservationsForMember(m.getId())
-                .stream()
-                .filter(r -> r.getStart().toLocalDate().equals(LocalDate.now()))
-                .map(r -> r.getFacility().getId())
-                .collect(Collectors.toSet());
+                reservationService.reservationsForMember(m.getId())
+                        .stream()
+                        .filter(r -> r.getStart().toLocalDate().equals(LocalDate.now()))
+                        .map(r -> r.getFacility().getId())
+                        .collect(Collectors.toSet());
 
         this.facilitiesForToday = CollectionsUtil.toMap(
-            this.facilitiesWithSupport.entrySet().stream()
-                    .filter(e -> reservedForToday.contains(e.getValue().getId()))
+                this.facilitiesWithSupport.entrySet().stream()
+                        .filter(e -> reservedForToday.contains(e.getValue().getId()))
         );
     }
 

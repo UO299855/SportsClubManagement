@@ -16,6 +16,13 @@ public abstract class AbstractIntermediateMenu<T> implements NavMenuElement<T>{
     abstract protected List<NavMenuElement<T>> getMenuElements(AbstractSectionPanel<T> panel);
     abstract protected String getScreenTitle();
 
+    /**
+     * Lets the host panel look for screens nested inside this menu
+     */
+    List<NavMenuElement<T>> getNestedElements() {
+        return menuElements;
+    }
+
     @Override
     public JMenuItem getMenuItem() {
         if(this.menuItem != null) return this.menuItem;

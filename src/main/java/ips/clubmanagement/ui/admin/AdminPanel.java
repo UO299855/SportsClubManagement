@@ -4,6 +4,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.dashboard.DashboardScreen;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
+import ips.clubmanagement.ui.admin.map.EmployeeMapScreenAdapter;
 import ips.clubmanagement.ui.admin.voucher.ConsultMemberVouchersPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
@@ -49,6 +50,7 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
         menuElements.add(new ReceiptManagementPanel(this));
         menuElements.add(new DashboardScreen(this));
         menuElements.add(new ConsultMemberVouchersPanel(this));
+        menuElements.add(new EmployeeMapScreenAdapter(this));
 
         return menuElements;
     }

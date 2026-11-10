@@ -22,6 +22,17 @@ public interface IncidentGateway {
                           Timestamp createdAt
                           ) {}
 
+    record IncidentSnapshotDto(
+            Integer id,
+            Integer facilityId,
+            String facilityName,
+            String type,
+            String status, // Estado reconstruido en la fecha 'end'
+            Timestamp createdAt
+    ) {}
+
+
+
     Integer findExisting(
             int facilityId,
             IncidentType type,
@@ -38,9 +49,17 @@ public interface IncidentGateway {
 
     void addReporter(int incidentId, int employeeId, Connection conn) throws PersistenceException;
 
+    List<IncidentRecord> findAll(Connection conn) throws PersistenceException;
+
     void assign(
             int incidentId,
             int employeeId,
+            Connection conn
+    ) throws PersistenceException;
+
+    List<IncidentSnapshotDto> findSnapshotsInTimeInterval(
+            LocalDate start,
+            LocalDate end,
             Connection conn
     ) throws PersistenceException;
 

@@ -27,10 +27,7 @@ public class FindReceiptsInTimeInterval implements Command<List<Receipt>> {
     @Override
     public List<Receipt> execute(Connection conn) throws PersistenceException, BusinessException {
         List<Receipt> result = new ArrayList<>();
-        var receipts = receiptGateway.findAll(conn).stream()
-                .filter(receipt -> receipt.valueDate().isAfter(start.minusDays(1))
-                        && receipt.valueDate().isBefore(end.plusDays(1)))
-                .toList();
+        var receipts = receiptGateway.findInTimeInterval(start, end, conn);
         for (var receipt : receipts) {
             var courseLines = Factories.persistence.createReceiptCourseGateway().findByReceiptId(receipt.id(), conn);
             result.add(ReceiptCreator.fromDto(receipt, courseLines));

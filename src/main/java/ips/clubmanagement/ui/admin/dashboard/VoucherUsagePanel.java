@@ -43,8 +43,10 @@ public class VoucherUsagePanel extends AbstractStatsPanel {
     private PieChart usesByFacilityChart;
     private LineChart<Number, Number> usageEvolutionChart;
     private List<String> currentLabels = List.of();
+    private final DashboardScreen dashBoardScreen;
 
-    public VoucherUsagePanel() {
+    public VoucherUsagePanel(DashboardScreen dashboardScreen) {
+        this.dashBoardScreen = dashboardScreen;
         Platform.runLater(this::initScene);
     }
 
@@ -115,6 +117,11 @@ public class VoucherUsagePanel extends AbstractStatsPanel {
     private PieChart createUsesByFacilityChart() {
         var chart = new PieChart();
         chart.setTitle("Usos de bonos por tipo de instalación");
+        chart.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                this.dashBoardScreen.getHostPanel().show("Plano interactivo de las instalaciones");
+            }
+        });
         return chart;
     }
 

@@ -9,6 +9,8 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
+import ips.clubmanagement.model.service.incident.impl.comands.FindAll;
+import ips.clubmanagement.model.service.incident.impl.comands.FindSnapshots;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -86,6 +88,16 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public List<IncidentHistoryDto> findReassignmentsForAdmin(int adminId, int incidentId) {
         return CommandExecutor.execute(new FindReassignmentsForAdmin(adminId, incidentId));
+    }
+
+    @Override
+    public List<IncidentGateway.IncidentSnapshotDto> findSnapshot(LocalDate start, LocalDate end) {
+        return CommandExecutor.execute(new FindSnapshots(start, end));
+    }
+
+    @Override
+    public List<IncidentGateway.IncidentRecord> findAll() {
+        return CommandExecutor.execute(new FindAll());
     }
 
 }

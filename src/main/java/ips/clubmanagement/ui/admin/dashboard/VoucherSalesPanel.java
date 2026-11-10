@@ -41,8 +41,10 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
     private PieChart soldByFacilityChart;
     private LineChart<Number, Number> salesEvolutionChart;
     private List<String> currentLabels = List.of();
+    private final DashboardScreen dashBoardScreen;
 
-    public VoucherSalesPanel() {
+    public VoucherSalesPanel(DashboardScreen dashboardScreen) {
+        this.dashBoardScreen = dashboardScreen;
         Platform.runLater(this::initScene);
     }
 
@@ -138,6 +140,13 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
     private PieChart createSoldByFacilityChart() {
         var chart = new PieChart();
         chart.setTitle("Bonos vendidos por tipo");
+
+        chart.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                this.dashBoardScreen.getHostPanel().show("Plano interactivo de las instalaciones");
+            }
+        });
+
         return chart;
     }
 

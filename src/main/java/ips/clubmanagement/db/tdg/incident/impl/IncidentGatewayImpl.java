@@ -23,6 +23,11 @@ public class IncidentGatewayImpl implements IncidentGateway {
     private static final Properties QUERIES = PropertiesUtil.loadFromFile(
             "src/main/resources/queries/incident.properties");
 
+    @Override
+    public List<IncidentRecord> findAll(Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findAll");
+        return AppDatabase.executeQueryPojo(IncidentRecord.class, sql, conn);
+    }
 
     @Override
     public Integer findExisting(
@@ -94,6 +99,25 @@ public class IncidentGatewayImpl implements IncidentGateway {
                 conn,
                 employeeId,
                 incidentId
+        );
+    }
+
+    @Override
+    public List<IncidentSnapshotDto> findSnapshotsInTimeInterval(
+            LocalDate start,
+            LocalDate end,
+            Connection conn) throws PersistenceException {
+
+        var startTime = start.atStartOfDay();
+        var endTime = end.atTime(23,59,59);
+
+        return AppDatabase.executeQueryPojo(
+                IncidentSnapshotDto.class,
+                QUERIES.getProperty("incident.findSnapshotsInTimeInterval"),
+                conn,
+                endTime,   // ? 1: Para el filtro del sub-select (h.created_at <= ?)
+                startTime, // ? 2: Filtro inicio (i.created_at >= ?)
+                endTime    // ? 3: Filtro fin (i.created_at <= ?)
         );
     }
 
