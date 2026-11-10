@@ -61,6 +61,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
                 new VoucherUsagePanel(this),
                 new ReservationPanel(this),
                 new CourseStatsPanel(this),
+                new ReceiptStatsPanel(this),
                 new IncidentStatsPanel()
         );
         for(var statsPanel : statsPanels) {
