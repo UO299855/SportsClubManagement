@@ -8,6 +8,9 @@ import ips.clubmanagement.db.tdg.bank_file.impl.BankFileGatewayImpl;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.db.tdg.course.impl.CourseGatewayImpl;
 
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
+import ips.clubmanagement.db.tdg.course_waiting_list.impl.CourseWaitingListGatewayImpl;
+
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.employee.impl.EmployeeGatewayImpl;
 
@@ -97,6 +100,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final ReceiptBatchGateway receiptBatchGateway;
     private final BankFileGateway bankFileGateway;
     private final InscriptionGateway inscriptionGateway;
+    private final CourseWaitingListGateway courseWaitingListGateway;
     private final ReservationGateway reservationGateway;
 
     private GatewayFactoryImpl() {
@@ -127,6 +131,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.receiptBatchGateway = new ReceiptBatchGatewayImpl();
         this.bankFileGateway = new BankFileGatewayImpl();
         this.inscriptionGateway = new InscriptionGatewayImpl();
+        this.courseWaitingListGateway = new CourseWaitingListGatewayImpl();
         this.reservationGateway = new ReservationGatewayImpl();
     }
 
@@ -237,6 +242,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public InscriptionGateway createInscriptionGateway() {
         return inscriptionGateway;
+    }
+
+    @Override
+    public CourseWaitingListGateway createCourseWaitingListGateway() {
+        return courseWaitingListGateway;
     }
 
     @Override

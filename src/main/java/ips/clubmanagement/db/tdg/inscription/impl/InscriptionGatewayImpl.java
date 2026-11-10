@@ -21,23 +21,6 @@ public class InscriptionGatewayImpl implements InscriptionGateway {
     }
 
     @Override
-    public List<WaitingMemberDto> findWaitingList(int courseId, Connection conn) {
-        return AppDatabase.executeQueryPojo(WaitingMemberDto.class,
-                QUERIES.getProperty("inscription.findWaitingList"), conn, courseId);
-    }
-
-    @Override
-    public int insertWaitingMember(int courseId, int memberId, Connection conn) {
-        return AppDatabase.executeInsert(QUERIES.getProperty("inscription.insertWaitingMember"),
-                conn, courseId, memberId);
-    }
-
-    @Override
-    public boolean deleteWaitingMember(int id, Connection conn) {
-        return AppDatabase.executeUpdate(QUERIES.getProperty("inscription.deleteWaitingMember"), conn, id) > 0;
-    }
-
-    @Override
     public Optional<InscriptionDto> findById(int id, Connection conn) {
         String query = QUERIES.getProperty("inscription.findById");
         List<InscriptionDto> dtos = AppDatabase.executeQueryPojo(

@@ -2,6 +2,7 @@ package ips.clubmanagement.db.tdg;
 
 import ips.clubmanagement.db.tdg.bank_file.BankFileGateway;
 import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
 import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 import ips.clubmanagement.db.tdg.facility.FacilityGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
@@ -68,6 +69,8 @@ public interface GatewayFactory {
     BankFileGateway createBankFileGateway();
 
     InscriptionGateway createInscriptionGateway();
+
+    CourseWaitingListGateway createCourseWaitingListGateway();
 
     ReservationGateway createReservationGateway();
 }

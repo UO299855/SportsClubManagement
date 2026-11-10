@@ -1,6 +1,9 @@
 package ips.clubmanagement.model.service.course.commands;
 
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.tdg.course.CourseGateway;
+import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
+import ips.clubmanagement.db.tdg.course.CourseGateway.CourseSummaryDto;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.creation.EmployeeCreator;
 import ips.clubmanagement.model.entity.creation.FacilityCreator;
@@ -15,13 +18,14 @@ public class FindCourses implements Command<List<Course>> {
 
     @Override
     public List<Course> execute(Connection conn) {
-        var gateway = Factories.persistence.createCourseGateway();
+        CourseGateway gateway = Factories.persistence.createCourseGateway();
         List<Course> courses = new ArrayList<>();
-        for (var summary : gateway.findAll(conn)) {
-            var dto = gateway.findById(summary.id(), conn).orElseThrow();
+        for (CourseSummaryDto summary : gateway.findAll(conn)) {
+            CourseDto dto = gateway.findById(summary.id(), conn).orElseThrow();
             Course course = new Course();
             course.setId(summary.id());
             course.setName(dto.name());
+            course.setSport(dto.sport());
             course.setDescription(dto.description());
             course.setStartDate(dto.startDate());
             course.setEndDate(dto.endDate());
@@ -30,7 +34,7 @@ public class FindCourses implements Command<List<Course>> {
             course.setMaxPlaces(dto.maxPlaces());
             boolean[] days = {dto.monday(), dto.tuesday(), dto.wednesday(),
                     dto.thursday(), dto.friday(), dto.saturday()};
-            var selectedDays = EnumSet.noneOf(DayOfWeek.class);
+            EnumSet<DayOfWeek> selectedDays = EnumSet.noneOf(DayOfWeek.class);
             for (int i = 0; i < days.length; i++) {
                 if (days[i]) selectedDays.add(DayOfWeek.of(i + 1));
             }

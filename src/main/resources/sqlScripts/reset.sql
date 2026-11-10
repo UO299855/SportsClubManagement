@@ -95,6 +95,7 @@ CREATE TABLE club_member (
 CREATE TABLE course (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         name VARCHAR(100) NOT NULL,
+                        sport VARCHAR(100) NOT NULL,
                         description TEXT,
                         start_date DATE NOT NULL,
                         end_date DATE NOT NULL,
@@ -145,6 +146,7 @@ CREATE TABLE course_waiting_list (
                                      member_id INT NOT NULL,
                                      course_id INT NOT NULL,
                                      requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                     assignment_pending BOOLEAN NOT NULL DEFAULT FALSE,
                                      FOREIGN KEY (member_id) REFERENCES club_member(id),
                                      FOREIGN KEY (course_id) REFERENCES course(id),
                                      UNIQUE (member_id, course_id)
