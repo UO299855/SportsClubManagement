@@ -11,7 +11,7 @@ import ips.clubmanagement.model.service.receipt.commands.FindPendingReceipts;
 import ips.clubmanagement.model.service.receipt.commands.FindReceiptMonths;
 import ips.clubmanagement.model.service.receipt.commands.FindReceipts;
 import ips.clubmanagement.model.service.receipt.commands.GenerateReceipts;
-import ips.clubmanagement.model.service.receipt.impl.commands.FindInTimeInterval;
+import ips.clubmanagement.model.service.receipt.commands.FindReceiptsInTimeInterval;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -57,6 +57,6 @@ public class ReceiptServiceImpl implements ReceiptService {
 
     @Override
     public List<Receipt> findInTimeInterval(LocalDate start, LocalDate end) {
-        return CommandExecutor.execute(new FindInTimeInterval(start, end));
+        return CommandExecutor.execute(new FindReceiptsInTimeInterval(start, end));
     }
 }

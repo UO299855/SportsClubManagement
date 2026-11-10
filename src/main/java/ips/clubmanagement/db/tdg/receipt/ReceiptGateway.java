@@ -14,20 +14,6 @@ public interface ReceiptGateway {
             Double amount,
             String status
     ) {
-        /**
-         * Constructor de compatibilidad con el modelo anterior (un recibo por cursillo).
-         * El curso se guarda ahora en receipt_course, no en el recibo.
-         */
-        public ReceiptDto(
-                Integer id,
-                Integer courseId,
-                Integer memberId,
-                LocalDate emissionDate,
-                LocalDate valueDate,
-                Double amount,
-                String status) {
-            this(id, memberId, emissionDate, valueDate, amount, status);
-        }
     }
 
     /**
@@ -58,6 +44,15 @@ public interface ReceiptGateway {
     List<ReceiptDto> findAll(Connection conn);
 
     List<ReceiptDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn);
+
+    /**
+     * Finds the receipts included in a receipt batch.
+     *
+     * @param batchId The id of the batch.
+     * @param conn The database connection to use.
+     * @return A list with the receipts of the batch.
+     */
+    List<ReceiptDto> findByBatchId(int batchId, Connection conn);
 
     /**
      * Inserts a new receipt into the database.

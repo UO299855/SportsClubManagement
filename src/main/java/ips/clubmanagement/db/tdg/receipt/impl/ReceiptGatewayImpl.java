@@ -56,6 +56,12 @@ public class ReceiptGatewayImpl implements ReceiptGateway {
     }
 
     @Override
+    public List<ReceiptDto> findByBatchId(int batchId, Connection conn) {
+        String query = QUERIES.getProperty("receipt.findByBatchId");
+        return AppDatabase.executeQueryPojo(ReceiptDto.class, query, conn, batchId);
+    }
+
+    @Override
     public int insert(ReceiptDto receipt, Connection conn) {
         String query = QUERIES.getProperty("receipt.insert");
         return AppDatabase.executeInsert(query, conn,

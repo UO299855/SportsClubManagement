@@ -1,18 +1,14 @@
 package ips.clubmanagement.model.service.receipt.impl;
 
+import ips.clubmanagement.model.entity.ReceiptBatch;
 import ips.clubmanagement.model.entity.ReturnReason;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
-import ips.clubmanagement.model.service.receipt.commands.CreateReceiptBatch;
-import ips.clubmanagement.model.service.receipt.commands.FindAllCourses;
-import ips.clubmanagement.model.service.receipt.commands.FindAllMembers;
-import ips.clubmanagement.model.service.receipt.commands.FindAllReceiptBatches;
-import ips.clubmanagement.model.service.receipt.commands.FindPendingReceiptsForBatch;
-import ips.clubmanagement.model.service.receipt.commands.FindReceiptBatchDetails;
-import ips.clubmanagement.model.service.receipt.commands.SimulateBankResponse;
+import ips.clubmanagement.model.service.receipt.commands.*;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
@@ -62,5 +58,10 @@ public class ReceiptBatchServiceImpl implements ReceiptBatchService {
     @Override
     public BankResponseDetails simulateBankResponse(int batchId, Map<Integer, ReturnReason> returns) {
         return CommandExecutor.execute(new SimulateBankResponse(batchId, returns));
+    }
+
+    @Override
+    public List<ReceiptBatch> findInTimeInterval(LocalDate start, LocalDate end) {
+        return CommandExecutor.execute(new FindReceiptBatchesInTimeInterval(start, end));
     }
 }

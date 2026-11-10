@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service.receipt;
 
+import ips.clubmanagement.model.entity.ReceiptBatch;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.entity.ReturnReason;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
@@ -110,4 +111,6 @@ public interface ReceiptBatchService {
      * @return los datos de la respuesta simulada.
      */
     BankResponseDetails simulateBankResponse(int batchId, Map<Integer, ReturnReason> returns);
+
+    List<ReceiptBatch> findInTimeInterval(LocalDate start, LocalDate end);
 }
