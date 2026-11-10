@@ -37,12 +37,14 @@ public class ReservationPanel extends AbstractStatsPanel {
     private static final String EVOLUTION_COLOR = "#17becf";
 
     private final Map<String, String> colorByFacility = new HashMap<>();
+    private final DashboardScreen dashBoardScreen;
 
     private PieChart reservationsByFacilityChart;
     private LineChart<Number, Number> reservationEvolutionChart;
     private List<String> currentLabels = List.of();
 
-    public ReservationPanel() {
+    public ReservationPanel(DashboardScreen dashboardScreen) {
+            this.dashBoardScreen = dashboardScreen;
         Platform.runLater(this::initScene);
     }
 
@@ -113,6 +115,11 @@ public class ReservationPanel extends AbstractStatsPanel {
     private PieChart createReservationsByFacilityChart() {
         var chart = new PieChart();
         chart.setTitle("Reservas por instalación");
+        chart.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                this.dashBoardScreen.getHostPanel().show("Plano interactivo de las instalaciones");
+            }
+        });
         return chart;
     }
 

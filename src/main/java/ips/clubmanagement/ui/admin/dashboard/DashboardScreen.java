@@ -55,11 +55,11 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
     private JTabbedPane getTabbedPane() {
         JTabbedPane tabbedPane = new JTabbedPane();
         
-        this.selectedPanel = new VoucherSalesPanel();
+        this.selectedPanel = new VoucherSalesPanel(this);
         List<AbstractStatsPanel> statsPanels = List.of(
                 selectedPanel,
-                new VoucherUsagePanel(),
-                new ReservationPanel(),
+                new VoucherUsagePanel(this),
+                new ReservationPanel(this),
                 new CourseStatsPanel(this),
                 new IncidentStatsPanel()
         );
