@@ -3,6 +3,7 @@ package ips.clubmanagement.ui.admin;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.ui.ClubManagementWindow;
 import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
+import ips.clubmanagement.ui.admin.voucher.ConsultMemberVouchersPanel;
 import ips.clubmanagement.ui.admin.course.ManageCoursesPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.receipt.ReceiptManagementPanel;
@@ -20,10 +21,10 @@ import java.util.List;
 
 public class AdminPanel extends AbstractSectionPanel<Employee> {
 
-    public static final String SCREEN_NAME = "Panel de administrador";
+    public static final String SCREEN_NAME =
+            "Panel de administrador";
 
     private List<NavMenuElement<Employee>> menuElements;
-
 
     public AdminPanel(ClubManagementWindow window) {
         super(window);
@@ -47,6 +48,7 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
         menuElements.add(new ManageLeaveRequestsPanel(this));
         menuElements.add(new ManageIncidentsPanel(this));
         menuElements.add(new ReceiptManagementPanel(this));
+        menuElements.add(new ConsultMemberVouchersPanel(this));
 
         return menuElements;
     }
@@ -55,5 +57,4 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
     public String getScreenName() {
         return SCREEN_NAME;
     }
-
 }

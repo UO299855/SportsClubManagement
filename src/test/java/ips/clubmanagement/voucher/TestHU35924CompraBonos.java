@@ -28,6 +28,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.voucher.VoucherService.PurchaseResult;
 import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
+import ips.clubmanagement.model.service.voucher.commands.PreviewVoucherPurchase;
 
 /**
  * HU 35924 - Comprar bonos.
@@ -544,6 +545,71 @@ class TestHU35924CompraBonos {
         // CommandExecutor al recibir la excepción.
         conn.rollback();
 
+        assertEquals(0, countPurchases());
+        assertEquals(0, countVouchers());
+    }
+
+
+    // ==========================================
+    // PREVIEW AND AGE BOUNDARIES
+    // ==========================================
+
+    @Test
+    void previewShowsDiscountsWithoutCreatingARealPurchase() throws Exception {
+        var preview = new PreviewVoucherPurchase(
+                minorLargeFamilyId, Map.of(poolId, 2, gymId, 1)).execute(conn);
+
+        assertEquals(new BigDecimal("70.00"), preview.subtotal());
+        assertEquals(new BigDecimal("25"), preview.quantityDiscountPct());
+        assertEquals(new BigDecimal("10"), preview.memberDiscountPct());
+        assertEquals(new BigDecimal("45.50"), preview.totalPaid());
+        assertEquals(0, countPurchases());
+        assertEquals(0, countVouchers());
+    }
+
+    @Test
+    void memberExactlyEighteenHasNoMinorDiscount() throws Exception {
+        int member = insertMember("Exactly 18", LocalDate.now().minusYears(18), false);
+        var result = purchase(member, Map.of(poolId, 1));
+        assertEquals(BigDecimal.ZERO, result.memberDiscountPct());
+        assertEquals(new BigDecimal("20.00"), result.totalPaid());
+    }
+
+    @Test
+    void memberWhoTurnsEighteenTomorrowStillGetsMinorDiscount() throws Exception {
+        int member = insertMember("Almost 18",
+                LocalDate.now().minusYears(18).plusDays(1), false);
+        var result = purchase(member, Map.of(poolId, 1));
+        assertEquals(new BigDecimal("5"), result.memberDiscountPct());
+        assertEquals(new BigDecimal("19.00"), result.totalPaid());
+    }
+
+    @Test
+    void olderThanSixtyFiveAndLargeFamilyAccumulateTenPercent() throws Exception {
+        int member = insertMember("Senior large family",
+                LocalDate.now().minusYears(70), true);
+        var result = purchase(member, Map.of(poolId, 1));
+        assertEquals(new BigDecimal("10"), result.memberDiscountPct());
+        assertEquals(new BigDecimal("18.00"), result.totalPaid());
+    }
+
+    @Test
+    void discountsAreAddedAndThenAppliedToTheOriginalSubtotal() throws Exception {
+        var result = purchase(minorLargeFamilyId, Map.of(poolId, 4));
+        assertEquals(new BigDecimal("80.00"), result.subtotal());
+        assertEquals(new BigDecimal("30"), result.quantityDiscountPct());
+        assertEquals(new BigDecimal("10"), result.memberDiscountPct());
+        assertEquals(new BigDecimal("40"), result.totalDiscountPct());
+        assertEquals(new BigDecimal("48.00"), result.totalPaid());
+        assertEquals(4, countVouchers());
+    }
+
+    @Test
+    void futureBirthDateIsRejectedWithoutInsertingAnything() throws Exception {
+        int member = insertMember("Future birth",
+                LocalDate.now().plusDays(1), false);
+        assertThrows(BusinessException.class,
+                () -> purchase(member, Map.of(poolId, 1)));
         assertEquals(0, countPurchases());
         assertEquals(0, countVouchers());
     }

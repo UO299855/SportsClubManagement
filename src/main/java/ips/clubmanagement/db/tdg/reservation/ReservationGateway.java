@@ -16,6 +16,27 @@ public interface ReservationGateway {
             int durationHours
     ) {}
 
+    // Cada fila representa un participante de una reserva del socio consultado.
+    record MemberReservationRowDto(
+            Integer id,
+            String facilityName,
+            String facilityType,
+            LocalDateTime start,
+            Integer durationHours,
+            Integer organizerMemberId,
+            String organizerName,
+            Integer participantMemberId,
+            String participantName
+    ) {}
+
+    List<MemberReservationRowDto> findMemberReservationRows(
+            int memberId, Connection conn
+    ) throws PersistenceException;
+
+    int setOrganizer(
+            int reservationId, int organizerMemberId, Connection conn
+    ) throws PersistenceException;
+
     List<ReservationDto> findByMemberId(
             int memberId,
             Connection conn
@@ -25,6 +46,13 @@ public interface ReservationGateway {
             int facilityId,
             Connection conn
     );
+
+    // Lock members and facility in the current reservation transaction
+    void lockForBooking(
+            int facilityId,
+            List<Integer> memberIds,
+            Connection conn
+    ) throws PersistenceException;
 
     // Insert the reservation and return its generated ID
     int add(
