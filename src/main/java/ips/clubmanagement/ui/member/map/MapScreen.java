@@ -48,6 +48,11 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
 
     public MapScreen(HostPanel<Member> parent) {
         super(parent);
+        getCenterPanel();
+    }
+
+    private boolean isDummy(Member m) {
+        return m == null || m.getId() == null;
     }
 
     @Override
@@ -125,35 +130,16 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
 
     @Override
     public void onShow(Member m) {
-        refresh(m);
-    }
-
-    /**
-     * For hosts that have no member (e.g. employees): same map, but without
-     * the "reserved for today" filter, which only makes sense for a member.
-     */
-    public void showWithoutMember() {
-        refresh(null);
-    }
-
-    /**
-     * @param m Member whose reservations feed the "reserved for today" filter, or null for no filter
-     */
-    private void refresh(Member m) {
-        // The UI is lazy: make sure it exists before touching its components
-        getCenterPanel();
-
         setFacilitiesWithSupport(GeoJsonFetcher.fetchFacilityData().keySet());
         setReservedForToday(m);
         setCoursesByFacility();
         setReservationsByFacility();
 
-        getReservedCheckBox().setVisible(m != null);
-
         this.getFacilityCombo().setChoices(facilitiesWithSupport.values());
-        getReservedCheckBox().setSelected(false);
+        this.reservedCheckBox.setSelected(false);
         toggleReservedForToday(false);
         getFacilitySidePanel().setVisible(false);
+        getReservedCheckBox().setVisible(!isDummy(m));
     }
 
     private void setReservationsByFacility() {
@@ -202,13 +188,8 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
     }
 
     private void setReservedForToday(Member m) {
-        // No member -> no reservations to look up (and nothing to filter by)
-        if(m == null) {
-            this.facilitiesForToday = Map.of();
-            return;
-        }
-
         var reservedForToday =
+            isDummy(m)  ? Set.of() :
                 reservationService.reservationsForMember(m.getId())
                         .stream()
                         .filter(r -> r.getStart().toLocalDate().equals(LocalDate.now()))
