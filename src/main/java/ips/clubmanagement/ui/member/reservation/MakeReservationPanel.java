@@ -1,20 +1,18 @@
 package ips.clubmanagement.ui.member.reservation;
 
+import com.github.lgooddatepicker.components.DatePickerSettings;
+
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.text.ParseException;
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,10 +28,8 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.SpinnerDateModel;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -45,12 +41,12 @@ import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.reservation.ReservationService;
+import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
 
-public class MakeReservationPanel
-        extends AbstractTerminalScreen<Member> {
+public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
     private static final String TITLE = "Reservar instalación";
 
@@ -76,7 +72,7 @@ public class MakeReservationPanel
     private JPanel participantsPanel;
 
     private JComboBox<Facility> facilityCombo;
-    private JSpinner dateSpinner;
+    private ThemeAwareDatePicker datePicker;
     private JComboBox<String> timeCombo;
     private JComboBox<Integer> durationCombo;
     private JList<Member> participantsList;
@@ -84,12 +80,8 @@ public class MakeReservationPanel
     private JLabel selectedParticipantsLabel;
 
     // La seleccion no depende del filtro visible de la lista.
-    private final List<Member> allAvailableMembers =
-            new ArrayList<>();
-
-    private final Set<Integer> selectedParticipantIds =
-            new LinkedHashSet<>();
-
+    private final List<Member> allAvailableMembers = new ArrayList<>();
+    private final Set<Integer> selectedParticipantIds = new LinkedHashSet<>();
     private boolean updatingParticipantList = false;
 
     private JLabel memberLabel;
@@ -146,16 +138,32 @@ public class MakeReservationPanel
 
         infoLabel = new JLabel("Selecciona una instalación.");
 
-        // Date selector
-        dateSpinner = new JSpinner(
-                new SpinnerDateModel()
-        );
+        // Reutilizar el mismo selector de fechas que el resto de pantallas.
+        DatePickerSettings dateSettings =
+                new DatePickerSettings(Locale.forLanguageTag("es"));
+        dateSettings.setFormatForDatesCommonEra("dd/MM/yyyy");
+        dateSettings.setAllowEmptyDates(false);
 
-        JSpinner.DateEditor dateEditor =
-                new JSpinner.DateEditor(dateSpinner, "dd/MM/yyyy");
+        datePicker = new ThemeAwareDatePicker(dateSettings);
+        dateSettings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
+        datePicker.addDateChangeListener(e -> invalidateCheck());
+        datePicker.getComponentDateTextField().getDocument()
+                .addDocumentListener(new DocumentListener() {
+                    @Override
+                    public void insertUpdate(DocumentEvent e) {
+                        invalidateCheck();
+                    }
 
-        dateSpinner.setEditor(dateEditor);
-        dateSpinner.addChangeListener(e -> invalidateCheck());
+                    @Override
+                    public void removeUpdate(DocumentEvent e) {
+                        invalidateCheck();
+                    }
+
+                    @Override
+                    public void changedUpdate(DocumentEvent e) {
+                        invalidateCheck();
+                    }
+                });
 
         // Time selector
         timeCombo = new JComboBox<>();
@@ -185,8 +193,7 @@ public class MakeReservationPanel
                 new DefaultListCellRenderer() {
 
                     @Override
-                    public java.awt.Component
-                    getListCellRendererComponent(
+                    public java.awt.Component getListCellRendererComponent(
                             JList<?> list,
                             Object value,
                             int index,
@@ -225,25 +232,16 @@ public class MakeReservationPanel
 
         JPanel searchPanel = new JPanel(new BorderLayout(0, 5));
         searchPanel.add(
-                new JLabel(
-                        "Otros participantes (el organizador ya está incluido):"
-                ),
+                new JLabel("Otros participantes (el organizador ya está incluido):"),
                 BorderLayout.NORTH
         );
 
         participantSearchField = new JTextField();
-        participantSearchField.setToolTipText(
-                "Buscar por nombre o numero de socio"
-        );
-
-        participantSearchField.putClientProperty(
-                "JTextField.placeholderText",
-                "Buscar socio por nombre o ID..."
-        );
-
+        participantSearchField.setToolTipText("Buscar por nombre o numero de socio");
+        participantSearchField.putClientProperty("JTextField.placeholderText",
+                "Buscar socio por nombre o ID...");
         participantSearchField.getDocument().addDocumentListener(
                 new DocumentListener() {
-
                     @Override
                     public void insertUpdate(DocumentEvent e) {
                         filterParticipants();
@@ -260,16 +258,8 @@ public class MakeReservationPanel
                     }
                 }
         );
-
-        searchPanel.add(
-                participantSearchField,
-                BorderLayout.CENTER
-        );
-
-        participantsPanel.add(
-                searchPanel,
-                BorderLayout.NORTH
-        );
+        searchPanel.add(participantSearchField, BorderLayout.CENTER);
+        participantsPanel.add(searchPanel, BorderLayout.NORTH);
 
         participantsPanel.add(
                 new JScrollPane(participantsList),
@@ -277,35 +267,20 @@ public class MakeReservationPanel
         );
 
         JPanel footer = new JPanel(new BorderLayout(8, 4));
+        selectedParticipantsLabel = new JLabel("Seleccionados: 0 + organizador = 1");
+        footer.add(selectedParticipantsLabel, BorderLayout.CENTER);
 
-        selectedParticipantsLabel =
-                new JLabel("Seleccionados: 0 + organizador = 1");
-
-        footer.add(
-                selectedParticipantsLabel,
-                BorderLayout.CENTER
-        );
-
-        JButton clearSelectedButton =
-                new JButton("Limpiar seleccion");
-
+        JButton clearSelectedButton = new JButton("Limpiar seleccion");
         clearSelectedButton.addActionListener(e -> {
             selectedParticipantIds.clear();
             filterParticipants();
             invalidateCheck();
         });
-
         footer.add(clearSelectedButton, BorderLayout.EAST);
-
-        footer.add(
-                new JLabel(
-                        "Ctrl + clic para elegir varios socios. "
-                                + "La busqueda conserva la seleccion.",
-                        SwingConstants.LEFT
-                ),
-                BorderLayout.SOUTH
-        );
-
+        footer.add(new JLabel(
+                "Ctrl + clic para elegir varios socios. La busqueda conserva la seleccion.",
+                SwingConstants.LEFT
+        ), BorderLayout.SOUTH);
         participantsPanel.add(footer, BorderLayout.SOUTH);
 
         addRow(form, 0, new JLabel("Instalación:"));
@@ -313,7 +288,7 @@ public class MakeReservationPanel
         addRow(form, 2, infoLabel);
 
         addRow(form, 3, new JLabel("Fecha:"));
-        addRow(form, 4, dateSpinner);
+        addRow(form, 4, datePicker);
 
         addRow(form, 5, new JLabel("Hora:"));
         addRow(form, 6, timeCombo);
@@ -400,15 +375,7 @@ public class MakeReservationPanel
                         : "Socio: " + member.getName()
         );
 
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
-
-        Date defaultDate = Date.from(
-                tomorrow.atStartOfDay(
-                        ZoneId.systemDefault()
-                ).toInstant()
-        );
-
-        dateSpinner.setValue(defaultDate);
+        datePicker.setDate(LocalDate.now().plusDays(1));
 
         timeCombo.setSelectedItem("10:00");
         durationCombo.setSelectedItem(1);
@@ -465,7 +432,6 @@ public class MakeReservationPanel
 
         allAvailableMembers.clear();
         selectedParticipantIds.clear();
-
         if (participantSearchField != null) {
             participantSearchField.setText("");
         }
@@ -481,36 +447,25 @@ public class MakeReservationPanel
                     .forEach(allAvailableMembers::add);
 
         } catch (RuntimeException e) {
-            showError(
-                    "No se han podido cargar los socios.",
-                    e
-            );
+            showError("No se han podido cargar los socios.", e);
         }
 
         filterParticipants();
     }
 
     private void filterParticipants() {
-
-        if (participantsList == null
-                || participantSearchField == null) {
+        if (participantsList == null || participantSearchField == null) {
             return;
         }
 
         String search = participantSearchField.getText()
                 .trim().toLowerCase(Locale.ROOT);
-
-        DefaultListModel<Member> filtered =
-                new DefaultListModel<>();
-
+        DefaultListModel<Member> filtered = new DefaultListModel<>();
         List<Integer> selectedIndices = new ArrayList<>();
 
         for (Member candidate : allAvailableMembers) {
-
             String name = candidate.getName() == null
-                    ? ""
-                    : candidate.getName().toLowerCase(Locale.ROOT);
-
+                    ? "" : candidate.getName().toLowerCase(Locale.ROOT);
             String id = String.valueOf(candidate.getId());
 
             if (!name.contains(search) && !id.contains(search)) {
@@ -519,7 +474,6 @@ public class MakeReservationPanel
 
             int index = filtered.size();
             filtered.addElement(candidate);
-
             if (selectedParticipantIds.contains(candidate.getId())) {
                 selectedIndices.add(index);
             }
@@ -528,14 +482,11 @@ public class MakeReservationPanel
         // El cambio de modelo y la restauracion de seleccion no deben
         // desmarcar los socios elegidos que estan ocultos por el filtro.
         updatingParticipantList = true;
-
         try {
             participantsList.setModel(filtered);
-
             for (int index : selectedIndices) {
                 participantsList.addSelectionInterval(index, index);
             }
-
         } finally {
             updatingParticipantList = false;
         }
@@ -544,16 +495,10 @@ public class MakeReservationPanel
     }
 
     private void saveVisibleParticipantSelection() {
-
         // Solo se actualizan los socios visibles. Los que no cumplen
         // el filtro conservan su seleccion previa.
-        for (int i = 0;
-             i < participantsList.getModel().getSize();
-             i++) {
-
-            Member candidate =
-                    participantsList.getModel().getElementAt(i);
-
+        for (int i = 0; i < participantsList.getModel().getSize(); i++) {
+            Member candidate = participantsList.getModel().getElementAt(i);
             selectedParticipantIds.remove(candidate.getId());
         }
 
@@ -563,15 +508,11 @@ public class MakeReservationPanel
     }
 
     private void updateSelectedParticipantsLabel() {
-
         if (selectedParticipantsLabel != null) {
-
             int others = selectedParticipantIds.size();
-
             selectedParticipantsLabel.setText(
                     "Seleccionados: " + others
-                            + " + organizador = " + (others + 1)
-            );
+                            + " + organizador = " + (others + 1));
         }
     }
 
@@ -656,21 +597,13 @@ public class MakeReservationPanel
 
     private LocalDateTime getRequestedStart() {
 
-        try {
-            dateSpinner.commitEdit();
-
-        } catch (ParseException e) {
+        if (!datePicker.isTextFieldValid() || datePicker.getDate() == null) {
             throw new IllegalArgumentException(
-                    "La fecha introducida no es válida.", e
+                    "Selecciona una fecha válida en el calendario."
             );
         }
 
-        Date selectedDate = (Date) dateSpinner.getValue();
-
-        LocalDate localDate =
-                Instant.ofEpochMilli(selectedDate.getTime())
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDate();
+        LocalDate localDate = datePicker.getDate();
 
         Object rawTime = timeCombo.getSelectedItem();
 
@@ -688,17 +621,14 @@ public class MakeReservationPanel
 
         try {
             localTime = LocalTime.parse(selectedTime);
-
         } catch (RuntimeException e) {
             throw new IllegalArgumentException(
                     "Selecciona una hora válida del desplegable.", e
             );
         }
 
-        if (localTime.getMinute() != 0
-                || localTime.getSecond() != 0
+        if (localTime.getMinute() != 0 || localTime.getSecond() != 0
                 || localTime.getNano() != 0) {
-
             throw new IllegalArgumentException(
                     "Las reservas deben comenzar a una hora en punto."
             );
