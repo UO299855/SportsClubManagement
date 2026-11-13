@@ -1,6 +1,6 @@
 package ips.clubmanagement.ui.contract;
 
-import ips.clubmanagement.ui.util.LabelUtil;
+import ips.clubmanagement.ui.component.SectionSidebar;
 
 import javax.swing.*;
 import java.awt.*;
@@ -8,7 +8,11 @@ import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
 
-public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPanel<T>, HostPanel<T>{
+/**
+ * Panel contenedor de pantallas. El sidebar es opcional: administración conserva
+ * su menú superior y socios/empleados pueden activar la navegación lateral.
+ */
+public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPanel<T>, HostPanel<T> {
 
     private final AbstractAppWindow<T> parentWindow;
     private TerminalScreen<T> selectedScreen;
@@ -21,29 +25,71 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
     private final CardLayout cardLayout;
     private JPanel centerPanel;
     private LandingScreen defaultScreen;
+    private SectionSidebar<T> sidebar;
 
     public AbstractSectionPanel(AbstractAppWindow<T> parentWindow) {
         this.parentWindow = parentWindow;
-
         this.cardLayout = new CardLayout();
-        menuElements = getMenuElements();
-
+        this.menuElements = getMenuElements();
 
         setLayout(new BorderLayout());
-        add(getPanelNorth(), BorderLayout.NORTH);
+        if (useSidebarNavigation()) {
+            sidebar = new SectionSidebar<>(
+                    flattenedElements(menuElements),
+                    getSidebarSectionTitle(),
+                    this::getSidebarMenuLabel,
+                    element -> element.getMenuItem().doClick(),
+                    this::returnToLogin
+            );
+            add(sidebar, BorderLayout.WEST);
+        } else {
+            add(getPanelNorth(), BorderLayout.NORTH);
+            add(getReturnToLoginPanel(), BorderLayout.SOUTH);
+        }
         add(getPanelCenter(), BorderLayout.CENTER);
-        add(getReturnToLoginPanel(), BorderLayout.SOUTH);
 
         registerDefaultScreen();
-
         this.initialized = true;
+        refreshSidebar();
+    }
+
+    /** Activar solo en las áreas que usan navegación lateral. */
+    protected boolean useSidebarNavigation() { return false; }
+    protected String getSidebarSectionTitle() { return getScreenName(); }
+    protected String getSidebarMenuLabel(NavMenuElement<T> element) {
+        return element.getMenuItem().getText();
+    }
+    protected String getSidebarUserName(T selected) {
+        return selected == null ? "Sin sesión" : selected.toString();
+    }
+    protected String getSidebarUserDetail(T selected) { return ""; }
+
+    private List<NavMenuElement<T>> flattenedElements(List<NavMenuElement<T>> elements) {
+        List<NavMenuElement<T>> flattened = new ArrayList<>();
+        for (NavMenuElement<T> element : elements) {
+            if (element instanceof AbstractIntermediateMenu<?> intermediate) {
+                @SuppressWarnings("unchecked")
+                AbstractIntermediateMenu<T> menu = (AbstractIntermediateMenu<T>) intermediate;
+                flattened.addAll(flattenedElements(menu.getNestedElements()));
+            } else {
+                flattened.add(element);
+            }
+        }
+        return flattened;
+    }
+
+    private void refreshSidebar() {
+        if (sidebar != null) {
+            sidebar.refresh(selectedChoice, selectedMenuElement,
+                    getSidebarUserName(selectedChoice),
+                    getSidebarUserDetail(selectedChoice));
+        }
     }
 
     private void registerDefaultScreen() {
         defaultScreen = new LandingScreen();
-        this.selectedMenuElement = defaultScreen;
-        this.selectedScreen = defaultScreen;
-
+        selectedMenuElement = defaultScreen;
+        selectedScreen = defaultScreen;
         registerScreen(defaultScreen);
     }
 
@@ -52,163 +98,163 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
         requestShow(defaultScreen, defaultScreen);
     }
 
-    private JPanel getReturnToLoginPanel() {
-        JPanel returnToLoginPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton returnButton = new JButton("Volver");
-        returnButton.addActionListener((event) -> {
-            selectedScreen.onLeave();
-            parentWindow.backToParent();
-        });
-        returnToLoginPanel.add(returnButton);
-        return returnToLoginPanel;
+    private void returnToLogin() {
+        if (selectedScreen != null) selectedScreen.onLeave();
+        if (sidebar != null) {
+            // No conservar la pantalla ni los datos del usuario anterior.
+            if (selectedMenuElement != null) selectedMenuElement.getMenuItem().setEnabled(true);
+            selectedScreen = defaultScreen;
+            selectedMenuElement = defaultScreen;
+            cardLayout.show(getPanelCenter(), defaultScreen.getScreenTitle());
+        }
+        selectedChoice = null;
+        refreshSidebar();
+        parentWindow.backToParent();
     }
 
-    abstract protected List<NavMenuElement<T>> getMenuElements();
+    private JPanel getReturnToLoginPanel() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton button = new JButton("Volver");
+        button.addActionListener(event -> returnToLogin());
+        panel.add(button);
+        return panel;
+    }
+
+    protected abstract List<NavMenuElement<T>> getMenuElements();
 
     private JPanel getPanelNorth() {
         JPanel panel = new JPanel(new BorderLayout());
         JMenuBar menuBar = new JMenuBar();
-
-        for (NavMenuElement<T> menuElement : menuElements) {
-            menuBar.add(menuElement.getMenuItem());
+        for (NavMenuElement<T> element : menuElements) {
+            menuBar.add(element.getMenuItem());
         }
-
         panel.add(menuBar, BorderLayout.CENTER);
         return panel;
     }
 
     private JPanel getPanelCenter() {
-        if(this.centerPanel != null) return this.centerPanel;
-        centerPanel = new JPanel(this.cardLayout);
-        return this.centerPanel;
+        if (centerPanel == null) centerPanel = new JPanel(cardLayout);
+        return centerPanel;
     }
 
     @Override
     public void notifySelection(T selected) {
-        this.selectedChoice = selected;
-        this.selectedScreen.onShow(selected);
-
-        for(var menuElement : menuElements) {
-            menuElement.getMenuItem().setEnabled(menuElement.isAvailable(selected));
+        // Para el menú lateral, cada sesión empieza en la pantalla de bienvenida.
+        // Evita mostrar las reservas/incidencias del usuario que inició sesión antes.
+        if (sidebar != null && selectedScreen != defaultScreen) {
+            selectedScreen.onLeave();
+            selectedScreen = defaultScreen;
+            selectedMenuElement = defaultScreen;
+            cardLayout.show(getPanelCenter(), defaultScreen.getScreenTitle());
         }
+        selectedChoice = selected;
+        selectedScreen.onShow(selected);
+        for (NavMenuElement<T> element : menuElements) {
+            element.getMenuItem().setEnabled(element.isAvailable(selected));
+        }
+        if (sidebar != null) {
+            // También comprobar los elementos internos de menús anidados.
+            for (NavMenuElement<T> element : flattenedElements(menuElements)) {
+                element.getMenuItem().setEnabled(element.isAvailable(selected));
+            }
+        }
+        refreshSidebar();
     }
 
     @Override
-    public JPanel getContentPanel() {
-        return this;
-    }
+    public JPanel getContentPanel() { return this; }
 
     @Override
-    public JFrame getParentWindow() {
-        return this.parentWindow;
-    }
+    public JFrame getParentWindow() { return parentWindow; }
 
     @Override
     public void requestShow(TerminalScreen<T> screen, NavMenuElement<T> menuElement) {
-        if(!initialized) return;
-        this.selectedScreen.onLeave();
-        this.selectedMenuElement.getMenuItem().setEnabled(true);
+        if (!initialized) return;
+        if (sidebar != null && selectedChoice != null && screen != defaultScreen
+                && !menuElement.isAvailable(selectedChoice)) return;
+        selectedScreen.onLeave();
+        selectedMenuElement.getMenuItem().setEnabled(true);
 
-        this.selectedScreen = screen;
-        this.selectedMenuElement = menuElement;
-        this.selectedMenuElement.getMenuItem().setEnabled(false);
+        selectedScreen = screen;
+        selectedMenuElement = menuElement;
+        selectedMenuElement.getMenuItem().setEnabled(false);
 
         registerScreen(selectedScreen);
-        this.cardLayout.show(getPanelCenter(), screen.getScreenTitle());
-        this.selectedScreen.onShow(this.selectedChoice);
+        cardLayout.show(getPanelCenter(), screen.getScreenTitle());
+        selectedScreen.onShow(selectedChoice);
+        refreshSidebar();
     }
 
     private void registerScreen(TerminalScreen<T> screen) {
-        var alias = screen.getScreenTitle();
-        if(this.registeredScreenAliases.contains(alias)) return;
-        this.registeredScreenAliases.add(alias);
-        this.getPanelCenter().add(screen.getCenterPanel(), alias);
+        String alias = screen.getScreenTitle();
+        if (!registeredScreenAliases.add(alias)) return;
+        getPanelCenter().add(screen.getCenterPanel(), alias);
     }
 
-    // ---------- Programmatic navigation ----------
-
-    /**
-     * Navigates to the given screen, running the preparer on it before it is shown.
-     * Nothing happens if there is no logged in choice yet or if the screen is not
-     * available for the current choice (same rule as the menu).
-     * The target must also be a {@link NavMenuElement} (as {@link AbstractTerminalScreen} is).
-     */
     @Override
     public <S extends TerminalScreen<T>> void navigateTo(S targetScreen, Consumer<S> preparer) {
-        if(!initialized || selectedChoice == null) return;
-        if(!(targetScreen instanceof NavMenuElement<?>)) {
+        if (!initialized || selectedChoice == null) return;
+        if (!(targetScreen instanceof NavMenuElement<?>)) {
             throw new IllegalArgumentException(
                     "The target screen must also be a NavMenuElement: " + targetScreen.getScreenTitle());
         }
-
         @SuppressWarnings("unchecked")
         NavMenuElement<T> menuElement = (NavMenuElement<T>) targetScreen;
-        if(!menuElement.isAvailable(selectedChoice)) return;
+        if (!menuElement.isAvailable(selectedChoice)) return;
 
-        // Screens are lazy: their UI is only built when getCenterPanel() is called (on registration).
-        // Register first so the preparer can safely use the screen's components.
         registerScreen(targetScreen);
-        if(preparer != null) preparer.accept(targetScreen);
-
-        // onShow(selectedChoice) runs after the preparer, inside requestShow
+        if (preparer != null) preparer.accept(targetScreen);
         requestShow(targetScreen, menuElement);
     }
 
     @Override
-    public void show(String screenTitle) {
-        show(screenTitle, null);
-    }
+    public void show(String screenTitle) { show(screenTitle, null); }
 
     @Override
     public void show(String screenTitle, Consumer<TerminalScreen<T>> preparer) {
         TerminalScreen<T> screen = findScreen(screenTitle);
-        if(screen == null) {
+        if (screen == null) {
             throw new IllegalArgumentException("There is no screen titled \"" + screenTitle + "\"");
         }
         navigateTo(screen, preparer);
     }
 
     private TerminalScreen<T> findScreen(String screenTitle) {
-        if(screenTitle == null) return null;
-        if(screenTitle.equals(defaultScreen.getScreenTitle())) return defaultScreen;
+        if (screenTitle == null) return null;
+        if (screenTitle.equals(defaultScreen.getScreenTitle())) return defaultScreen;
         return findScreen(screenTitle, menuElements);
     }
 
-    /**
-     * Depth-first search through the menu tree (intermediate menus can nest screens)
-     */
     private TerminalScreen<T> findScreen(String screenTitle, List<NavMenuElement<T>> elements) {
-        for(NavMenuElement<T> element : elements) {
-            if(element instanceof TerminalScreen<?> candidate && screenTitle.equals(candidate.getScreenTitle())) {
+        for (NavMenuElement<T> element : elements) {
+            if (element instanceof TerminalScreen<?> candidate
+                    && screenTitle.equals(candidate.getScreenTitle())) {
                 @SuppressWarnings("unchecked")
                 TerminalScreen<T> found = (TerminalScreen<T>) candidate;
                 return found;
             }
-            if(element instanceof AbstractIntermediateMenu<T> menu) {
+            if (element instanceof AbstractIntermediateMenu<?> intermediate) {
+                @SuppressWarnings("unchecked")
+                AbstractIntermediateMenu<T> menu = (AbstractIntermediateMenu<T>) intermediate;
                 TerminalScreen<T> found = findScreen(screenTitle, menu.getNestedElements());
-                if(found != null) return found;
+                if (found != null) return found;
             }
         }
         return null;
     }
 
     private class LandingScreen extends AbstractTerminalScreen<T> {
-
-        public LandingScreen() {
-            super(AbstractSectionPanel.this);
-        }
+        public LandingScreen() { super(AbstractSectionPanel.this); }
 
         @Override
-        public String getScreenTitle() {
-            return getScreenName();
-        }
+        public String getScreenTitle() { return getScreenName(); }
 
         @Override
         public JPanel getCenterPanel() {
-            JPanel panel = new JPanel();
-            panel.add(
-                    new JLabel("LANDING PAGE") //TODO
-            );
+            JPanel panel = new JPanel(new GridBagLayout());
+            JLabel title = new JLabel("Bienvenido a Club Management");
+            title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+            panel.add(title);
             return panel;
         }
     }
