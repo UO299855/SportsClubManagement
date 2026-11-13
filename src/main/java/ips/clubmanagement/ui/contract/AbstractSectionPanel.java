@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui.contract;
 
 import ips.clubmanagement.ui.component.SectionSidebar;
+import ips.clubmanagement.ui.component.CollapsibleSidebar;
 
 import javax.swing.*;
 import java.awt.*;
@@ -9,8 +10,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Panel contenedor de pantallas. El sidebar es opcional: administración conserva
- * su menú superior y socios/empleados pueden activar la navegación lateral.
+ * Panel contenedor de pantallas. El sidebar es opcional: cualquier área que
+ * active useSidebarNavigation() tiene un menú lateral plegable.
  */
 public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPanel<T>, HostPanel<T> {
 
@@ -26,6 +27,7 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
     private JPanel centerPanel;
     private LandingScreen defaultScreen;
     private SectionSidebar<T> sidebar;
+    private CollapsibleSidebar collapsibleSidebar;
 
     public AbstractSectionPanel(AbstractAppWindow<T> parentWindow) {
         this.parentWindow = parentWindow;
@@ -35,13 +37,19 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
         setLayout(new BorderLayout());
         if (useSidebarNavigation()) {
             sidebar = new SectionSidebar<>(
-                    flattenedElements(menuElements),
+                    menuElements,
                     getSidebarSectionTitle(),
                     this::getSidebarMenuLabel,
-                    element -> element.getMenuItem().doClick(),
+                    this::getSidebarChildren,
+                    element -> {
+                        element.getMenuItem().doClick();
+                        // Incluso al pulsar la opción ya activa, cerramos el menú.
+                        if (collapsibleSidebar != null) collapsibleSidebar.collapse();
+                    },
                     this::returnToLogin
             );
-            add(sidebar, BorderLayout.WEST);
+            collapsibleSidebar = new CollapsibleSidebar(sidebar);
+            add(collapsibleSidebar, BorderLayout.WEST);
         } else {
             add(getPanelNorth(), BorderLayout.NORTH);
             add(getReturnToLoginPanel(), BorderLayout.SOUTH);
@@ -63,6 +71,16 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
         return selected == null ? "Sin sesión" : selected.toString();
     }
     protected String getSidebarUserDetail(T selected) { return ""; }
+
+    /** Solo los AbstractIntermediateMenu del main muestran subopciones. */
+    private List<NavMenuElement<T>> getSidebarChildren(NavMenuElement<T> element) {
+        if (element instanceof AbstractIntermediateMenu<?> intermediate) {
+            @SuppressWarnings("unchecked")
+            AbstractIntermediateMenu<T> menu = (AbstractIntermediateMenu<T>) intermediate;
+            return menu.getNestedElements();
+        }
+        return List.of();
+    }
 
     private List<NavMenuElement<T>> flattenedElements(List<NavMenuElement<T>> elements) {
         List<NavMenuElement<T>> flattened = new ArrayList<>();
@@ -108,6 +126,8 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
             cardLayout.show(getPanelCenter(), defaultScreen.getScreenTitle());
         }
         selectedChoice = null;
+        if (sidebar != null) sidebar.resetGroups();
+        if (collapsibleSidebar != null) collapsibleSidebar.collapse();
         refreshSidebar();
         parentWindow.backToParent();
     }
@@ -148,6 +168,8 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
             cardLayout.show(getPanelCenter(), defaultScreen.getScreenTitle());
         }
         selectedChoice = selected;
+        if (sidebar != null) sidebar.resetGroups();
+        if (collapsibleSidebar != null) collapsibleSidebar.collapse();
         selectedScreen.onShow(selected);
         for (NavMenuElement<T> element : menuElements) {
             element.getMenuItem().setEnabled(element.isAvailable(selected));
@@ -181,6 +203,8 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
 
         registerScreen(selectedScreen);
         cardLayout.show(getPanelCenter(), screen.getScreenTitle());
+        // Ocultar también cuando otra pantalla navega de forma programática.
+        if (collapsibleSidebar != null) collapsibleSidebar.collapse();
         selectedScreen.onShow(selectedChoice);
         refreshSidebar();
     }
