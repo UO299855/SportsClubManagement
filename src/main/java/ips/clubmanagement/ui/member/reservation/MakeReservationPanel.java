@@ -49,7 +49,8 @@ import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
 
-public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
+public class MakeReservationPanel
+        extends AbstractTerminalScreen<Member> {
 
     private static final String TITLE = "Reservar instalación";
 
@@ -83,8 +84,12 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
     private JLabel selectedParticipantsLabel;
 
     // La seleccion no depende del filtro visible de la lista.
-    private final List<Member> allAvailableMembers = new ArrayList<>();
-    private final Set<Integer> selectedParticipantIds = new LinkedHashSet<>();
+    private final List<Member> allAvailableMembers =
+            new ArrayList<>();
+
+    private final Set<Integer> selectedParticipantIds =
+            new LinkedHashSet<>();
+
     private boolean updatingParticipantList = false;
 
     private JLabel memberLabel;
@@ -154,36 +159,11 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
         // Time selector
         timeCombo = new JComboBox<>();
-        timeCombo.setEditable(true);
+        timeCombo.setEditable(false);
 
         loadTimeOptions();
 
         timeCombo.addActionListener(e -> invalidateCheck());
-
-        // Invalidate a previous check when the time is edited manually
-        if (timeCombo.getEditor().getEditorComponent()
-                instanceof JTextField field) {
-
-            field.getDocument().addDocumentListener(
-                    new DocumentListener() {
-
-                        @Override
-                        public void insertUpdate(DocumentEvent e) {
-                            invalidateCheck();
-                        }
-
-                        @Override
-                        public void removeUpdate(DocumentEvent e) {
-                            invalidateCheck();
-                        }
-
-                        @Override
-                        public void changedUpdate(DocumentEvent e) {
-                            invalidateCheck();
-                        }
-                    }
-            );
-        }
 
         // Duration selector
         durationCombo = new JComboBox<>(
@@ -205,7 +185,8 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                 new DefaultListCellRenderer() {
 
                     @Override
-                    public java.awt.Component getListCellRendererComponent(
+                    public java.awt.Component
+                    getListCellRendererComponent(
                             JList<?> list,
                             Object value,
                             int index,
@@ -244,16 +225,25 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
         JPanel searchPanel = new JPanel(new BorderLayout(0, 5));
         searchPanel.add(
-                new JLabel("Otros participantes (el organizador ya está incluido):"),
+                new JLabel(
+                        "Otros participantes (el organizador ya está incluido):"
+                ),
                 BorderLayout.NORTH
         );
 
         participantSearchField = new JTextField();
-        participantSearchField.setToolTipText("Buscar por nombre o numero de socio");
-        participantSearchField.putClientProperty("JTextField.placeholderText",
-                "Buscar socio por nombre o ID...");
+        participantSearchField.setToolTipText(
+                "Buscar por nombre o numero de socio"
+        );
+
+        participantSearchField.putClientProperty(
+                "JTextField.placeholderText",
+                "Buscar socio por nombre o ID..."
+        );
+
         participantSearchField.getDocument().addDocumentListener(
                 new DocumentListener() {
+
                     @Override
                     public void insertUpdate(DocumentEvent e) {
                         filterParticipants();
@@ -270,8 +260,16 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                     }
                 }
         );
-        searchPanel.add(participantSearchField, BorderLayout.CENTER);
-        participantsPanel.add(searchPanel, BorderLayout.NORTH);
+
+        searchPanel.add(
+                participantSearchField,
+                BorderLayout.CENTER
+        );
+
+        participantsPanel.add(
+                searchPanel,
+                BorderLayout.NORTH
+        );
 
         participantsPanel.add(
                 new JScrollPane(participantsList),
@@ -279,20 +277,35 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         );
 
         JPanel footer = new JPanel(new BorderLayout(8, 4));
-        selectedParticipantsLabel = new JLabel("Seleccionados: 0 + organizador = 1");
-        footer.add(selectedParticipantsLabel, BorderLayout.CENTER);
 
-        JButton clearSelectedButton = new JButton("Limpiar seleccion");
+        selectedParticipantsLabel =
+                new JLabel("Seleccionados: 0 + organizador = 1");
+
+        footer.add(
+                selectedParticipantsLabel,
+                BorderLayout.CENTER
+        );
+
+        JButton clearSelectedButton =
+                new JButton("Limpiar seleccion");
+
         clearSelectedButton.addActionListener(e -> {
             selectedParticipantIds.clear();
             filterParticipants();
             invalidateCheck();
         });
+
         footer.add(clearSelectedButton, BorderLayout.EAST);
-        footer.add(new JLabel(
-                "Ctrl + clic para elegir varios socios. La busqueda conserva la seleccion.",
-                SwingConstants.LEFT
-        ), BorderLayout.SOUTH);
+
+        footer.add(
+                new JLabel(
+                        "Ctrl + clic para elegir varios socios. "
+                                + "La busqueda conserva la seleccion.",
+                        SwingConstants.LEFT
+                ),
+                BorderLayout.SOUTH
+        );
+
         participantsPanel.add(footer, BorderLayout.SOUTH);
 
         addRow(form, 0, new JLabel("Instalación:"));
@@ -373,10 +386,6 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
             timeCombo.addItem(
                     String.format("%02d:00", hour)
             );
-
-            timeCombo.addItem(
-                    String.format("%02d:30", hour)
-            );
         }
     }
 
@@ -456,6 +465,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
         allAvailableMembers.clear();
         selectedParticipantIds.clear();
+
         if (participantSearchField != null) {
             participantSearchField.setText("");
         }
@@ -471,25 +481,36 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                     .forEach(allAvailableMembers::add);
 
         } catch (RuntimeException e) {
-            showError("No se han podido cargar los socios.", e);
+            showError(
+                    "No se han podido cargar los socios.",
+                    e
+            );
         }
 
         filterParticipants();
     }
 
     private void filterParticipants() {
-        if (participantsList == null || participantSearchField == null) {
+
+        if (participantsList == null
+                || participantSearchField == null) {
             return;
         }
 
         String search = participantSearchField.getText()
                 .trim().toLowerCase(Locale.ROOT);
-        DefaultListModel<Member> filtered = new DefaultListModel<>();
+
+        DefaultListModel<Member> filtered =
+                new DefaultListModel<>();
+
         List<Integer> selectedIndices = new ArrayList<>();
 
         for (Member candidate : allAvailableMembers) {
+
             String name = candidate.getName() == null
-                    ? "" : candidate.getName().toLowerCase(Locale.ROOT);
+                    ? ""
+                    : candidate.getName().toLowerCase(Locale.ROOT);
+
             String id = String.valueOf(candidate.getId());
 
             if (!name.contains(search) && !id.contains(search)) {
@@ -498,6 +519,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
             int index = filtered.size();
             filtered.addElement(candidate);
+
             if (selectedParticipantIds.contains(candidate.getId())) {
                 selectedIndices.add(index);
             }
@@ -506,11 +528,14 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
         // El cambio de modelo y la restauracion de seleccion no deben
         // desmarcar los socios elegidos que estan ocultos por el filtro.
         updatingParticipantList = true;
+
         try {
             participantsList.setModel(filtered);
+
             for (int index : selectedIndices) {
                 participantsList.addSelectionInterval(index, index);
             }
+
         } finally {
             updatingParticipantList = false;
         }
@@ -519,10 +544,16 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
     }
 
     private void saveVisibleParticipantSelection() {
+
         // Solo se actualizan los socios visibles. Los que no cumplen
         // el filtro conservan su seleccion previa.
-        for (int i = 0; i < participantsList.getModel().getSize(); i++) {
-            Member candidate = participantsList.getModel().getElementAt(i);
+        for (int i = 0;
+             i < participantsList.getModel().getSize();
+             i++) {
+
+            Member candidate =
+                    participantsList.getModel().getElementAt(i);
+
             selectedParticipantIds.remove(candidate.getId());
         }
 
@@ -532,11 +563,15 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
     }
 
     private void updateSelectedParticipantsLabel() {
+
         if (selectedParticipantsLabel != null) {
+
             int others = selectedParticipantIds.size();
+
             selectedParticipantsLabel.setText(
                     "Seleccionados: " + others
-                            + " + organizador = " + (others + 1));
+                            + " + organizador = " + (others + 1)
+            );
         }
     }
 
@@ -623,6 +658,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
         try {
             dateSpinner.commitEdit();
+
         } catch (ParseException e) {
             throw new IllegalArgumentException(
                     "La fecha introducida no es válida.", e
@@ -636,7 +672,7 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
                         .atZone(ZoneId.systemDefault())
                         .toLocalDate();
 
-        Object rawTime = timeCombo.getEditor().getItem();
+        Object rawTime = timeCombo.getSelectedItem();
 
         String selectedTime = rawTime == null
                 ? ""
@@ -652,9 +688,19 @@ public class MakeReservationPanel extends AbstractTerminalScreen<Member> {
 
         try {
             localTime = LocalTime.parse(selectedTime);
+
         } catch (RuntimeException e) {
             throw new IllegalArgumentException(
-                    "Introduce una hora válida con formato HH:mm.", e
+                    "Selecciona una hora válida del desplegable.", e
+            );
+        }
+
+        if (localTime.getMinute() != 0
+                || localTime.getSecond() != 0
+                || localTime.getNano() != 0) {
+
+            throw new IllegalArgumentException(
+                    "Las reservas deben comenzar a una hora en punto."
             );
         }
 
