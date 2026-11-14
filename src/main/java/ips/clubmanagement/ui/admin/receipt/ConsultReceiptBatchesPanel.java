@@ -4,14 +4,17 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.entity.ReturnReason;
+import ips.clubmanagement.model.service.receipt.BankResponseFileGenerator;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BankResponseDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BankReturn;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchSummary;
+import ips.clubmanagement.model.service.receipt.SepaConfig;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
+import ips.clubmanagement.ui.util.FileChooserUtil;
 
 
 import javax.swing.BorderFactory;
@@ -29,6 +32,8 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -259,12 +264,36 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
         }
 
         try {
+            service.validateBankResponse(currentDetails.id(), selection.get());
+
+            Path exportDirectory = FileChooserUtil.chooseDirectory(
+                            hostPanel.getParentWindow(),
+                            "Seleccionar carpeta para guardar la respuesta del banco",
+                            SepaConfig.exportDirectory())
+                    .orElse(null);
+            if (exportDirectory == null) {
+                return;
+            }
+
+            Path responseFile = exportDirectory.resolve(
+                    BankResponseFileGenerator.fileName(currentDetails.id()));
+            if (Files.exists(responseFile)
+                    && JOptionPane.showConfirmDialog(
+                            hostPanel.getParentWindow(),
+                            "El fichero " + responseFile.getFileName()
+                                    + " ya existe en la carpeta seleccionada.\n¿Desea sobrescribirlo?",
+                            "Sobrescribir fichero",
+                            JOptionPane.YES_NO_OPTION,
+                            JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+                return;
+            }
+
             BankResponseDetails response = service.simulateBankResponse(
-                    currentDetails.id(), selection.get());
+                    currentDetails.id(), selection.get(), exportDirectory);
 
             StringBuilder message = new StringBuilder();
             message.append("Respuesta del banco simulada correctamente.\n");
-            message.append("Fichero: ").append(response.fileName()).append('\n');
+            message.append("Fichero: ").append(responseFile).append('\n');
             message.append("Recibos devueltos: ").append(response.returns().size()).append('\n');
             for (BankReturn returned : response.returns()) {
                 message.append(" - Recibo ").append(returned.receiptId())

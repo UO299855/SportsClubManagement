@@ -16,10 +16,7 @@ import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.receipt.BankResponseFileGenerator;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
-import ips.clubmanagement.model.service.receipt.SepaConfig;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -115,10 +112,11 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
 
-        Path responseFile = SepaConfig.exportDirectory()
-                .resolve(BankResponseFileGenerator.fileName(batchId));
-        String bankResponseFileName = Files.exists(responseFile)
-                ? responseFile.getFileName().toString()
+        boolean responseSimulated = !receipts.isEmpty() && receipts.stream()
+                .allMatch(receipt -> receipt.status() == ReceiptStatus.ACCEPTED
+                        || receipt.status() == ReceiptStatus.RETURNED);
+        String bankResponseFileName = responseSimulated
+                ? BankResponseFileGenerator.fileName(batchId)
                 : null;
 
         return new BatchDetails(
