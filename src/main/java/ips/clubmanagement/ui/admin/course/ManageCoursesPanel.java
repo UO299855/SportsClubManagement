@@ -162,11 +162,12 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         settings.use24HourClockFormat();
         settings.setFormatForDisplayTime("HH:mm");
         settings.setFormatForMenuTimes("HH:mm");
-        settings.generatePotentialMenuTimes(TimePickerSettings.TimeIncrement.ThirtyMinutes,
+        settings.generatePotentialMenuTimes(TimePickerSettings.TimeIncrement.OneHour,
                 ClubOpeningHours.OPENING_TIME, ClubOpeningHours.CLOSING_TIME);
         TimePicker picker = new TimePicker(settings);
         settings.setVetoPolicy(time -> !time.isBefore(ClubOpeningHours.OPENING_TIME)
-                && !time.isAfter(ClubOpeningHours.CLOSING_TIME));
+                && !time.isAfter(ClubOpeningHours.CLOSING_TIME)
+                && time.getMinute() == 0 && time.getSecond() == 0 && time.getNano() == 0);
         return picker;
     }
 
@@ -470,7 +471,7 @@ public class ManageCoursesPanel extends AbstractTerminalScreen<Employee> {
         }
         if (!startTimePicker.isTextFieldValid() || !endTimePicker.isTextFieldValid()
                 || startTimePicker.getTime() == null || endTimePicker.getTime() == null) {
-            throw new BusinessException("Introduce horas válidas entre las " + ClubOpeningHours.OPENING_TIME
+            throw new BusinessException("Introduce horas en punto entre las " + ClubOpeningHours.OPENING_TIME
                     + " y las " + ClubOpeningHours.CLOSING_TIME + ".");
         }
         try {
