@@ -26,7 +26,6 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
-    private final MemberPanel parent;
     private final JButton refresh = new JButton("Actualizar pantalla");
     private JPanel centerPanel;
     private JTable availableTable;
@@ -40,7 +39,6 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
 
     public MemberCoursesPanel(MemberPanel parent) {
         super(parent);
-        this.parent = parent;
         refresh.addActionListener(event -> {
             if (loadCourses()) showPendingAssignments();
         });
@@ -94,6 +92,7 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
         panel.add(new JLabel("Día:"));
         panel.add(dayFilter);
         panel.add(filter);
+        panel.add(refresh);
         return panel;
     }
 
@@ -209,21 +208,7 @@ public class MemberCoursesPanel extends AbstractTerminalScreen<Member> {
     public void onShow(Member member) {
         getCenterPanel();
         currentMember = member;
-        showCourseRefreshButton(true);
         if (loadCourses()) showPendingAssignments();
-    }
-
-    @Override
-    public void onLeave() {
-        showCourseRefreshButton(false);
-    }
-
-    private void showCourseRefreshButton(boolean show) {
-        JPanel actions = (JPanel) ((BorderLayout) parent.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
-        if (show) actions.add(refresh);
-        else actions.remove(refresh);
-        actions.revalidate();
-        actions.repaint();
     }
 
     private void showPendingAssignments() {

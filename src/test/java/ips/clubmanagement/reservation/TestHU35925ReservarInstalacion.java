@@ -423,6 +423,22 @@ class TestHU35925ReservarInstalacion {
                 () -> create(TENNIS, at(0, 9), 1, 1));
     }
 
+
+    @ParameterizedTest
+    @ValueSource(strings = {"09:30", "09:00:01", "09:00:00.100"})
+    void reservationMustStartOnTheHour(String time) throws Exception {
+        grantVoucher(1, POOL_VOUCHER);
+
+        assertThrows(BusinessException.class,
+                () -> create(POOL_INDOOR,
+                        LocalDateTime.of(monday, java.time.LocalTime.parse(time)),
+                        1, 1));
+
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation"));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_use"));
+    }
+
+
     // ---------- Test setup helpers ----------
 
     private LocalDateTime at(int daysAfterMonday, int hour) {

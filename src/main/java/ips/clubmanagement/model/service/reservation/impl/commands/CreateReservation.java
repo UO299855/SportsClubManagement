@@ -70,12 +70,20 @@ public class CreateReservation implements Command<Integer> {
     public Integer execute(Connection conn) throws PersistenceException {
 
         // Validate the reservation period
+        if (start.getMinute() != 0 || start.getSecond() != 0
+                || start.getNano() != 0) {
+            throw new BusinessException(
+                    "Reservations must start on the hour (HH:00)");
+        }
+
         if (start.isBefore(LocalDateTime.now())) {
-            throw new BusinessException("The reservation date must be in the future");
+            throw new BusinessException(
+                    "The reservation date must be in the future");
         }
 
         if (durationHours > 2) {
-            throw new BusinessException("A reservation cannot exceed 2 hours");
+            throw new BusinessException(
+                    "A reservation cannot exceed 2 hours");
         }
 
         LocalDateTime end = start.plusHours(durationHours);
@@ -84,7 +92,8 @@ public class CreateReservation implements Command<Integer> {
                 || start.toLocalTime().isBefore(OPENING_TIME)
                 || !end.toLocalDate().equals(start.toLocalDate())
                 || end.toLocalTime().isAfter(CLOSING_TIME)) {
-            throw new BusinessException("Reservation outside club opening hours");
+            throw new BusinessException(
+                    "Reservation outside club opening hours");
         }
 
         // Lock participants and facility before checking availability
@@ -100,29 +109,39 @@ public class CreateReservation implements Command<Integer> {
                     "Invalid number of participants for this facility");
         }
 
-        if (!new IsTimeSlotFree(facilityId, start, durationHours).execute(conn)) {
+        if (!new IsTimeSlotFree(facilityId, start, durationHours)
+                .execute(conn)) {
             throw new BusinessException(
                     "The selected time slot is not available");
         }
 
         // Sum reserved time per facility type over rolling 24-hour windows
         if (!new CheckReservationCooldown(
-                facilityId, start, durationHours, memberIds).execute(conn)) {
+                facilityId, start, durationHours, memberIds)
+                .execute(conn)) {
             throw new BusinessException(
                     "A participant exceeds 2 reserved hours within 24 hours "
                             + "for this facility type");
         }
 
-        if (!new CheckReservationVouchers(facilityId, memberIds).execute(conn)) {
+        if (!new CheckReservationVouchers(facilityId, memberIds)
+                .execute(conn)) {
             throw new BusinessException(
                     "A participant has no available voucher");
         }
 
-        Map<Integer, Integer> selectedVouchers = new LinkedHashMap<>();
+        Map<Integer, Integer> selectedVouchers =
+                new LinkedHashMap<>();
 
         for (Integer memberId : memberIds) {
-            selectedVouchers.put(memberId,
-                    findAvailableVoucher(memberId, facility.type(), conn));
+            selectedVouchers.put(
+                    memberId,
+                    findAvailableVoucher(
+                            memberId,
+                            facility.type(),
+                            conn
+                    )
+            );
         }
 
         // Save the reservation and consume one use per participant
@@ -131,8 +150,10 @@ public class CreateReservation implements Command<Integer> {
 
         // La UI coloca al socio organizador en la primera posición.
         // Registrar este dato permite diferenciar quien organizó y quien participa.
-        if (reservations.setOrganizer(reservationId, memberIds.get(0), conn) != 1) {
-            throw new BusinessException("Could not register reservation organizer");
+        if (reservations.setOrganizer(
+                reservationId, memberIds.get(0), conn) != 1) {
+            throw new BusinessException(
+                    "Could not register reservation organizer");
         }
 
         for (Integer memberId : memberIds) {
@@ -141,14 +162,19 @@ public class CreateReservation implements Command<Integer> {
                     reservationId, memberId, conn);
 
             if (inserted != 1) {
-                throw new BusinessException("Could not register participant");
+                throw new BusinessException(
+                        "Could not register participant");
             }
 
             int used = vouchers.addUse(
-                    selectedVouchers.get(memberId), facilityId, conn);
+                    selectedVouchers.get(memberId),
+                    facilityId,
+                    conn
+            );
 
             if (used != 1) {
-                throw new BusinessException("Could not consume voucher use");
+                throw new BusinessException(
+                        "Could not consume voucher use");
             }
         }
 
@@ -173,7 +199,8 @@ public class CreateReservation implements Command<Integer> {
                 continue;
             }
 
-            long used = vouchers.countUsesByVoucherId(voucher.id(), conn);
+            long used = vouchers.countUsesByVoucherId(
+                    voucher.id(), conn);
 
             if (used < type.includedUses()) {
                 return voucher.id();

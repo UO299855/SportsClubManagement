@@ -35,6 +35,38 @@ public class MemberPanel extends AbstractSectionPanel<Member> {
     }
 
     @Override
+    protected boolean useSidebarNavigation() {
+        return true;
+    }
+
+    @Override
+    protected String getSidebarSectionTitle() {
+        return "Espacio del socio";
+    }
+
+    @Override
+    protected String getSidebarMenuLabel(NavMenuElement<Member> element) {
+        if (element instanceof MapScreen) return "Plano de instalaciones";
+        if (element instanceof PurchaseVouchersPanel) return "Comprar bonos";
+        if (element instanceof MyVouchersPanel) return "Mis bonos";
+        if (element instanceof MakeReservationPanel) return "Realizar reserva";
+        if (element instanceof MyReservationsPanel) return "Mis reservas";
+        if (element instanceof MemberCoursesPanel) return "Mis cursillos";
+        return super.getSidebarMenuLabel(element);
+    }
+
+    @Override
+    protected String getSidebarUserName(Member member) {
+        return member == null ? "Sin sesión" : member.getName();
+    }
+
+    @Override
+    protected String getSidebarUserDetail(Member member) {
+        return member == null || member.getId() == null
+                ? "Socio" : "Socio · ID " + member.getId();
+    }
+
+    @Override
     public String getScreenName() {
         return SCREEN_NAME;
     }
