@@ -50,7 +50,10 @@ public interface VoucherGateway {
             Connection conn
     ) throws PersistenceException;
 
-    Optional<VoucherDto> findById(int id, Connection conn);
+    Optional<VoucherDto> findById(
+            int id,
+            Connection conn
+    );
 
     List<VoucherDto> findByMemberId(
             int memberId,
@@ -73,10 +76,12 @@ public interface VoucherGateway {
             Connection conn
     ) throws PersistenceException;
 
-    /**
-     * Registra el uso de un bono al reservar una instalacion y deja
-     * vinculado el consumo a la reserva y al socio participante.
-     */
+    int refundReservationUse(
+            int reservationId,
+            int memberId,
+            Connection conn
+    ) throws PersistenceException;
+
     int addReservationUse(
             int voucherId,
             int facilityId,

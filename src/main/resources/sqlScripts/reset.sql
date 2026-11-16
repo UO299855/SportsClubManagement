@@ -502,9 +502,10 @@ CREATE TABLE reservation_cancellation (
                                           requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                           resolved_at DATETIME,
 
-                                          CONSTRAINT fk_reservation_cancellation_participant
-                                              FOREIGN KEY (reservation_id, member_id)
-                                                  REFERENCES reservation_member(reservation_id, member_id),
+                                          CONSTRAINT fk_reservation_cancellation_reservation
+                                              FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                                          CONSTRAINT fk_reservation_cancellation_member
+                                              FOREIGN KEY (member_id) REFERENCES club_member(id),
                                           CONSTRAINT ck_reservation_cancellation_reason
                                               CHECK (reason IN ('VOLUNTARY', 'MAINTENANCE', 'COURSE', 'THIRD_PARTY')),
                                           CONSTRAINT ck_reservation_cancellation_status

@@ -10,6 +10,7 @@ import ips.clubmanagement.model.service.reservation.impl.commands.FindMemberRese
 import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationCooldown;
 import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationVouchers;
 import ips.clubmanagement.model.service.reservation.impl.commands.CreateReservation;
+import ips.clubmanagement.model.service.reservation.impl.commands.CancelReservation;
 import ips.clubmanagement.model.service.reservation.impl.commands.IsTimeSlotFree;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForFacility;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForMember;
@@ -17,6 +18,11 @@ import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsFo
 import java.time.LocalDate;
 
 public class ReservationServiceImpl implements ReservationService {
+
+    @Override
+    public CancellationResult requestCancellation(int reservationId, int memberId) {
+        return CommandExecutor.execute(new CancelReservation(reservationId, memberId));
+    }
 
     @Override
     public List<MemberReservationSummary> findMemberReservationSummaries(int memberId) {
