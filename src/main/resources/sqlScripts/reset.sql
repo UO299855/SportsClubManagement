@@ -2,6 +2,7 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS reservation_cancellation;
 DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS reservation_member;
 DROP TABLE IF EXISTS reservation;
@@ -484,5 +485,39 @@ CREATE TABLE voucher_use (
                              CONSTRAINT uq_voucher_use_reservation_member
                                  UNIQUE (reservation_id, member_id)
 );
+
+
+-- ==========================================
+-- SOLICITUDES E HISTORIAL DE CANCELACION (HU 36870)
+-- Se conserva cada solicitud, incluso si queda pendiente o se retira.
+-- El hecho de solicitar NO elimina la participacion de la reserva.
+-- ==========================================
+
+CREATE TABLE reservation_cancellation (
+                                          id INT AUTO_INCREMENT PRIMARY KEY,
+                                          reservation_id INT NOT NULL,
+                                          member_id INT NOT NULL,
+                                          reason VARCHAR(20) NOT NULL,
+                                          status VARCHAR(20) NOT NULL DEFAULT 'REQUESTED',
+                                          requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                          resolved_at DATETIME,
+
+                                          CONSTRAINT fk_reservation_cancellation_participant
+                                              FOREIGN KEY (reservation_id, member_id)
+                                                  REFERENCES reservation_member(reservation_id, member_id),
+                                          CONSTRAINT ck_reservation_cancellation_reason
+                                              CHECK (reason IN ('VOLUNTARY', 'MAINTENANCE', 'COURSE', 'THIRD_PARTY')),
+                                          CONSTRAINT ck_reservation_cancellation_status
+                                              CHECK (status IN ('REQUESTED', 'COMPLETED', 'WITHDRAWN', 'EXPIRED')),
+                                          CONSTRAINT ck_reservation_cancellation_resolved
+                                              CHECK ((status = 'REQUESTED' AND resolved_at IS NULL)
+                                                  OR (status <> 'REQUESTED' AND resolved_at IS NOT NULL))
+);
+
+CREATE INDEX idx_reservation_cancellation_reservation
+    ON reservation_cancellation (reservation_id, status);
+
+CREATE INDEX idx_reservation_cancellation_member
+    ON reservation_cancellation (member_id, reason, status, resolved_at);
 
 COMMIT;
