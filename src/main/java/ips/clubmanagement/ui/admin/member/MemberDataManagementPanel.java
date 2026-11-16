@@ -17,7 +17,7 @@ import javax.swing.JTextField;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Member;
-import ips.clubmanagement.ui.admin.AdminPanel;
+import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.util.ComboUtil;
 
@@ -31,7 +31,7 @@ public class MemberDataManagementPanel extends AbstractTerminalScreen<Employee> 
     private final JTextField iban = new JTextField();
     private final JCheckBox largeFamily = new JCheckBox("Familia numerosa");
 
-    public MemberDataManagementPanel(AdminPanel parent) {
+    public MemberDataManagementPanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
     }
 
@@ -50,7 +50,7 @@ public class MemberDataManagementPanel extends AbstractTerminalScreen<Employee> 
         JPanel selection = new JPanel(new FlowLayout(FlowLayout.LEFT));
         selection.setBorder(BorderFactory.createTitledBorder("Socio"));
         members = new JComboBox<>();
-        ComboUtil.setComboBoxDisplay(members, member -> member.getName() + " (#" + member.getId() + ")");
+        ComboUtil.setComboBoxDisplay(members, member -> member.getName() + " (" + member.getNif() + ")");
         members.addActionListener(event -> showSelectedMember());
         selection.add(members);
         content.add(selection, BorderLayout.NORTH);
