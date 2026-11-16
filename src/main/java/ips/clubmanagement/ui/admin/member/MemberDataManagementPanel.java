@@ -66,6 +66,15 @@ public class MemberDataManagementPanel extends AbstractTerminalScreen<Employee> 
         content.add(data, BorderLayout.CENTER);
         centerPanel.add(content, BorderLayout.NORTH);
 
+        JPanel additionalData = new JPanel(new GridLayout(0, 1, 0, 8));
+        additionalData.setBorder(BorderFactory.createTitledBorder("Más información"));
+        additionalData.add(new JLabel("Pagos y recibos"));
+        additionalData.add(new JLabel("Bonos comprados, disponibles y utilizados"));
+        additionalData.add(new JLabel("Reservas"));
+        additionalData.add(new JLabel("Inscripciones y listas de espera de cursillos"));
+        additionalData.add(new JLabel("Consulta de esta información pendiente de implementar"));
+        centerPanel.add(additionalData, BorderLayout.CENTER);
+
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton save = new JButton("Guardar");
         save.setEnabled(false);

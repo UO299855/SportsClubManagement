@@ -39,21 +39,38 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
 
         centerPanel = new JPanel(new BorderLayout(10, 15));
         centerPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        JPanel data = new JPanel(new GridLayout(0, 2, 10, 10));
+        JPanel data = new JPanel(new BorderLayout(10, 10));
         data.setBorder(BorderFactory.createTitledBorder("Mis datos"));
-        addField(data, "Nombre:", name);
-        addField(data, "NIF:", nif);
-        addField(data, "Fecha de nacimiento:", birthDate);
-        addField(data, "IBAN:", iban);
+        JPanel fields = new JPanel(new GridLayout(0, 2, 10, 10));
+        addField(fields, "Nombre:", name);
+        addField(fields, "NIF:", nif);
+        addField(fields, "Fecha de nacimiento:", birthDate);
+        addField(fields, "IBAN:", iban);
         largeFamily.setEnabled(false);
-        data.add(largeFamily);
-        centerPanel.add(data, BorderLayout.NORTH);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        fields.add(largeFamily);
+        data.add(fields, BorderLayout.CENTER);
+        JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton request = new JButton("Solicitar modificación");
         request.setEnabled(false);
         request.setToolTipText("La solicitud de modificación aún no está disponible");
-        actions.add(request);
+        dataActions.add(request);
+        data.add(dataActions, BorderLayout.SOUTH);
+        centerPanel.add(data, BorderLayout.NORTH);
+
+        JPanel additionalData = new JPanel(new GridLayout(0, 1, 0, 8));
+        additionalData.setBorder(BorderFactory.createTitledBorder("Más información"));
+        additionalData.add(new JLabel("Pagos y recibos"));
+        additionalData.add(new JLabel("Bonos comprados, disponibles y utilizados"));
+        additionalData.add(new JLabel("Reservas"));
+        additionalData.add(new JLabel("Inscripciones y listas de espera de cursillos"));
+        additionalData.add(new JLabel("Consulta de esta información pendiente de implementar"));
+        centerPanel.add(additionalData, BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton download = new JButton("Descargar datos");
+        download.setEnabled(false);
+        download.setToolTipText("La descarga de datos aún no está disponible");
+        actions.add(download);
         centerPanel.add(actions, BorderLayout.SOUTH);
         return centerPanel;
     }
