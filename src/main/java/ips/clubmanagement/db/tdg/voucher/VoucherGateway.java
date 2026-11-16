@@ -72,4 +72,16 @@ public interface VoucherGateway {
             int facilityId,
             Connection conn
     ) throws PersistenceException;
+
+    /**
+     * Registra el uso de un bono al reservar una instalacion y deja
+     * vinculado el consumo a la reserva y al socio participante.
+     */
+    int addReservationUse(
+            int voucherId,
+            int facilityId,
+            int reservationId,
+            int memberId,
+            Connection conn
+    ) throws PersistenceException;
 }

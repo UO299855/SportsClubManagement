@@ -111,4 +111,21 @@ public class VoucherGatewayImpl implements VoucherGateway {
                 facilityId
         );
     }
+    @Override
+    public int addReservationUse(
+            int voucherId,
+            int facilityId,
+            int reservationId,
+            int memberId,
+            Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.insertReservationUse"),
+                conn,
+                voucherId,
+                facilityId,
+                reservationId,
+                memberId
+        );
+    }
 }

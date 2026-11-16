@@ -2,9 +2,9 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS reservation_member;
 DROP TABLE IF EXISTS reservation;
-DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
@@ -199,21 +199,6 @@ CREATE TABLE voucher (
 
                          FOREIGN KEY (purchase_id) REFERENCES voucher_purchase(id),
                          FOREIGN KEY (voucher_type_id) REFERENCES voucher_type(id)
-);
-
-
--- ==========================================
--- USOS DE BONOS (HU 35924)
--- ==========================================
-
-CREATE TABLE voucher_use (
-                             id INT AUTO_INCREMENT PRIMARY KEY,
-                             voucher_id INT NOT NULL,
-                             facility_id INT NOT NULL,
-                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
-                             FOREIGN KEY (facility_id) REFERENCES facility(id)
 );
 
 
@@ -475,6 +460,29 @@ CREATE TABLE reservation_member (
                                     PRIMARY KEY (reservation_id, member_id),
                                     FOREIGN KEY (reservation_id) REFERENCES reservation(id),
                                     FOREIGN KEY (member_id) REFERENCES club_member(id)
+);
+
+-- ==========================================
+-- USOS DE BONOS (HU 35924 / HU 36870)
+-- ==========================================
+
+CREATE TABLE voucher_use (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             voucher_id INT NOT NULL,
+                             facility_id INT NOT NULL,
+                             reservation_id INT,
+                             member_id INT,
+                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                             refunded_at DATETIME,
+
+                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
+                             FOREIGN KEY (facility_id) REFERENCES facility(id),
+                             CONSTRAINT fk_voucher_use_reservation
+                                 FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                             CONSTRAINT fk_voucher_use_member
+                                 FOREIGN KEY (member_id) REFERENCES club_member(id),
+                             CONSTRAINT uq_voucher_use_reservation_member
+                                 UNIQUE (reservation_id, member_id)
 );
 
 COMMIT;
