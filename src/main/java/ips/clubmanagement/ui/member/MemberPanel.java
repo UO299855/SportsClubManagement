@@ -9,6 +9,7 @@ import ips.clubmanagement.ui.contract.NavMenuElement;
 import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.ui.member.reservation.MakeReservationPanel;
 import ips.clubmanagement.ui.member.course.MemberCoursesPanel;
+import ips.clubmanagement.ui.member.data.MemberDataPanel;
 import ips.clubmanagement.ui.member.reservation.MyReservationsPanel;
 import ips.clubmanagement.ui.member.voucher.PurchaseVouchersPanel;
 import ips.clubmanagement.ui.member.voucher.MyVouchersPanel;
@@ -30,7 +31,8 @@ public class MemberPanel extends AbstractSectionPanel<Member> {
                 new MyVouchersPanel(this),
                 new MakeReservationPanel(this),
                 new MyReservationsPanel(this),
-                new MemberCoursesPanel(this)
+                new MemberCoursesPanel(this),
+                new MemberDataPanel(this)
         );
     }
 

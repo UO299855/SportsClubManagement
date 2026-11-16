@@ -15,6 +15,7 @@ import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.map.EmployeeMapScreenAdapter;
 import ips.clubmanagement.ui.admin.member.AddMemberPanel;
+import ips.clubmanagement.ui.admin.member.MemberDataManagementPanel;
 import ips.clubmanagement.ui.admin.receipt.ConsultReceiptBatchesPanel;
 import ips.clubmanagement.ui.admin.receipt.ConsultReceiptsPanel;
 import ips.clubmanagement.ui.admin.receipt.CreateReceiptBatchPanel;
@@ -49,6 +50,7 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
         menuElements.add(new DeselectTeamMembers(this));
         menuElements.add(new ManageEmployeesPanel(this));
         menuElements.add(new AddMemberPanel(this));
+        menuElements.add(new MemberDataManagementPanel(this));
         menuElements.add(new ManageCoursesPanel(this));
         menuElements.add(new CreateTeamScreen(this));
         menuElements.add(new ManageLeaveRequestsPanel(this));
