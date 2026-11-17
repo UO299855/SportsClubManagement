@@ -1,6 +1,7 @@
 package ips.clubmanagement.model.entity.creation;
 
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
+import ips.clubmanagement.db.tdg.incident.IncidentGateway.*;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.model.entity.incident.Incident;
@@ -10,11 +11,10 @@ import ips.clubmanagement.model.entity.incident.IncidentChangeType;
 import ips.clubmanagement.model.entity.incident.IncidentType;
 
 import java.util.List;
-
 public class IncidentCreator {
 
     public static Incident createIncident(
-           IncidentDto dto,
+           IncidentRecord dto,
            List<IncidentCommentDto> commentDtos,
            List<IncidentHistoryDto> changeDtos) {
 
@@ -46,9 +46,10 @@ public class IncidentCreator {
     }
 
     public static Change createChange(IncidentHistoryDto dto) {
+        var author = dto.authorId();
         return new Change(
             IncidentChangeType.valueOf(dto.changeType()),
-            dto.authorId(),
+            author != null ? author : -1,
             dto.previousValue(),
             dto.newValue(),
             dto.createdAt().toLocalDateTime()

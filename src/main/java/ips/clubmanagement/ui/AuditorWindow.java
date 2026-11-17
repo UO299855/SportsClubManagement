@@ -4,14 +4,16 @@ import ips.clubmanagement.model.entity.Auditor;
 import ips.clubmanagement.ui.auditor.AuditorPanel;
 import ips.clubmanagement.ui.contract.AbstractAppWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
+import ips.clubmanagement.ui.util.ComboUtil;
 
 import javax.swing.*;
 import java.util.List;
 
 public class AuditorWindow extends AbstractAppWindow<Auditor> {
 
-    private final Auditor dummyAuditor = new Auditor("Auditor");
+    private final static Auditor dummyAuditor = new Auditor("Auditor");
     private List<AbstractSectionPanel<Auditor>> screens;
+    private JComboBox<Auditor> loginCombo;
 
     @Override
     protected List<AbstractSectionPanel<Auditor>> getSectionPanels() {
@@ -25,7 +27,11 @@ public class AuditorWindow extends AbstractAppWindow<Auditor> {
 
     @Override
     protected JComboBox<Auditor> getLoginCombo() {
-        return null;
+        if(this.loginCombo == null) {
+            this.loginCombo = new JComboBox<>();
+            ComboUtil.setComboBoxDisplay(loginCombo, Auditor::name);
+        }
+        return this.loginCombo;
     }
 
     @Override
@@ -35,6 +41,6 @@ public class AuditorWindow extends AbstractAppWindow<Auditor> {
 
     @Override
     protected List<Auditor> computeLoginComboValues() {
-        return List.of(this.dummyAuditor);
+        return List.of(dummyAuditor);
     }
 }

@@ -36,9 +36,6 @@ public class ClubManagementWindow extends AbstractAppWindow<Employee> {
         ComboUtil.setComboBoxDisplay(employeeCombo, (employee ->
                 String.format("%s (%s)", employee.getName(), employee.getRole().name)
         ));
-        employeeCombo.addActionListener((event) -> {
-            getLoginButton().setEnabled(true);
-        });
         return employeeCombo;
     }
 

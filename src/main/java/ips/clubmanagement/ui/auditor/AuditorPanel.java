@@ -1,7 +1,7 @@
 package ips.clubmanagement.ui.auditor;
 
 import ips.clubmanagement.model.entity.Auditor;
-import ips.clubmanagement.ui.auditor.incident.IncidentAuditoringScreen;
+import ips.clubmanagement.ui.auditor.incident.IncidentAuditorScreen;
 import ips.clubmanagement.ui.contract.AbstractAppWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
@@ -20,7 +20,7 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     protected List<NavMenuElement<Auditor>> getMenuElements() {
         if(this.screens != null) return this.screens;
         this.screens = List.of(
-                new IncidentAuditoringScreen(this)
+                new IncidentAuditorScreen(this)
         );
         return this.screens;
     }

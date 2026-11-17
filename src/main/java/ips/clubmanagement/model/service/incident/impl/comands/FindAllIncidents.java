@@ -6,6 +6,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.model.entity.creation.IncidentCreator;
 import ips.clubmanagement.model.entity.incident.Incident;
 import ips.clubmanagement.model.entity.incident.IncidentComment;
 import ips.clubmanagement.model.service.command.Command;
@@ -27,7 +28,7 @@ public class FindAllIncidents implements Command<List<Incident>> {
         for(var dto : incidentDtos) {
             var dtoComments = commentGateway.findIncidentId(dto.id(), conn);
             var dtoChanges = historyGateway.findByIncidentId(dto.id(), conn);
-            // TODO create a proper incident and add it
+            incidentList.add(IncidentCreator.createIncident(dto, dtoComments, dtoChanges));
         }
         return incidentList;
     }
