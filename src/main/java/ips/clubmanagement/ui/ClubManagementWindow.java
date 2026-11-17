@@ -53,7 +53,7 @@ public class ClubManagementWindow extends AbstractAppWindow<Employee> {
     @Override
     protected List<Employee> computeLoginComboValues() {
         Collator collator = Collator.getInstance(Locale.forLanguageTag("es-ES"));
-       return this.employeeService
+       return employeeService
            .findAllEmployees()
            .stream()
            .sorted((a, b) -> {

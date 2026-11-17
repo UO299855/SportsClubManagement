@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.entity;
+package ips.clubmanagement.model.entity.incident;
 
 public enum IncidentType {
     FACILITIES("Instalaciones"),

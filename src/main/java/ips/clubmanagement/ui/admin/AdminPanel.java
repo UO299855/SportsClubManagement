@@ -73,24 +73,7 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
 
     @Override
     protected String getSidebarMenuLabel(NavMenuElement<Employee> element) {
-        if (element instanceof DeselectTeamMembers) return "Desvincular empleados";
-        if (element instanceof AddEmployeePanel) return "Crear empleado";
-        if (element instanceof ModifyEmployeeAndSchedulesPanel) return "Modificar empleados";
-        if (element instanceof DeleteEmployeePanel) return "Eliminar empleados";
-        if (element instanceof SeeEmployeeSchedule) return "Horarios de empleados";
-        if (element instanceof AddMemberPanel) return "Crear socio";
-        if (element instanceof ManageCoursesPanel) return "Gestionar cursillos";
-        if (element instanceof CreateTeamScreen) return "Crear equipo";
-        if (element instanceof ManageLeaveRequestsPanel) return "Gestionar ausencias";
-        if (element instanceof ManageIncidentsPanel) return "Gestionar incidencias";
-        if (element instanceof GenerateReceiptsPanel) return "Generar recibos";
-        if (element instanceof ConsultReceiptsPanel) return "Consultar recibos";
-        if (element instanceof CreateReceiptBatchPanel) return "Crear remesa";
-        if (element instanceof ConsultReceiptBatchesPanel) return "Consultar remesas";
-        if (element instanceof DashboardScreen) return "Panel de control";
-        if (element instanceof ConsultMemberVouchersPanel) return "Consultar bonos";
-        if (element instanceof EmployeeMapScreenAdapter) return "Plano de instalaciones";
-        return super.getSidebarMenuLabel(element);
+        return element.getMenuItem().getText();
     }
 
     @Override

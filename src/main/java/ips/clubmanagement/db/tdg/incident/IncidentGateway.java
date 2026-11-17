@@ -1,7 +1,7 @@
 package ips.clubmanagement.db.tdg.incident;
 
 import ips.clubmanagement.db.exception.PersistenceException;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 
 import java.sql.Connection;
 import java.sql.Timestamp;
