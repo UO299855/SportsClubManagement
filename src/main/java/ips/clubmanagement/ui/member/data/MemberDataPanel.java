@@ -1,8 +1,12 @@
 package ips.clubmanagement.ui.member.data;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -15,15 +19,17 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
-import ips.clubmanagement.model.entity.MemberCourseStatus;
 import ips.clubmanagement.ui.component.VoucherBalanceTable;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
 public class MemberDataPanel extends AbstractTerminalScreen<Member> {
+
+    private static final DateTimeFormatter RESERVATION_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private JPanel centerPanel;
     private final JTextField name = new JTextField();
@@ -33,7 +39,7 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
     private final JCheckBox largeFamily = new JCheckBox("Familia numerosa");
     private final VoucherBalanceTable vouchers = new VoucherBalanceTable();
     private final DefaultTableModel receipts = createTableModel("Recibo", "Concepto", "Emisión", "Fecha valor", "Importe", "Estado");
-    private final DefaultTableModel courses = createTableModel("Cursillo", "Inicio", "Fin", "Estado", "Posición en espera");
+    private final DefaultTableModel courses = createTableModel("Cursillo", "Inicio", "Fin", "Estado", "Posición en espera", "Periodo");
     private final DefaultTableModel reservations = createTableModel("Reserva", "Instalación", "Inicio", "Duración", "Participación");
 
     public MemberDataPanel(MemberPanel parent) {
@@ -73,7 +79,18 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         additionalData.setBorder(BorderFactory.createTitledBorder("Más información"));
         additionalData.addTab("Bonos", vouchers);
         additionalData.addTab("Pagos y recibos", new JScrollPane(new JTable(receipts)));
-        additionalData.addTab("Inscripciones", new JScrollPane(new JTable(courses)));
+        JTable courseTable = new JTable(courses);
+        courseTable.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
+                    boolean focused, int row, int column) {
+                Component cell = super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                LocalDate end = (LocalDate) table.getModel().getValueAt(table.convertRowIndexToModel(row), 2);
+                if (!selected) cell.setForeground(end.isBefore(LocalDate.now()) ? Color.GRAY : table.getForeground());
+                return cell;
+            }
+        });
+        additionalData.addTab("Inscripciones", new JScrollPane(courseTable));
         additionalData.addTab("Reservas", new JScrollPane(new JTable(reservations)));
         centerPanel.add(additionalData, BorderLayout.CENTER);
 
@@ -123,16 +140,16 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
                         receipts.addRow(new Object[]{receipt.id(), receipt.concept(), receipt.emissionDate(),
                                 receipt.valueDate(), receipt.amount(), receipt.status()})));
         loadData("inscripciones", () -> Factories.service.createCourseService()
-                .findCoursesForMember(memberId).stream()
-                .filter(entry -> entry.status() != MemberCourseStatus.NOT_ENROLLED)
+                .findMemberCourseHistory(memberId).stream()
                 .forEach(entry -> courses.addRow(new Object[]{entry.course().getName(),
                         entry.course().getStartDate(), entry.course().getEndDate(),
-                        entry.status() == MemberCourseStatus.ENROLLED ? "Inscrito" : "En lista de espera",
-                        entry.waitingPosition()})));
+                        entry.active() ? "Inscrito" : entry.waitingPosition() != null ? "En lista de espera" : "Baja",
+                        entry.waitingPosition(), entry.course().getEndDate().isBefore(LocalDate.now())
+                                ? "Finalizado" : "Actual"})));
         loadData("reservas", () -> Factories.service.createReservationService()
                 .findMemberReservationSummaries(memberId).forEach(reservation ->
                         reservations.addRow(new Object[]{reservation.id(), reservation.facilityName(),
-                                reservation.start(), reservation.durationHours() + " h",
+                                reservation.start().format(RESERVATION_DATE), reservation.durationHours() + " h",
                                 reservation.organizerMemberId() == null ? "Sin identificar"
                                         : reservation.organizedBy(memberId) ? "Organizador" : "Participante"})));
     }
