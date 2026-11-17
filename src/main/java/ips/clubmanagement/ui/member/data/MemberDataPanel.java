@@ -8,10 +8,18 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
 
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.entity.MemberCourseStatus;
+import ips.clubmanagement.ui.component.VoucherBalanceTable;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
@@ -23,6 +31,10 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
     private final JTextField birthDate = new JTextField();
     private final JTextField iban = new JTextField();
     private final JCheckBox largeFamily = new JCheckBox("Familia numerosa");
+    private final VoucherBalanceTable vouchers = new VoucherBalanceTable();
+    private final DefaultTableModel receipts = createTableModel("Recibo", "Concepto", "Emisión", "Fecha valor", "Importe", "Estado");
+    private final DefaultTableModel courses = createTableModel("Cursillo", "Inicio", "Fin", "Estado", "Posición en espera");
+    private final DefaultTableModel reservations = createTableModel("Reserva", "Instalación", "Inicio", "Duración", "Participación");
 
     public MemberDataPanel(MemberPanel parent) {
         super(parent);
@@ -57,13 +69,12 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         data.add(dataActions, BorderLayout.SOUTH);
         centerPanel.add(data, BorderLayout.NORTH);
 
-        JPanel additionalData = new JPanel(new GridLayout(0, 1, 0, 8));
+        JTabbedPane additionalData = new JTabbedPane();
         additionalData.setBorder(BorderFactory.createTitledBorder("Más información"));
-        additionalData.add(new JLabel("Pagos y recibos"));
-        additionalData.add(new JLabel("Bonos comprados, disponibles y utilizados"));
-        additionalData.add(new JLabel("Reservas"));
-        additionalData.add(new JLabel("Inscripciones y listas de espera de cursillos"));
-        additionalData.add(new JLabel("Consulta de esta información pendiente de implementar"));
+        additionalData.addTab("Bonos", vouchers);
+        additionalData.addTab("Pagos y recibos", new JScrollPane(new JTable(receipts)));
+        additionalData.addTab("Inscripciones", new JScrollPane(new JTable(courses)));
+        additionalData.addTab("Reservas", new JScrollPane(new JTable(reservations)));
         centerPanel.add(additionalData, BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -73,6 +84,15 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         actions.add(download);
         centerPanel.add(actions, BorderLayout.SOUTH);
         return centerPanel;
+    }
+
+    private DefaultTableModel createTableModel(String... columns) {
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
     }
 
     private void addField(JPanel panel, String label, JTextField field) {
@@ -89,5 +109,40 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         birthDate.setText(member == null || member.getBirthDate() == null ? "" : member.getBirthDate().toString());
         iban.setText(member == null ? "" : member.getIban());
         largeFamily.setSelected(member != null && member.isLargeFamily());
+        vouchers.clear();
+        receipts.setRowCount(0);
+        courses.setRowCount(0);
+        reservations.setRowCount(0);
+        if (member == null || member.getId() == null) return;
+
+        int memberId = member.getId();
+        loadData("bonos", () -> vouchers.setVouchers(
+                Factories.service.createVoucherService().findMemberVoucherBalances(memberId)));
+        loadData("recibos", () -> Factories.service.createReceiptService()
+                .findReceipts(memberId, null, null, null).forEach(receipt ->
+                        receipts.addRow(new Object[]{receipt.id(), receipt.concept(), receipt.emissionDate(),
+                                receipt.valueDate(), receipt.amount(), receipt.status()})));
+        loadData("inscripciones", () -> Factories.service.createCourseService()
+                .findCoursesForMember(memberId).stream()
+                .filter(entry -> entry.status() != MemberCourseStatus.NOT_ENROLLED)
+                .forEach(entry -> courses.addRow(new Object[]{entry.course().getName(),
+                        entry.course().getStartDate(), entry.course().getEndDate(),
+                        entry.status() == MemberCourseStatus.ENROLLED ? "Inscrito" : "En lista de espera",
+                        entry.waitingPosition()})));
+        loadData("reservas", () -> Factories.service.createReservationService()
+                .findMemberReservationSummaries(memberId).forEach(reservation ->
+                        reservations.addRow(new Object[]{reservation.id(), reservation.facilityName(),
+                                reservation.start(), reservation.durationHours() + " h",
+                                reservation.organizerMemberId() == null ? "Sin identificar"
+                                        : reservation.organizedBy(memberId) ? "Organizador" : "Participante"})));
+    }
+
+    private void loadData(String description, Runnable load) {
+        try {
+            load.run();
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, "No se han podido consultar tus " + description
+                    + ".\n" + e.getMessage(), "Error al consultar datos", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
