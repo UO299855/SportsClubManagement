@@ -28,10 +28,8 @@ import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Crea un lote, genera un único fichero SEPA para el lote y marca los recibos
@@ -41,24 +39,23 @@ import java.util.Set;
 public class CreateReceiptBatch implements Command<BatchDetails> {
 
     private final List<Integer> receiptIds;
+    private final Path exportDirectory;
 
     public CreateReceiptBatch(List<Integer> receiptIds) {
+        this(receiptIds, SepaConfig.exportDirectory());
+    }
+
+    public CreateReceiptBatch(List<Integer> receiptIds, Path exportDirectory) {
         this.receiptIds = receiptIds;
+        this.exportDirectory = exportDirectory;
     }
 
     @Override
     public BatchDetails execute(Connection conn) throws PersistenceException {
-        Set<Integer> uniqueIds = validateIds();
-
-        Map<Integer, ReceiptDto> receiptsById = new HashMap<>();
-        for (ReceiptDto receipt : Factories.persistence.createReceiptGateway().findAll(conn)) {
-            receiptsById.put(receipt.id(), receipt);
-        }
-
-        Map<Integer, ReceiptBatchItemDto> itemsByReceipt = new HashMap<>();
-        for (ReceiptBatchItemDto item : Factories.persistence.createReceiptBatchGateway().findAllItems(conn)) {
-            itemsByReceipt.put(item.receiptId(), item);
-        }
+        ReceiptBatchValidator.ValidatedSelection selection =
+                ReceiptBatchValidator.validate(conn, receiptIds);
+        List<ReceiptDto> receipts = selection.receipts();
+        Map<Integer, MemberDto> membersById = selection.membersById();
 
         Map<Integer, List<ReceiptCourseDto>> linesByReceipt = new HashMap<>();
         for (ReceiptCourseDto line : Factories.persistence.createReceiptCourseGateway().findAll(conn)) {
@@ -82,38 +79,6 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
             courseNames.put(course.id(), course.name());
         }
 
-        Map<Integer, MemberDto> membersById = new HashMap<>();
-        for (MemberDto member : Factories.persistence.createMemberGateway().findAll(conn)) {
-            membersById.put(member.id(), member);
-        }
-
-        List<ReceiptDto> receipts = new ArrayList<>();
-        for (Integer receiptId : uniqueIds) {
-            ReceiptDto receipt = receiptsById.get(receiptId);
-            if (receipt == null) {
-                throw new BusinessException("El recibo " + receiptId + " no existe.");
-            }
-            if (!ReceiptStatus.GENERATED.name().equals(receipt.status())) {
-                throw new BusinessException("El recibo " + receiptId
-                        + " no está pendiente de enviar al banco.");
-            }
-            if (itemsByReceipt.containsKey(receiptId)) {
-                throw new BusinessException("El recibo " + receiptId
-                        + " ya pertenece a un lote de cobro.");
-            }
-
-            MemberDto member = membersById.get(receipt.memberId());
-            if (member == null) {
-                throw new BusinessException("No existe el socio del recibo " + receiptId + ".");
-            }
-            if (member.iban() == null || member.iban().isBlank()) {
-                throw new BusinessException("El socio " + member.name()
-                        + " no tiene IBAN configurado.");
-            }
-
-            receipts.add(receipt);
-        }
-
         Creditor creditor = new Creditor(
                 SepaConfig.creditorName(),
                 SepaConfig.creditorIban(),
@@ -122,7 +87,7 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
         );
 
         LocalDateTime createdAt = LocalDateTime.now();
-        Path exportDirectory = SepaConfig.exportDirectory();
+        Path destination = validateExportDirectory();
         List<Path> writtenFiles = new ArrayList<>();
 
         try {
@@ -153,8 +118,8 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
                     transactions
             );
 
-            Files.createDirectories(exportDirectory);
-            Path file = exportDirectory.resolve(fileName);
+            Files.createDirectories(destination);
+            Path file = destination.resolve(fileName);
             writtenFiles.add(file);
             Files.writeString(file, xml, StandardCharsets.UTF_8);
 
@@ -197,19 +162,11 @@ public class CreateReceiptBatch implements Command<BatchDetails> {
         }
     }
 
-    private Set<Integer> validateIds() {
-        if (receiptIds == null || receiptIds.isEmpty()) {
-            throw new BusinessException("No hay recibos seleccionados.");
+    private Path validateExportDirectory() {
+        if (exportDirectory == null) {
+            throw new BusinessException("No se ha indicado dónde guardar el fichero SEPA.");
         }
-
-        Set<Integer> uniqueIds = new LinkedHashSet<>();
-        for (Integer receiptId : receiptIds) {
-            if (receiptId == null) {
-                throw new BusinessException("Hay un recibo seleccionado no válido.");
-            }
-            uniqueIds.add(receiptId);
-        }
-        return uniqueIds;
+        return exportDirectory;
     }
 
     private void deleteFiles(List<Path> files) {

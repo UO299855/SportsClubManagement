@@ -8,6 +8,7 @@ import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
 import ips.clubmanagement.model.service.receipt.commands.*;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
@@ -46,6 +47,16 @@ public class ReceiptBatchServiceImpl implements ReceiptBatchService {
     }
 
     @Override
+    public void validateBatch(List<Integer> receiptIds) {
+        CommandExecutor.execute(new ValidateReceiptBatch(receiptIds));
+    }
+
+    @Override
+    public BatchDetails createBatch(List<Integer> receiptIds, Path exportDirectory) {
+        return CommandExecutor.execute(new CreateReceiptBatch(receiptIds, exportDirectory));
+    }
+
+    @Override
     public List<BatchSummary> findAllBatches() {
         return CommandExecutor.execute(new FindAllReceiptBatches());
     }
@@ -58,6 +69,19 @@ public class ReceiptBatchServiceImpl implements ReceiptBatchService {
     @Override
     public BankResponseDetails simulateBankResponse(int batchId, Map<Integer, ReturnReason> returns) {
         return CommandExecutor.execute(new SimulateBankResponse(batchId, returns));
+    }
+
+    @Override
+    public void validateBankResponse(int batchId, Map<Integer, ReturnReason> returns) {
+        CommandExecutor.execute(new ValidateBankResponse(batchId, returns));
+    }
+
+    @Override
+    public BankResponseDetails simulateBankResponse(
+            int batchId,
+            Map<Integer, ReturnReason> returns,
+            Path exportDirectory) {
+        return CommandExecutor.execute(new SimulateBankResponse(batchId, returns, exportDirectory));
     }
 
     @Override

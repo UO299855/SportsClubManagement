@@ -38,7 +38,6 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
 
         menuElements = new ArrayList<>();
 
-        // Conservar todas las pantallas y los dos submenus originales.
         menuElements.add(new DeselectTeamMembers(this));
         menuElements.add(new ManageEmployeesPanel(this));
         menuElements.add(new AddMemberPanel(this));
@@ -62,11 +61,6 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
     @Override
     protected String getSidebarSectionTitle() {
         return "Área de administración";
-    }
-
-    @Override
-    protected String getSidebarMenuLabel(NavMenuElement<Employee> element) {
-        return element.getMenuItem().getText();
     }
 
     @Override
