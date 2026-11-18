@@ -1378,7 +1378,7 @@ VALUES
 INSERT INTO employee
 (name, role, is_active, vacation_days, personal_leave_days, team_id)
 VALUES
-    ('Bruno Martin GESTOR DE DATOS', 'DATA_MANAGER', TRUE, 22, 11, NULL);
+    ('Bruno Martin', 'DATA_MANAGER', TRUE, 22, 11, NULL);
 
 COMMIT;
 
