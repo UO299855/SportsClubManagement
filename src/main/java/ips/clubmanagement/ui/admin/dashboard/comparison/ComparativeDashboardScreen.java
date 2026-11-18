@@ -48,7 +48,8 @@ public class ComparativeDashboardScreen extends AbstractTerminalScreen<Employee>
         this.selectedPanel = new ComparativeVoucherSales(this);
         java.util.List<AbstractComparativePanel> statsPanels = List.of(
                 selectedPanel,
-                new ComparativeVoucherUsage(this)
+                new ComparativeVoucherUsage(this),
+                new ComparativeReservations(this)
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);
