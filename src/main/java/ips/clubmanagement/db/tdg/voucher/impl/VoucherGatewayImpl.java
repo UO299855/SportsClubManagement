@@ -113,6 +113,24 @@ public class VoucherGatewayImpl implements VoucherGateway {
     }
 
     @Override
+    public Optional<ReservationVoucherDto> findReservationVoucher(
+            int reservationId, int memberId, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeQueryPojo(
+                ReservationVoucherDto.class,
+                QUERIES.getProperty("voucher.findReservationVoucher"),
+                conn, reservationId, memberId).stream().findFirst();
+    }
+
+    @Override
+    public int addCompensation(int cancellationId, int voucherId,
+                               Connection conn) throws PersistenceException {
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.insertCompensation"),
+                conn, cancellationId, voucherId);
+    }
+
+    @Override
     public int refundReservationUse(int reservationId, int memberId,
                                     Connection conn) throws PersistenceException {
         return AppDatabase.executeUpdate(

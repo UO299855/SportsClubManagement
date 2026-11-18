@@ -31,6 +31,16 @@ public class ReservationGatewayImpl implements ReservationGateway {
     }
 
     @Override
+    public List<ReservationIdDto> findOverlappingActiveReservations(
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(
+                ReservationIdDto.class,
+                QUERIES.getProperty("reservation.findOverlappingActive"),
+                conn, facilityId, Timestamp.valueOf(to), Timestamp.valueOf(from));
+    }
+
+    @Override
     public List<ParticipantDto> findParticipants(
             int reservationId, Connection conn) throws PersistenceException {
         return AppDatabase.executeQueryPojo(

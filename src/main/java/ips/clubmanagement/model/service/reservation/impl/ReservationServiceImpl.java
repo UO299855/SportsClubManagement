@@ -11,6 +11,7 @@ import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservati
 import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationVouchers;
 import ips.clubmanagement.model.service.reservation.impl.commands.CreateReservation;
 import ips.clubmanagement.model.service.reservation.impl.commands.CancelReservation;
+import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
 import ips.clubmanagement.model.service.reservation.impl.commands.IsTimeSlotFree;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForFacility;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForMember;
@@ -20,18 +21,51 @@ import java.time.LocalDate;
 public class ReservationServiceImpl implements ReservationService {
 
     @Override
-    public CancellationResult requestCancellation(int reservationId, int memberId) {
-        return CommandExecutor.execute(new CancelReservation(reservationId, memberId));
+    public ForcedCancellationResult forceCancelReservation(
+            int reservationId,
+            ForcedCancellationReason reason) {
+
+        return CommandExecutor.execute(
+                new ForceCancelReservations(reservationId, reason)
+        );
     }
 
     @Override
-    public List<MemberReservationSummary> findMemberReservationSummaries(int memberId) {
-        return CommandExecutor.execute(new FindMemberReservationSummaries(memberId));
+    public ForcedCancellationResult forceCancelFacilityReservations(
+            int facilityId,
+            LocalDateTime from,
+            LocalDateTime to,
+            ForcedCancellationReason reason) {
+
+        return CommandExecutor.execute(
+                new ForceCancelReservations(facilityId, from, to, reason)
+        );
+    }
+
+    @Override
+    public CancellationResult requestCancellation(
+            int reservationId,
+            int memberId) {
+
+        return CommandExecutor.execute(
+                new CancelReservation(reservationId, memberId)
+        );
+    }
+
+    @Override
+    public List<MemberReservationSummary> findMemberReservationSummaries(
+            int memberId) {
+
+        return CommandExecutor.execute(
+                new FindMemberReservationSummaries(memberId)
+        );
     }
 
     @Override
     public List<Reservation> reservationsForMember(int memberId) {
-        return CommandExecutor.execute(new ReservationsForMember(memberId));
+        return CommandExecutor.execute(
+                new ReservationsForMember(memberId)
+        );
     }
 
     @Override
@@ -61,7 +95,8 @@ public class ReservationServiceImpl implements ReservationService {
 
         return CommandExecutor.execute(
                 new CheckReservationCooldown(
-                        facilityId, start, durationHours, memberIds)
+                        facilityId, start, durationHours, memberIds
+                )
         );
     }
 
@@ -83,12 +118,19 @@ public class ReservationServiceImpl implements ReservationService {
             List<Integer> memberIds) {
 
         return CommandExecutor.execute(
-                new CreateReservation(facilityId, start, durationHours, memberIds)
+                new CreateReservation(
+                        facilityId, start, durationHours, memberIds
+                )
         );
     }
 
     @Override
-    public List<Reservation> reservationsForInterval(LocalDate start, LocalDate end) {
-        return CommandExecutor.execute(new ReservationsForInteral(start, end));
+    public List<Reservation> reservationsForInterval(
+            LocalDate start,
+            LocalDate end) {
+
+        return CommandExecutor.execute(
+                new ReservationsForInteral(start, end)
+        );
     }
 }

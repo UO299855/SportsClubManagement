@@ -25,6 +25,26 @@ public interface ReservationService {
 
     enum CancellationStatus { REQUESTED, COMPLETED }
 
+    enum ForcedCancellationReason { MAINTENANCE, COURSE, THIRD_PARTY }
+
+    record ForcedCancellationResult(
+            int cancelledParticipants,
+            int refundedUses,
+            int compensationVouchers
+    ) {}
+
+    ForcedCancellationResult forceCancelReservation(
+            int reservationId,
+            ForcedCancellationReason reason
+    );
+
+    ForcedCancellationResult forceCancelFacilityReservations(
+            int facilityId,
+            LocalDateTime from,
+            LocalDateTime to,
+            ForcedCancellationReason reason
+    );
+
     record CancellationResult(
             CancellationStatus status,
             int cancelledParticipants,
@@ -42,7 +62,10 @@ public interface ReservationService {
 
     List<Reservation> reservationsForFacility(int facilityId);
 
-    List<Reservation> reservationsForInterval(LocalDate start, LocalDate end);
+    List<Reservation> reservationsForInterval(
+            LocalDate start,
+            LocalDate end
+    );
 
     boolean isTimeSlotFree(
             int facilityId,

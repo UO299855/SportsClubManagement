@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ReservationGateway {
-
     record ReservationDto(
             int id,
             int memberId,
@@ -17,7 +16,6 @@ public interface ReservationGateway {
             LocalDateTime start,
             int durationHours
     ) {}
-
     record MemberReservationRowDto(
             Integer id,
             String facilityName,
@@ -40,47 +38,31 @@ public interface ReservationGateway {
 
     record ParticipantDto(Integer memberId) {}
 
+    record ReservationIdDto(Integer id) {}
+
+    List<ReservationIdDto> findOverlappingActiveReservations(
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            Connection conn) throws PersistenceException;
+
     Optional<CancellationReservationDto> findForCancellation(
-            int reservationId,
-            Connection conn
-    ) throws PersistenceException;
+            int reservationId, Connection conn) throws PersistenceException;
 
     List<ParticipantDto> findParticipants(
-            int reservationId,
-            Connection conn
-    ) throws PersistenceException;
+            int reservationId, Connection conn) throws PersistenceException;
 
-    int removeMember(
-            int reservationId,
-            int memberId,
-            Connection conn
-    ) throws PersistenceException;
+    int removeMember(int reservationId, int memberId, Connection conn)
+            throws PersistenceException;
 
-    List<ReservationDto> findByMemberId(
-            int memberId,
-            Connection conn
-    );
-
-    List<ReservationDto> findByFacilityId(
-            int facilityId,
-            Connection conn
-    );
-
-    List<ReservationDto> findInInterval(
-            LocalDate start,
-            LocalDate end,
-            Connection conn
-    );
+    List<ReservationDto> findByMemberId(int memberId, Connection conn);
+    List<ReservationDto> findByFacilityId(int facilityId, Connection conn);
+    List<ReservationDto> findInInterval(LocalDate start, LocalDate end, Connection conn);
 
     List<MemberReservationRowDto> findMemberReservationRows(
-            int memberId,
-            Connection conn
+            int memberId, Connection conn
     ) throws PersistenceException;
 
     int setOrganizer(
-            int reservationId,
-            int organizerMemberId,
-            Connection conn
+            int reservationId, int organizerMemberId, Connection conn
     ) throws PersistenceException;
 
     void lockForBooking(

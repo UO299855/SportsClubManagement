@@ -2,6 +2,7 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS voucher_compensation;
 DROP TABLE IF EXISTS reservation_cancellation;
 DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS reservation_member;
@@ -179,6 +180,8 @@ CREATE TABLE voucher_purchase (
                                   quantity_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
+                                  origin VARCHAR(20) NOT NULL DEFAULT 'PURCHASE'
+                                      CHECK (origin IN ('PURCHASE', 'COMPENSATION')),
 
                                   FOREIGN KEY (member_id) REFERENCES club_member(id),
 
@@ -513,6 +516,15 @@ CREATE TABLE reservation_cancellation (
                                           CONSTRAINT ck_reservation_cancellation_resolved
                                               CHECK ((status = 'REQUESTED' AND resolved_at IS NULL)
                                                   OR (status <> 'REQUESTED' AND resolved_at IS NOT NULL))
+);
+
+CREATE TABLE voucher_compensation (
+                                      id INT AUTO_INCREMENT PRIMARY KEY,
+                                      cancellation_id INT NOT NULL UNIQUE,
+                                      voucher_id INT NOT NULL UNIQUE,
+                                      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                      FOREIGN KEY (cancellation_id) REFERENCES reservation_cancellation(id),
+                                      FOREIGN KEY (voucher_id) REFERENCES voucher(id)
 );
 
 CREATE INDEX idx_reservation_cancellation_reservation
