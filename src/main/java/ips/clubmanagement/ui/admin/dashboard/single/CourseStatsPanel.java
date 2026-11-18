@@ -1,6 +1,5 @@
-package ips.clubmanagement.ui.admin.dashboard;
+package ips.clubmanagement.ui.admin.dashboard.single;
 
-import ips.clubmanagement.db.tdg.course.CourseGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.course.CourseService;
@@ -76,12 +75,12 @@ public class CourseStatsPanel extends AbstractStatsPanel {
     private LocalDate lastStart;
     private LocalDate lastEnd;
     @Override
-    protected String getTabTitle() {
+    public String getTabTitle() {
         return "Cursos";
     }
 
     @Override
-    protected void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
+    public void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
         if(start.equals(lastStart) && end.equals(lastEnd)) return;
         this.lastStart = start;
         this.lastEnd = end;

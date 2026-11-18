@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.admin.dashboard;
+package ips.clubmanagement.ui.admin.dashboard.single;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Reservation;
@@ -49,12 +49,12 @@ public class ReservationPanel extends AbstractStatsPanel {
     }
 
     @Override
-    protected String getTabTitle() {
+    public String getTabTitle() {
         return "Reservas";
     }
 
     @Override
-    protected void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
+    public void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
         var reservations = service.reservationsForInterval(start, end);
         Platform.runLater(() -> {
             if (reservations == null || reservations.isEmpty()) {
