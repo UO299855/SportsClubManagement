@@ -15,7 +15,7 @@ import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.map.EmployeeMapScreenAdapter;
 import ips.clubmanagement.ui.admin.member.AddMemberPanel;
-import ips.clubmanagement.ui.admin.member.DataManagerMenu;
+import ips.clubmanagement.ui.admin.memberData.DataManagerMenu;
 import ips.clubmanagement.ui.admin.receipt.ConsultReceiptBatchesPanel;
 import ips.clubmanagement.ui.admin.receipt.ConsultReceiptsPanel;
 import ips.clubmanagement.ui.admin.receipt.CreateReceiptBatchPanel;

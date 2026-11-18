@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.admin.member;
+package ips.clubmanagement.ui.admin.memberData;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
