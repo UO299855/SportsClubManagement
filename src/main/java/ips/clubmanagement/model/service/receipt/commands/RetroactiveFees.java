@@ -116,8 +116,9 @@ final class RetroactiveFees {
                 continue;
             }
             receiptMonths.add(receipt.valueDate());
-            coursesByReceiptMonth.put(receipt.valueDate(),
-                    coursesByReceiptId.getOrDefault(receipt.id(), Set.of()));
+            coursesByReceiptMonth
+                    .computeIfAbsent(receipt.valueDate(), ignored -> new HashSet<>())
+                    .addAll(coursesByReceiptId.getOrDefault(receipt.id(), Set.of()));
         }
 
         Set<FeeKey> billed = new HashSet<>();

@@ -125,7 +125,7 @@ public class ReceiptStatsPanel extends AbstractStatsPanel {
         batchSizesChart = createBarChart("Tamaño de los Lotes", "Recibos por lote", "Número de lotes");
         batchSizesChart.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
-                this.dashBoardScreen.getHostPanel().show("Agrupar recibos pendientes");
+                this.dashBoardScreen.getHostPanel().show("Lotes de cobro generados");
             }
         });
 
@@ -177,11 +177,14 @@ public class ReceiptStatsPanel extends AbstractStatsPanel {
         String date = receipt.getValueDate() == null ? "—" : receipt.getValueDate().format(DATE_FORMAT);
         String amount = receipt.getAmount() == null ? "—" : formatAmount(receipt.getAmount());
 
-        return String.format("Recibo %s · Socio %s · %s · %s",
+        String type = receipt.isIncorriente() ? "Reemisión" : "Normal";
+        return String.format("Recibo %s · Socio %s · %s · %s · %s · Reclamación %s",
                 Objects.toString(receipt.getId(), "—"),
                 Objects.toString(receipt.getMemberId(), "—"),
                 date,
-                amount);
+                amount,
+                type,
+                Objects.toString(receipt.getClaimCount(), "0"));
     }
 
     private String formatAmount(double amount) {

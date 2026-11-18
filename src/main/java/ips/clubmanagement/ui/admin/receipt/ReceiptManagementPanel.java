@@ -30,7 +30,6 @@ public class ReceiptManagementPanel extends AbstractIntermediateMenu<Employee> {
         menuScreens = new ArrayList<>();
         menuScreens.add(new GenerateReceiptsPanel(panel));
         menuScreens.add(new ConsultReceiptsPanel(panel));
-        menuScreens.add(new CreateReceiptBatchPanel(panel));
         menuScreens.add(new ConsultReceiptBatchesPanel(panel));
         return menuScreens;
     }
