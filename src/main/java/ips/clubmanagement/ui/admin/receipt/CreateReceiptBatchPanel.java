@@ -7,8 +7,10 @@ import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.PendingReceipt;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
+import ips.clubmanagement.model.service.receipt.SepaConfig;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
+import ips.clubmanagement.ui.util.FileChooserUtil;
 
 
 import javax.swing.BorderFactory;
@@ -26,6 +28,7 @@ import javax.swing.table.AbstractTableModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -280,7 +283,19 @@ public class CreateReceiptBatchPanel extends AbstractTerminalScreen<Employee> {
         }
 
         try {
-            BatchDetails details = service.createBatch(new ArrayList<>(selected.keySet()));
+            List<Integer> selectedIds = new ArrayList<>(selected.keySet());
+            service.validateBatch(selectedIds);
+
+            Path exportDirectory = FileChooserUtil.chooseDirectory(
+                            hostPanel.getParentWindow(),
+                            "Seleccionar carpeta para guardar el fichero SEPA",
+                            SepaConfig.exportDirectory())
+                    .orElse(null);
+            if (exportDirectory == null) {
+                return;
+            }
+
+            BatchDetails details = service.createBatch(selectedIds, exportDirectory);
             selected.clear();
             loadFilterOptions();
             loadPending();
@@ -294,7 +309,7 @@ public class CreateReceiptBatchPanel extends AbstractTerminalScreen<Employee> {
                     ? "Fichero SEPA generado:\n"
                     : "Ficheros SEPA generados:\n");
             for (String fileName : details.fileNames()) {
-                message.append(" - ").append(fileName).append('\n');
+                message.append(" - ").append(exportDirectory.resolve(fileName)).append('\n');
             }
 
             JOptionPane.showMessageDialog(

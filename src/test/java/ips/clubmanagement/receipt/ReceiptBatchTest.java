@@ -26,6 +26,7 @@ import ips.clubmanagement.model.service.receipt.commands.FindPendingReceiptsForB
 import ips.clubmanagement.model.service.receipt.commands.FindReceiptBatchDetails;
 import ips.clubmanagement.model.service.receipt.commands.FindReceipts;
 import ips.clubmanagement.model.service.receipt.commands.GenerateReceipts;
+import ips.clubmanagement.model.service.receipt.commands.SimulateBankResponse;
 import org.h2.tools.RunScript;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,7 @@ import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -180,6 +182,34 @@ class ReceiptBatchTest {
         assertEquals(Set.of(alsoPending, previousPending), ids);
         assertFalse(ids.contains(pending));
         assertFalse(ids.contains(returned));
+    }
+
+    @Test
+    void guardaElFicheroSepaYLaRespuestaEnElDirectorioSeleccionado() throws Exception {
+        int receipt = insertReceipt(1, currentMonth, 50.0, ReceiptStatus.GENERATED,
+                new int[]{1, 2}, new double[]{25.0, 25.0});
+        Path sepaDirectory = Files.createDirectories(exportDirectory.resolve("sepa"));
+
+        BatchDetails details = new CreateReceiptBatch(List.of(receipt), sepaDirectory)
+                .execute(conn);
+
+        String fileName = details.fileNames().stream().findFirst().orElseThrow();
+        assertTrue(Files.exists(sepaDirectory.resolve(fileName)));
+        assertFalse(Files.exists(exportDirectory.resolve(fileName)));
+
+        Path responseDirectory = Files.createDirectories(
+                exportDirectory.resolve("respuesta"));
+        BankResponseDetails response = new SimulateBankResponse(
+                details.id(),
+                Map.of(receipt, ReturnReason.INSUFFICIENT_FUNDS),
+                responseDirectory)
+                .execute(conn);
+
+        assertTrue(Files.exists(responseDirectory.resolve(response.fileName())));
+        assertFalse(Files.exists(exportDirectory.resolve(response.fileName())));
+
+        BatchDetails afterResponse = new FindReceiptBatchDetails(details.id()).execute(conn);
+        assertNotNull(afterResponse.bankResponseFileName());
     }
 
     @Test

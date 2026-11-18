@@ -6,6 +6,7 @@ import ips.clubmanagement.model.entity.ReturnReason;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -95,6 +96,24 @@ public interface ReceiptBatchService {
      */
     BatchDetails createBatch(List<Integer> receiptIds);
 
+    /**
+     * Comprueba que los recibos indicados pueden agruparse en un lote de cobro
+     * sin generar ningún fichero.
+     *
+     * @param receiptIds ids de los recibos pendientes seleccionados.
+     */
+    void validateBatch(List<Integer> receiptIds);
+
+    /**
+     * Crea el lote, genera un único fichero SEPA para el lote en el directorio
+     * indicado y marca los recibos como emitidos.
+     *
+     * @param receiptIds ids de los recibos pendientes seleccionados.
+     * @param exportDirectory directorio donde se guardará el fichero SEPA.
+     * @return el lote creado, con los recibos y el nombre del fichero generado.
+     */
+    BatchDetails createBatch(List<Integer> receiptIds, Path exportDirectory);
+
     List<BatchSummary> findAllBatches();
 
     BatchDetails findBatch(int batchId);
@@ -111,6 +130,29 @@ public interface ReceiptBatchService {
      * @return los datos de la respuesta simulada.
      */
     BankResponseDetails simulateBankResponse(int batchId, Map<Integer, ReturnReason> returns);
+
+    /**
+     * Comprueba que se puede simular la respuesta del banco para un lote sin
+     * generar ningún fichero.
+     *
+     * @param batchId lote sobre el que se simula la respuesta.
+     * @param returns motivos de devolución indexados por id de recibo.
+     */
+    void validateBankResponse(int batchId, Map<Integer, ReturnReason> returns);
+
+    /**
+     * Simula la respuesta del banco para un lote ya emitido y guarda el fichero
+     * generado en el directorio indicado.
+     *
+     * @param batchId lote sobre el que se simula la respuesta.
+     * @param returns motivos de devolución indexados por id de recibo.
+     * @param exportDirectory directorio donde se guardará el fichero de respuesta.
+     * @return los datos de la respuesta simulada.
+     */
+    BankResponseDetails simulateBankResponse(
+            int batchId,
+            Map<Integer, ReturnReason> returns,
+            Path exportDirectory);
 
     List<ReceiptBatch> findInTimeInterval(LocalDate start, LocalDate end);
 }
