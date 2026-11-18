@@ -1,4 +1,6 @@
-package ips.clubmanagement.model.entity;
+package ips.clubmanagement.model.entity.incident;
+
+import ips.clubmanagement.model.entity.Employee;
 
 import java.time.LocalDateTime;
 import java.util.Objects;

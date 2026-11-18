@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.admin.dashboard;
+package ips.clubmanagement.ui.admin.dashboard.single;
 
 import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.model.entity.Employee;
@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Map;
 
 public class DashboardScreen extends AbstractTerminalScreen<Employee> {
+
+    public final static String SCREEN_NAME = "Detalles únicos";
+
     private JComboBox<Periodicity> periodicityCombo;
     private ThemeAwareDatePicker datePicker;
     private Map<String, AbstractStatsPanel> statsPanelsByAlias;
@@ -32,7 +35,7 @@ public class DashboardScreen extends AbstractTerminalScreen<Employee> {
 
     @Override
     public String getScreenTitle() {
-        return "Panel de control";
+        return SCREEN_NAME;
     }
 
     @Override

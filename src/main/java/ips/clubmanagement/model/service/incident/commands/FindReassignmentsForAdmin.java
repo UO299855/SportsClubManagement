@@ -10,7 +10,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.IncidentChangeType;
+import ips.clubmanagement.model.entity.incident.IncidentChangeType;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.command.Command;
 

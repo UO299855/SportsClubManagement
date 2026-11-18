@@ -129,6 +129,7 @@ public class AppSwingMain {
         panel.add(getInspectDB());
         panel.add(getLaunchEmployeeApp());
         panel.add(getLaunchMemberApp());
+        panel.add(getLaunchAuditorApp());
     }
 
     private JButton getResetDbButton() {
@@ -164,6 +165,16 @@ public class AppSwingMain {
         JButton button = new JButton("Lanzar la aplicación de socios");
         button.addActionListener(event -> {
             var window = new ClubMemberWindow();
+            DialogUtil.setDefaultParent(window);
+            window.setVisible(true);
+        });
+        return button;
+    }
+
+    private JButton getLaunchAuditorApp() {
+        JButton button = new JButton("Lanzar la aplicación de auditores");
+        button.addActionListener(event -> {
+            var window = new AuditorWindow();
             DialogUtil.setDefaultParent(window);
             window.setVisible(true);
         });

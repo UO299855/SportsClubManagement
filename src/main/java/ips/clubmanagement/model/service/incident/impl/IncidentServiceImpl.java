@@ -2,7 +2,8 @@ package ips.clubmanagement.model.service.incident.impl;
 
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.model.entity.Facility;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.Incident;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
@@ -10,6 +11,7 @@ import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
 import ips.clubmanagement.model.service.incident.impl.comands.FindAll;
+import ips.clubmanagement.model.service.incident.impl.comands.FindAllIncidents;
 import ips.clubmanagement.model.service.incident.impl.comands.FindSnapshots;
 
 import java.time.LocalDate;
@@ -93,6 +95,11 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public List<IncidentGateway.IncidentSnapshotDto> findSnapshot(LocalDate start, LocalDate end) {
         return CommandExecutor.execute(new FindSnapshots(start, end));
+    }
+
+    @Override
+    public List<Incident> findAllIncidents() {
+        return CommandExecutor.execute(new FindAllIncidents());
     }
 
     @Override

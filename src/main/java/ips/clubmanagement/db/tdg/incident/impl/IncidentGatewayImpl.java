@@ -3,7 +3,7 @@ package ips.clubmanagement.db.tdg.incident.impl;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.util.PropertiesUtil;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 
 import org.apache.commons.dbutils.QueryRunner;

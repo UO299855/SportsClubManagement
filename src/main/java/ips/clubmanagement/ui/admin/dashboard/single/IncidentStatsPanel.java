@@ -1,12 +1,10 @@
-package ips.clubmanagement.ui.admin.dashboard;
+package ips.clubmanagement.ui.admin.dashboard.single;
 
-import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentRecord;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentSnapshotDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
-import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Side;
@@ -56,18 +54,18 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
     private PieChart statusChart;
     private PieChart facilityChart;
 
-    public IncidentStatsPanel(DashboardScreen screen) {
-        this.dashboardScreen = screen;
+    public IncidentStatsPanel(DashboardScreen dashboardScreen) {
+        this.dashboardScreen = dashboardScreen;
         Platform.runLater(this::initScene);
     }
 
     @Override
-    protected String getTabTitle() {
+    public String getTabTitle() {
         return "Incidencias";
     }
 
     @Override
-    protected void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
+    public void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
         var snapshots = incidentService.findSnapshot(start, end);
         var all = incidentService.findAll();
         if(snapshots.isEmpty()) {

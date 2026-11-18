@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.admin.dashboard;
+package ips.clubmanagement.ui.admin.dashboard.single;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.summary.InfoSummaryService;
@@ -49,12 +49,12 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
     }
 
     @Override
-    protected String getTabTitle() {
+    public String getTabTitle() {
         return "Venta de bonos";
     }
 
     @Override
-    protected void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
+    public void onChange(LocalDate start, LocalDate end, List<PeriodicityMember> periodicityMembers) {
         var optSummary = service.purchaseSummaryForTimeInterval(start, end);
         Platform.runLater(() -> {
             if (optSummary.isEmpty()) {
