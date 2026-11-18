@@ -24,6 +24,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.ui.component.VoucherBalanceTable;
+import ips.clubmanagement.ui.component.DataTermsDialog;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
@@ -80,6 +81,9 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
             request.setEnabled(false);
             request.setToolTipText("La solicitud de modificación aún no está disponible");
             dataActions.add(request);
+            JButton terms = new JButton("Ver términos de uso de mis datos");
+            terms.addActionListener(event -> DataTermsDialog.show(centerPanel));
+            dataActions.add(terms);
             data.add(dataActions, BorderLayout.SOUTH);
         }
         centerPanel.add(data, BorderLayout.NORTH);

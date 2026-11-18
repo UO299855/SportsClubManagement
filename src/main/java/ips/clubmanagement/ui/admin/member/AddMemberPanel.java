@@ -5,6 +5,7 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
+import ips.clubmanagement.ui.component.DataTermsDialog;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 
@@ -25,6 +26,7 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
     private final JCheckBox largeFamilyCheckBox = new JCheckBox("Familia numerosa");
     private final JTextField ibanField = new JTextField(20);
     private final JTextField nifField = new JTextField(20);
+    private final JCheckBox termsCheckBox = new JCheckBox("El socio acepta los términos de uso de sus datos");
 
     public AddMemberPanel(HostPanel<Employee> parent) {
         super(parent);
@@ -43,12 +45,17 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
         form.add(nifField);
         form.add(new JLabel("IBAN (opcional):"));
         form.add(ibanField);
+        form.add(termsCheckBox);
+        JButton termsButton = new JButton("Ver términos de uso");
+        termsButton.addActionListener(event -> DataTermsDialog.show(panel));
+        form.add(termsButton);
         form.add(new JLabel());
         JButton saveButton = new JButton("Guardar");
         saveButton.setEnabled(false);
         DocumentListener listener = new DocumentListener() {
             private void updateSaveButton() {
-                saveButton.setEnabled(!nameField.getText().isBlank() && !nifField.getText().isBlank());
+                saveButton.setEnabled(!nameField.getText().isBlank() && !nifField.getText().isBlank()
+                        && termsCheckBox.isSelected());
             }
 
             @Override
@@ -62,6 +69,8 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
         };
         nameField.getDocument().addDocumentListener(listener);
         nifField.getDocument().addDocumentListener(listener);
+        termsCheckBox.addActionListener(event -> saveButton.setEnabled(!nameField.getText().isBlank()
+                && !nifField.getText().isBlank() && termsCheckBox.isSelected()));
         saveButton.addActionListener(event -> addMember(parent));
         form.add(saveButton);
         panel.add(form);
@@ -79,6 +88,7 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
             member.setLargeFamily(largeFamilyCheckBox.isSelected());
             member.setIban(ibanField.getText().trim());
             member.setNif(nifField.getText().trim());
+            member.setDataTermsAccepted(termsCheckBox.isSelected());
             Factories.service.createMemberService().addMember(member);
 
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "El socio se ha creado correctamente.",
@@ -88,6 +98,7 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
             largeFamilyCheckBox.setSelected(false);
             ibanField.setText("");
             nifField.setText("");
+            termsCheckBox.setSelected(false);
             parent.backToParent();
         } catch (RuntimeException exception) {
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(),
