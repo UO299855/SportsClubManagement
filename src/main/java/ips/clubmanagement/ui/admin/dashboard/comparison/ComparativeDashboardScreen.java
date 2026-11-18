@@ -50,7 +50,8 @@ public class ComparativeDashboardScreen extends AbstractTerminalScreen<Employee>
                 selectedPanel,
                 new ComparativeVoucherUsage(this),
                 new ComparativeReservations(this),
-                new ComparativeReceiptStats(this)
+                new ComparativeReceiptStats(this),
+                new ComparativeIncidentStats(this)
         );
         for(var statsPanel : statsPanels) {
             statsPanel.setOnMemberClickListener(this::handleMemberClick);
