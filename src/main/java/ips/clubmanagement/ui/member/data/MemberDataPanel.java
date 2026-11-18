@@ -75,17 +75,17 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         largeFamily.setEnabled(false);
         fields.add(largeFamily);
         data.add(fields, BorderLayout.CENTER);
+        JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         if (memberView) {
-            JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
             JButton request = new JButton("Solicitar modificación");
             request.setEnabled(false);
             request.setToolTipText("La solicitud de modificación aún no está disponible");
             dataActions.add(request);
-            JButton terms = new JButton("Ver términos de uso de mis datos");
-            terms.addActionListener(event -> DataTermsDialog.show(centerPanel));
-            dataActions.add(terms);
-            data.add(dataActions, BorderLayout.SOUTH);
         }
+        JButton terms = new JButton("Ver términos y condiciones");
+        terms.addActionListener(event -> DataTermsDialog.show(centerPanel));
+        dataActions.add(terms);
+        data.add(dataActions, BorderLayout.SOUTH);
         centerPanel.add(data, BorderLayout.NORTH);
 
         JTabbedPane additionalData = new JTabbedPane();

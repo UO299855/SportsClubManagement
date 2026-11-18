@@ -26,7 +26,7 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
     private final JCheckBox largeFamilyCheckBox = new JCheckBox("Familia numerosa");
     private final JTextField ibanField = new JTextField(20);
     private final JTextField nifField = new JTextField(20);
-    private final JCheckBox termsCheckBox = new JCheckBox("El socio acepta los términos de uso de sus datos");
+    private final JCheckBox termsCheckBox = new JCheckBox("El socio acepta los términos y condiciones");
 
     public AddMemberPanel(HostPanel<Employee> parent) {
         super(parent);
@@ -46,7 +46,7 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
         form.add(new JLabel("IBAN (opcional):"));
         form.add(ibanField);
         form.add(termsCheckBox);
-        JButton termsButton = new JButton("Ver términos de uso");
+        JButton termsButton = new JButton("Ver los términos y condiciones");
         termsButton.addActionListener(event -> DataTermsDialog.show(panel));
         form.add(termsButton);
         form.add(new JLabel());
