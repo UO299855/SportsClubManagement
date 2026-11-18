@@ -7,6 +7,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.ui.ClubManagementWindow;
+import ips.clubmanagement.ui.admin.memberData.DataManagerMenu;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
 import ips.clubmanagement.ui.employee.course.TrainerCoursesPanel;
@@ -48,6 +49,7 @@ public class EmployeePanel extends AbstractSectionPanel<Employee> {
         menuScreens.add(new CreateLeaveRequestPanel(this));
         menuScreens.add(new MyLeaveRequestsPanel(this));
         menuScreens.add(new TrainerCoursesPanel(this));
+        menuScreens.add(new DataManagerMenu(this));
 
         notificationsPanel = new NotificationsPanel(this);
         menuScreens.add(notificationsPanel);
@@ -96,6 +98,10 @@ public class EmployeePanel extends AbstractSectionPanel<Employee> {
 
         if (element instanceof TrainerCoursesPanel) {
             return "Mis cursillos";
+        }
+
+        if (element instanceof DataManagerMenu) {
+            return "Responsable de datos";
         }
 
         if (element instanceof NotificationsPanel) {

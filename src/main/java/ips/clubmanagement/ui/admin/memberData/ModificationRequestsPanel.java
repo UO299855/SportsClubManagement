@@ -14,6 +14,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 import ips.clubmanagement.model.entity.Employee;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 
@@ -23,6 +24,11 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
 
     public ModificationRequestsPanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
+    }
+
+    @Override
+    public boolean isAvailable(Employee employee) {
+        return employee != null && employee.getRole() == Role.DATA_MANAGER;
     }
 
     @Override

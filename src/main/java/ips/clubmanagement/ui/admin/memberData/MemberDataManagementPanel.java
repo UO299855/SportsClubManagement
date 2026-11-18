@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.data.MemberDataPanel;
@@ -25,6 +26,11 @@ public class MemberDataManagementPanel extends AbstractTerminalScreen<Employee> 
 
     public MemberDataManagementPanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
+    }
+
+    @Override
+    public boolean isAvailable(Employee employee) {
+        return employee != null && employee.getRole() == Role.DATA_MANAGER;
     }
 
     @Override

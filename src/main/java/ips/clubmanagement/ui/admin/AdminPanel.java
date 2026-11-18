@@ -15,7 +15,6 @@ import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
 import ips.clubmanagement.ui.admin.leave_request.ManageLeaveRequestsPanel;
 import ips.clubmanagement.ui.admin.map.EmployeeMapScreenAdapter;
 import ips.clubmanagement.ui.admin.member.AddMemberPanel;
-import ips.clubmanagement.ui.admin.memberData.DataManagerMenu;
 import ips.clubmanagement.ui.admin.receipt.ConsultReceiptBatchesPanel;
 import ips.clubmanagement.ui.admin.receipt.ConsultReceiptsPanel;
 import ips.clubmanagement.ui.admin.receipt.CreateReceiptBatchPanel;
@@ -50,7 +49,6 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
         menuElements.add(new DeselectTeamMembers(this));
         menuElements.add(new ManageEmployeesPanel(this));
         menuElements.add(new AddMemberPanel(this));
-        menuElements.add(new DataManagerMenu(this));
         menuElements.add(new ManageCoursesPanel(this));
         menuElements.add(new CreateTeamScreen(this));
         menuElements.add(new ManageLeaveRequestsPanel(this));
@@ -81,7 +79,6 @@ public class AdminPanel extends AbstractSectionPanel<Employee> {
         if (element instanceof DeleteEmployeePanel) return "Eliminar empleados";
         if (element instanceof SeeEmployeeSchedule) return "Horarios de empleados";
         if (element instanceof AddMemberPanel) return "Crear socio";
-        if (element instanceof DataManagerMenu) return "Responsable de datos";
         if (element instanceof ManageCoursesPanel) return "Gestionar cursillos";
         if (element instanceof CreateTeamScreen) return "Crear equipo";
         if (element instanceof ManageLeaveRequestsPanel) return "Gestionar ausencias";

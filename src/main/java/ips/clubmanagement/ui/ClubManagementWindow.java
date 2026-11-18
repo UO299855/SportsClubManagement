@@ -46,7 +46,7 @@ public class ClubManagementWindow extends AbstractAppWindow<Employee> {
     protected String screenToShowFromSelected(Employee selectedEmployee) {
         return switch (selectedEmployee.getRole()) {
             case ADMIN -> AdminPanel.SCREEN_NAME;
-            case EMPLOYEE, TRAINER -> EmployeePanel.SCREEN_NAME;
+            case EMPLOYEE, TRAINER, DATA_MANAGER -> EmployeePanel.SCREEN_NAME;
         };
     }
 
