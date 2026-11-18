@@ -32,6 +32,7 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
     private static final DateTimeFormatter RESERVATION_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private JPanel centerPanel;
+    private final boolean memberView;
     private final JTextField name = new JTextField();
     private final JTextField nif = new JTextField();
     private final JTextField birthDate = new JTextField();
@@ -44,6 +45,12 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
 
     public MemberDataPanel(MemberPanel parent) {
         super(parent);
+        this.memberView = true;
+    }
+
+    public MemberDataPanel() {
+        super(null);
+        this.memberView = false;
     }
 
     @Override
@@ -58,7 +65,7 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         centerPanel = new JPanel(new BorderLayout(10, 15));
         centerPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         JPanel data = new JPanel(new BorderLayout(10, 10));
-        data.setBorder(BorderFactory.createTitledBorder("Mis datos"));
+        data.setBorder(BorderFactory.createTitledBorder(memberView ? "Mis datos" : "Datos"));
         JPanel fields = new JPanel(new GridLayout(0, 2, 10, 10));
         addField(fields, "Nombre:", name);
         addField(fields, "NIF:", nif);
@@ -67,12 +74,14 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         largeFamily.setEnabled(false);
         fields.add(largeFamily);
         data.add(fields, BorderLayout.CENTER);
-        JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton request = new JButton("Solicitar modificación");
-        request.setEnabled(false);
-        request.setToolTipText("La solicitud de modificación aún no está disponible");
-        dataActions.add(request);
-        data.add(dataActions, BorderLayout.SOUTH);
+        if (memberView) {
+            JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            JButton request = new JButton("Solicitar modificación");
+            request.setEnabled(false);
+            request.setToolTipText("La solicitud de modificación aún no está disponible");
+            dataActions.add(request);
+            data.add(dataActions, BorderLayout.SOUTH);
+        }
         centerPanel.add(data, BorderLayout.NORTH);
 
         JTabbedPane additionalData = new JTabbedPane();
@@ -158,7 +167,7 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         try {
             load.run();
         } catch (RuntimeException e) {
-            JOptionPane.showMessageDialog(centerPanel, "No se han podido consultar tus " + description
+            JOptionPane.showMessageDialog(centerPanel, "No se han podido consultar " + description
                     + ".\n" + e.getMessage(), "Error al consultar datos", JOptionPane.ERROR_MESSAGE);
         }
     }
