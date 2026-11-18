@@ -521,7 +521,7 @@ CREATE TABLE reservation_cancellation (
 CREATE TABLE voucher_compensation (
                                       id INT AUTO_INCREMENT PRIMARY KEY,
                                       cancellation_id INT NOT NULL UNIQUE,
-                                      voucher_id INT NOT NULL UNIQUE,
+                                      voucher_id INT NOT NULL,
                                       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                       FOREIGN KEY (cancellation_id) REFERENCES reservation_cancellation(id),
                                       FOREIGN KEY (voucher_id) REFERENCES voucher(id)

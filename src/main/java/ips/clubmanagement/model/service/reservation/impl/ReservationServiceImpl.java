@@ -12,6 +12,7 @@ import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservati
 import ips.clubmanagement.model.service.reservation.impl.commands.CreateReservation;
 import ips.clubmanagement.model.service.reservation.impl.commands.CancelReservation;
 import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
+import ips.clubmanagement.model.service.reservation.impl.commands.FindMemberCancellationOverview;
 import ips.clubmanagement.model.service.reservation.impl.commands.IsTimeSlotFree;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForFacility;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForMember;
@@ -22,50 +23,36 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public ForcedCancellationResult forceCancelReservation(
-            int reservationId,
-            ForcedCancellationReason reason) {
-
-        return CommandExecutor.execute(
-                new ForceCancelReservations(reservationId, reason)
-        );
+            int reservationId, ForcedCancellationReason reason) {
+        return CommandExecutor.execute(new ForceCancelReservations(reservationId, reason));
     }
 
     @Override
     public ForcedCancellationResult forceCancelFacilityReservations(
-            int facilityId,
-            LocalDateTime from,
-            LocalDateTime to,
+            int facilityId, LocalDateTime from, LocalDateTime to,
             ForcedCancellationReason reason) {
-
         return CommandExecutor.execute(
-                new ForceCancelReservations(facilityId, from, to, reason)
-        );
+                new ForceCancelReservations(facilityId, from, to, reason));
     }
 
     @Override
-    public CancellationResult requestCancellation(
-            int reservationId,
-            int memberId) {
-
-        return CommandExecutor.execute(
-                new CancelReservation(reservationId, memberId)
-        );
+    public CancellationOverview findCancellationOverview(int memberId) {
+        return CommandExecutor.execute(new FindMemberCancellationOverview(memberId));
     }
 
     @Override
-    public List<MemberReservationSummary> findMemberReservationSummaries(
-            int memberId) {
+    public CancellationResult requestCancellation(int reservationId, int memberId) {
+        return CommandExecutor.execute(new CancelReservation(reservationId, memberId));
+    }
 
-        return CommandExecutor.execute(
-                new FindMemberReservationSummaries(memberId)
-        );
+    @Override
+    public List<MemberReservationSummary> findMemberReservationSummaries(int memberId) {
+        return CommandExecutor.execute(new FindMemberReservationSummaries(memberId));
     }
 
     @Override
     public List<Reservation> reservationsForMember(int memberId) {
-        return CommandExecutor.execute(
-                new ReservationsForMember(memberId)
-        );
+        return CommandExecutor.execute(new ReservationsForMember(memberId));
     }
 
     @Override
@@ -95,8 +82,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         return CommandExecutor.execute(
                 new CheckReservationCooldown(
-                        facilityId, start, durationHours, memberIds
-                )
+                        facilityId, start, durationHours, memberIds)
         );
     }
 
@@ -118,19 +104,12 @@ public class ReservationServiceImpl implements ReservationService {
             List<Integer> memberIds) {
 
         return CommandExecutor.execute(
-                new CreateReservation(
-                        facilityId, start, durationHours, memberIds
-                )
+                new CreateReservation(facilityId, start, durationHours, memberIds)
         );
     }
 
     @Override
-    public List<Reservation> reservationsForInterval(
-            LocalDate start,
-            LocalDate end) {
-
-        return CommandExecutor.execute(
-                new ReservationsForInteral(start, end)
-        );
+    public List<Reservation> reservationsForInterval(LocalDate start, LocalDate end) {
+        return CommandExecutor.execute(new ReservationsForInteral(start, end));
     }
 }

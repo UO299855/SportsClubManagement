@@ -12,8 +12,6 @@ import ips.clubmanagement.model.service.reservation.ReservationService.Cancellat
 
 import java.sql.Connection;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -62,7 +60,8 @@ public class CancelReservation implements Command<CancellationResult> {
 
         var pending = cancellations.findPending(reservationId, memberId, conn);
         if (pending.isEmpty()) {
-            LocalDateTime blockedUntil = blockedUntil(memberId, conn);
+            LocalDateTime blockedUntil = CancellationBlockPolicy.blockedUntil(
+                    cancellations.findByMember(memberId, conn));
             if (blockedUntil != null && now.isBefore(blockedUntil)) {
                 throw new BusinessException("No puedes cancelar reservas hasta " + blockedUntil);
             }
@@ -142,28 +141,4 @@ public class CancelReservation implements Command<CancellationResult> {
         return refund;
     }
 
-    private LocalDateTime blockedUntil(int member, Connection conn)
-            throws PersistenceException {
-        List<LocalDateTime> completed = new ArrayList<>();
-        for (var item : cancellations.findByMember(member, conn)) {
-            if ("VOLUNTARY".equals(item.reason())
-                    && "COMPLETED".equals(item.status())
-                    && item.resolvedAt() != null) {
-                completed.add(item.resolvedAt());
-            }
-        }
-        completed.sort(Comparator.naturalOrder());
-        LocalDateTime until = null;
-        for (int i = 2; i < completed.size(); i++) {
-            LocalDateTime first = completed.get(i - 2);
-            LocalDateTime third = completed.get(i);
-            if (!third.isAfter(first.plusDays(7))) {
-                LocalDateTime candidate = third.plusDays(7);
-                if (until == null || candidate.isAfter(until)) {
-                    until = candidate;
-                }
-            }
-        }
-        return until;
-    }
 }

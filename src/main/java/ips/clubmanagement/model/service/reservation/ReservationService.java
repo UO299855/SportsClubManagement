@@ -5,6 +5,7 @@ import ips.clubmanagement.model.entity.Reservation;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 public interface ReservationService {
 
@@ -27,45 +28,41 @@ public interface ReservationService {
 
     enum ForcedCancellationReason { MAINTENANCE, COURSE, THIRD_PARTY }
 
-    record ForcedCancellationResult(
-            int cancelledParticipants,
-            int refundedUses,
-            int compensationVouchers
-    ) {}
+    record ForcedCancellationResult(int cancelledParticipants,
+                                    int refundedUses,
+                                    int compensationVouchers) {}
 
     ForcedCancellationResult forceCancelReservation(
-            int reservationId,
-            ForcedCancellationReason reason
-    );
+            int reservationId, ForcedCancellationReason reason);
 
     ForcedCancellationResult forceCancelFacilityReservations(
-            int facilityId,
-            LocalDateTime from,
-            LocalDateTime to,
-            ForcedCancellationReason reason
-    );
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            ForcedCancellationReason reason);
 
-    record CancellationResult(
-            CancellationStatus status,
-            int cancelledParticipants,
-            int refundedUses
-    ) {}
+    record CancellationResult(CancellationStatus status,
+                              int cancelledParticipants,
+                              int refundedUses) {}
 
-    CancellationResult requestCancellation(
-            int reservationId,
-            int memberId
-    );
+    record CancellationOverview(Set<Integer> pendingReservationIds,
+                                LocalDateTime blockedUntil) {
+        public boolean isPending(int reservationId) {
+            return pendingReservationIds.contains(reservationId);
+        }
+
+        public boolean isBlocked(LocalDateTime now) {
+            return blockedUntil != null && now.isBefore(blockedUntil);
+        }
+    }
+
+    CancellationOverview findCancellationOverview(int memberId);
+
+    CancellationResult requestCancellation(int reservationId, int memberId);
 
     List<MemberReservationSummary> findMemberReservationSummaries(int memberId);
 
     List<Reservation> reservationsForMember(int memberId);
-
     List<Reservation> reservationsForFacility(int facilityId);
-
-    List<Reservation> reservationsForInterval(
-            LocalDate start,
-            LocalDate end
-    );
+    List<Reservation> reservationsForInterval(LocalDate start, LocalDate end);
 
     boolean isTimeSlotFree(
             int facilityId,

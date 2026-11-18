@@ -99,6 +99,20 @@ public class VoucherGatewayImpl implements VoucherGateway {
     }
 
     @Override
+    public long countCompensationUsesByVoucherId(
+            int voucherId,
+            Connection conn) throws PersistenceException {
+
+        List<VoucherCompensationCountDto> result = AppDatabase.executeQueryPojo(
+                VoucherCompensationCountDto.class,
+                QUERIES.getProperty("voucher.countCompensationUsesByVoucherId"),
+                conn,
+                voucherId
+        );
+        return result.get(0).bonusUses();
+    }
+
+    @Override
     public int addUse(
             int voucherId,
             int facilityId,

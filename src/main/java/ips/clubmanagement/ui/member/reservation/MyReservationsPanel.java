@@ -25,6 +25,9 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.model.service.reservation.ReservationService.MemberReservationSummary;
+import ips.clubmanagement.model.service.reservation.ReservationService.CancellationOverview;
+import ips.clubmanagement.model.service.reservation.ReservationService.CancellationResult;
+import ips.clubmanagement.model.service.reservation.ReservationService.CancellationStatus;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.member.MemberPanel;
 
@@ -43,6 +46,8 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
     private JPanel mainPanel;
     private JLabel memberLabel;
     private JLabel summaryLabel;
+    private JLabel cancellationLabel;
+    private JButton cancelButton;
     private JComboBox<String> roleFilter;
     private JComboBox<String> dateFilter;
     private DefaultTableModel model;
@@ -51,6 +56,8 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
 
     private List<MemberReservationSummary> reservations = List.of();
     private List<MemberReservationSummary> displayed = List.of();
+    private CancellationOverview cancellationOverview =
+            new CancellationOverview(java.util.Set.of(), null);
 
     public MyReservationsPanel(MemberPanel parent) {
         super(parent);
@@ -103,12 +110,16 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
         top.add(filters, BorderLayout.CENTER);
 
         summaryLabel = new JLabel("Selecciona un socio para ver sus reservas.");
-        top.add(summaryLabel, BorderLayout.SOUTH);
+        cancellationLabel = new JLabel(" ");
+        JPanel counters = new JPanel(new java.awt.GridLayout(2, 1, 0, 3));
+        counters.add(summaryLabel);
+        counters.add(cancellationLabel);
+        top.add(counters, BorderLayout.SOUTH);
         mainPanel.add(top, BorderLayout.NORTH);
 
         model = new DefaultTableModel(new Object[] {
                 "#", "Instalación", "Tipo", "Fecha", "Hora",
-                "Duración", "Mi papel", "Estado", "Participantes"
+                "Duración", "Mi papel", "Estado", "Participantes", "Cancelación"
         }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -135,6 +146,7 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
             }
         });
         table.getColumnModel().getColumn(1).setPreferredWidth(170);
+        table.getColumnModel().getColumn(9).setPreferredWidth(150);
 
         details = new JTextArea(7, 20);
         details.setEditable(false);
@@ -152,6 +164,13 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
         split.setResizeWeight(0.72);
         split.setBorder(BorderFactory.createEmptyBorder());
         mainPanel.add(split, BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        cancelButton = new JButton("Cancelar mi participación");
+        cancelButton.setEnabled(false);
+        cancelButton.addActionListener(e -> requestCancellation());
+        actions.add(cancelButton);
+        mainPanel.add(actions, BorderLayout.SOUTH);
 
         return mainPanel;
     }
@@ -174,15 +193,18 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
     private void loadReservations() {
         if (member == null || member.getId() == null) {
             reservations = List.of();
+            cancellationOverview = new CancellationOverview(java.util.Set.of(), null);
             applyFilters();
             return;
         }
 
         try {
             reservations = service.findMemberReservationSummaries(member.getId());
+            cancellationOverview = service.findCancellationOverview(member.getId());
             applyFilters();
         } catch (RuntimeException ex) {
             reservations = List.of();
+            cancellationOverview = new CancellationOverview(java.util.Set.of(), null);
             applyFilters();
             JOptionPane.showMessageDialog(
                     hostPanel.getParentWindow(),
@@ -238,7 +260,8 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
                     reservation.durationHours() + " h",
                     role(reservation, memberId),
                     status(reservation, now),
-                    reservation.participants().size()
+                    reservation.participants().size(),
+                    cancellationStatus(reservation, now)
             });
         }
 
@@ -257,6 +280,22 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
                         + "   |   Mostrando: " + displayed.size()
         );
 
+        int pendingCount = (int) reservations.stream()
+                .filter(r -> cancellationOverview.isPending(r.id()))
+                .count();
+        if (cancellationOverview.isBlocked(now)) {
+            cancellationLabel.setText("Cancelaciones bloqueadas hasta "
+                    + cancellationOverview.blockedUntil().format(
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                    + ". Puedes seguir reservando y comprando bonos.");
+        } else if (pendingCount > 0) {
+            cancellationLabel.setText("Solicitudes pendientes: " + pendingCount);
+        } else {
+            cancellationLabel.setText("Puedes solicitar cancelar hasta una hora antes del inicio.");
+        }
+
+        cancelButton.setEnabled(false);
+        cancelButton.setText("Cancelar mi participación");
         details.setText(displayed.isEmpty()
                 ? "No hay reservas que cumplan los filtros seleccionados."
                 : "Selecciona una reserva para consultar sus detalles.");
@@ -269,11 +308,13 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
 
         int selected = table.getSelectedRow();
         if (selected < 0) {
+            cancelButton.setEnabled(false);
             return;
         }
 
         int modelRow = table.convertRowIndexToModel(selected);
         if (modelRow < 0 || modelRow >= displayed.size()) {
+            cancelButton.setEnabled(false);
             return;
         }
 
@@ -296,6 +337,81 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
                         + String.join(", ", r.participants())
         );
         details.setCaretPosition(0);
+
+        boolean pending = cancellationOverview.isPending(r.id());
+        boolean available = !r.start().isBefore(LocalDateTime.now().plusHours(1))
+                && !cancellationOverview.isBlocked(LocalDateTime.now());
+        cancelButton.setText(pending
+                ? "Solicitud pendiente"
+                : "Cancelar mi participación");
+        cancelButton.setEnabled(!pending && available);
+    }
+
+    private String cancellationStatus(MemberReservationSummary reservation, LocalDateTime now) {
+        if (cancellationOverview.isPending(reservation.id())) {
+            return "Solicitud pendiente";
+        }
+        if (reservation.start().isBefore(now.plusHours(1))) {
+            return "Fuera de plazo";
+        }
+        return cancellationOverview.isBlocked(now)
+                ? "Bloqueada" : "Disponible";
+    }
+
+    private void requestCancellation() {
+        if (member == null || member.getId() == null) {
+            return;
+        }
+        int selected = table.getSelectedRow();
+        if (selected < 0) {
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(selected);
+        if (modelRow < 0 || modelRow >= displayed.size()) {
+            return;
+        }
+        MemberReservationSummary reservation = displayed.get(modelRow);
+        if (cancellationOverview.isPending(reservation.id())
+                || cancellationOverview.isBlocked(LocalDateTime.now())
+                || reservation.start().isBefore(LocalDateTime.now().plusHours(1))) {
+            JOptionPane.showMessageDialog(mainPanel,
+                    "No puedes solicitar la cancelación de esta reserva en este momento.",
+                    TITLE, JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirmation = JOptionPane.showConfirmDialog(mainPanel,
+                "¿Quieres solicitar la cancelación de tu participación en la reserva #"
+                        + reservation.id() + "?\n"
+                        + "Si el grupo queda por debajo del mínimo, la solicitud quedará pendiente.",
+                "Confirmar cancelación", JOptionPane.YES_NO_OPTION);
+        if (confirmation != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            CancellationResult result = service.requestCancellation(
+                    reservation.id(), member.getId());
+            String message;
+            if (result.status() == CancellationStatus.REQUESTED) {
+                message = "Tu solicitud está pendiente. La reserva se mantendrá hasta que "
+                        + "se cumplan las condiciones para cancelarla.";
+            } else {
+                message = result.cancelledParticipants() == 1
+                        ? "Tu participación se ha cancelado correctamente."
+                        : "Se han cancelado " + result.cancelledParticipants()
+                        + " participaciones del grupo.";
+                message += "\nUsos de bono devueltos: " + result.refundedUses() + ".";
+            }
+            loadReservations();
+            JOptionPane.showMessageDialog(mainPanel, message, TITLE,
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(mainPanel,
+                    "No se ha podido completar la solicitud.\n" + ex.getMessage(),
+                    TITLE, JOptionPane.ERROR_MESSAGE);
+            loadReservations();
+        }
     }
 
     private static String role(MemberReservationSummary r, int memberId) {

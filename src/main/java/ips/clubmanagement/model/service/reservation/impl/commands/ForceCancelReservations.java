@@ -4,14 +4,12 @@ import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.tdg.reservation.ReservationCancellationGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
-import ips.clubmanagement.db.tdg.voucher.VoucherPurchaseGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationResult;
 
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,8 +28,6 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
             Factories.persistence.createReservationCancellationGateway();
     private final VoucherGateway vouchers =
             Factories.persistence.createVoucherGateway();
-    private final VoucherPurchaseGateway purchases =
-            Factories.persistence.createVoucherPurchaseGateway();
 
     public ForceCancelReservations(int reservationId, ForcedCancellationReason reason) {
         if (reservationId <= 0 || reason == null) {
@@ -64,7 +60,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
             ids = List.of(reservationId);
         } else {
             ids = reservations.findOverlappingActiveReservations(
-                    facilityId, from, to, conn).stream()
+                            facilityId, from, to, conn).stream()
                     .map(ReservationGateway.ReservationIdDto::id).toList();
         }
 
@@ -93,7 +89,6 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
             reservations.lockForBooking(target.facilityId(), beforeLock, conn);
             List<Integer> participants = participantIds(id, conn);
 
-            // Todas las operaciones de cada reserva comparten la misma transaccion.
             for (int member : participants) {
                 var source = vouchers.findReservationVoucher(id, member, conn)
                         .orElseThrow(() -> new BusinessException(
@@ -115,10 +110,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
 
                 int cancellationId = cancellations.addCompletedForced(
                         id, member, reason.name(), conn);
-                int purchaseId = purchases.addCompensationPurchase(member, conn);
-                int bonusId = vouchers.add(
-                        purchaseId, source.voucherTypeId(), BigDecimal.ZERO, conn);
-                if (vouchers.addCompensation(cancellationId, bonusId, conn) != 1) {
+                if (vouchers.addCompensation(cancellationId, source.voucherId(), conn) != 1) {
                     throw new BusinessException("No se pudo registrar la compensacion");
                 }
                 if (reservations.removeMember(id, member, conn) != 1) {

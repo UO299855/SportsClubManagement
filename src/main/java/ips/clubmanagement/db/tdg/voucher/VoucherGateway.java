@@ -18,6 +18,7 @@ public interface VoucherGateway {
     ) {}
 
     record VoucherUseCountDto(Long usedUses) {}
+    record VoucherCompensationCountDto(Long bonusUses) {}
 
     record ReservationVoucherDto(Integer voucherId, Integer voucherTypeId) {}
 
@@ -72,6 +73,11 @@ public interface VoucherGateway {
     ) throws PersistenceException;
 
     long countUsesByVoucherId(
+            int voucherId,
+            Connection conn
+    ) throws PersistenceException;
+
+    long countCompensationUsesByVoucherId(
             int voucherId,
             Connection conn
     ) throws PersistenceException;

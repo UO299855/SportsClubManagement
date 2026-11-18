@@ -1767,19 +1767,19 @@ COMMIT;
 -- Garantiza la consistencia referencial con facility (1..6) y club_member (1..10).
 -- =========================================================
 
-INSERT INTO reservation (id, facility_id, start_datetime, duration_hours) VALUES
-                                                                              (1, 5, '2026-01-15 10:00:00', 1),
-                                                                              (2, 4, '2026-02-10 17:00:00', 2),
-                                                                              (3, 1, '2026-03-05 11:00:00', 1),
-                                                                              (4, 6, '2026-04-12 16:00:00', 1),
-                                                                              (5, 2, '2026-05-20 12:00:00', 2),
-                                                                              (6, 5, '2026-06-18 18:00:00', 1),
-                                                                              (7, 4, '2026-07-22 09:00:00', 1),
-                                                                              (8, 6, '2026-08-14 17:00:00', 2),
-                                                                              (9, 1, '2026-09-08 10:00:00', 1),
-                                                                              (10, 5, '2026-10-03 15:00:00', 1),
-                                                                              (11, 2, '2026-11-11 11:00:00', 2),
-                                                                              (12, 4, '2026-12-01 18:00:00', 1);
+INSERT INTO reservation (facility_id, start_datetime, duration_hours) VALUES
+                                                                          (5, '2026-01-15 10:00:00', 1),
+                                                                          (4, '2026-02-10 17:00:00', 2),
+                                                                          (1, '2026-03-05 11:00:00', 1),
+                                                                          (6, '2026-04-12 16:00:00', 1),
+                                                                          (2, '2026-05-20 12:00:00', 2),
+                                                                          (5, '2026-06-18 18:00:00', 1),
+                                                                          (4, '2026-07-22 09:00:00', 1),
+                                                                          (6, '2026-08-14 17:00:00', 2),
+                                                                          (1, '2026-09-08 10:00:00', 1),
+                                                                          (5, '2026-10-03 15:00:00', 1),
+                                                                          (2, '2026-11-11 11:00:00', 2),
+                                                                          (4, '2026-12-01 18:00:00', 1);
 
 INSERT INTO reservation_member (reservation_id, member_id) VALUES
                                                                (1, 1),
@@ -1800,3 +1800,175 @@ INSERT INTO reservation_member (reservation_id, member_id) VALUES
 
 COMMIT;
 
+-- =========================================================
+-- 16. RESERVAS DE PRUEBA - HU 36870
+-- Fechas relativas a CURRENT_DATE para poder probar cancelaciones.
+-- Los escenarios se identifican por el NIF del socio organizador.
+-- =========================================================
+
+INSERT INTO club_member (name, birth_date, large_family, nif) VALUES
+                                                                  ('Cancelación - Individual', '1995-01-15', FALSE, 'HU36870-IND'),
+                                                                  ('Cancelación - Forzosa', '1995-01-15', FALSE, 'HU36870-FORCED'),
+                                                                  ('Cancelación - Grupo 3 A', '1995-01-15', FALSE, 'HU36870-G3A'),
+                                                                  ('Cancelación - Grupo 3 B', '1995-01-15', FALSE, 'HU36870-G3B'),
+                                                                  ('Cancelación - Grupo 3 C', '1995-01-15', FALSE, 'HU36870-G3C'),
+                                                                  ('Cancelación - Grupo 2 A', '1995-01-15', FALSE, 'HU36870-G2A'),
+                                                                  ('Cancelación - Grupo 2 B', '1995-01-15', FALSE, 'HU36870-G2B'),
+                                                                  ('Cancelación - Bloqueado', '1995-01-15', FALSE, 'HU36870-BLOCK'),
+                                                                  ('Cancelación - Otra individual', '1995-01-15', FALSE, 'HU36870-IND2');
+
+INSERT INTO voucher_purchase
+(member_id, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, vt.price, 0.00, 0.00, vt.price
+FROM club_member m
+         JOIN voucher_type vt ON vt.included_uses = 5
+    AND vt.facility_type = CASE
+                               WHEN m.nif IN ('HU36870-G3A', 'HU36870-G3B', 'HU36870-G3C',
+                                              'HU36870-G2A', 'HU36870-G2B') THEN 'PADEL'
+                               WHEN m.nif = 'HU36870-FORCED' THEN 'GYM'
+                               ELSE 'POOL'
+        END
+WHERE m.nif LIKE 'HU36870-%';
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price
+FROM voucher_purchase vp
+         JOIN club_member m ON m.id = vp.member_id
+         JOIN voucher_type vt ON vt.included_uses = 5
+    AND vt.facility_type = CASE
+                               WHEN m.nif IN ('HU36870-G3A', 'HU36870-G3B', 'HU36870-G3C',
+                                              'HU36870-G2A', 'HU36870-G2B') THEN 'PADEL'
+                               WHEN m.nif = 'HU36870-FORCED' THEN 'GYM'
+                               ELSE 'POOL'
+        END
+WHERE m.nif LIKE 'HU36870-%';
+
+-- Reservas futuras: la primera fecha es el siguiente lunes, nunca hoy.
+INSERT INTO reservation
+(facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id,
+       DATEADD('HOUR', scenarios.start_hour,
+               DATEADD('DAY', 8 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE)
+                   + scenarios.day_offset,
+                       CAST(CURRENT_DATE AS TIMESTAMP))),
+       1, organizer.id
+FROM (VALUES
+          ('HU36870-IND', 'Piscina Interior', 0, 9),
+          ('HU36870-FORCED', 'Gimnasio Principal', 0, 10),
+          ('HU36870-G3A', 'Pista de Padel 1', 1, 10),
+          ('HU36870-G2A', 'Pista de Padel 1', 2, 10),
+          ('HU36870-BLOCK', 'Piscina Exterior', 4, 12),
+          ('HU36870-IND2', 'Piscina Interior', 0, 13),
+          ('RESERVA0001', 'Campo de Futbol 7', 3, 10)
+     ) AS scenarios(organizer_nif, facility_name, day_offset, start_hour)
+         JOIN club_member organizer ON organizer.nif = scenarios.organizer_nif
+         JOIN facility f ON f.name = scenarios.facility_name;
+
+-- Participantes de las reservas futuras de prueba.
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, participant.id
+FROM (VALUES
+          ('HU36870-IND', 'HU36870-IND'),
+          ('HU36870-FORCED', 'HU36870-FORCED'),
+          ('HU36870-G3A', 'HU36870-G3A'),
+          ('HU36870-G3A', 'HU36870-G3B'),
+          ('HU36870-G3A', 'HU36870-G3C'),
+          ('HU36870-G2A', 'HU36870-G2A'),
+          ('HU36870-G2A', 'HU36870-G2B'),
+          ('HU36870-BLOCK', 'HU36870-BLOCK'),
+          ('HU36870-IND2', 'HU36870-IND2')
+     ) AS participants(organizer_nif, participant_nif)
+         JOIN club_member organizer ON organizer.nif = participants.organizer_nif
+         JOIN reservation r ON r.organizer_member_id = organizer.id
+    AND r.start_datetime > CURRENT_TIMESTAMP
+         JOIN club_member participant ON participant.nif = participants.participant_nif;
+
+-- Reserva de fútbol con 15 participantes (mínimo 14).
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, participant.id
+FROM reservation r
+         JOIN club_member organizer ON organizer.id = r.organizer_member_id
+         JOIN club_member participant
+              ON participant.nif BETWEEN 'RESERVA0001' AND 'RESERVA0015'
+WHERE organizer.nif = 'RESERVA0001'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+-- Un uso de bono, por socio y reserva, para poder devolver el uso correcto.
+INSERT INTO voucher_use
+(voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, participant.id, CURRENT_TIMESTAMP
+FROM reservation_member rm
+         JOIN reservation r ON r.id = rm.reservation_id
+         JOIN club_member participant ON participant.id = rm.member_id
+         JOIN voucher_purchase vp ON vp.member_id = participant.id
+         JOIN voucher v ON v.purchase_id = vp.id
+         JOIN voucher_type vt ON vt.id = v.voucher_type_id
+         JOIN facility f ON f.id = r.facility_id AND f.type = vt.facility_type
+WHERE participant.nif LIKE 'HU36870-%'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+INSERT INTO voucher_use
+(voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, participant.id, CURRENT_TIMESTAMP
+FROM reservation_member rm
+         JOIN reservation r ON r.id = rm.reservation_id
+         JOIN club_member organizer ON organizer.id = r.organizer_member_id
+         JOIN club_member participant ON participant.id = rm.member_id
+         JOIN voucher_purchase vp ON vp.member_id = participant.id
+         JOIN voucher v ON v.purchase_id = vp.id
+         JOIN voucher_type vt ON vt.id = v.voucher_type_id
+         JOIN facility f ON f.id = r.facility_id AND f.type = vt.facility_type
+WHERE organizer.nif = 'RESERVA0001'
+  AND participant.nif BETWEEN 'RESERVA0001' AND 'RESERVA0015'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+-- Padel con dos participantes: una solicitud pendiente.
+INSERT INTO reservation_cancellation
+(reservation_id, member_id, reason, status, requested_at)
+SELECT r.id, participant.id, 'VOLUNTARY', 'REQUESTED', CURRENT_TIMESTAMP
+FROM reservation r
+         JOIN club_member organizer ON organizer.id = r.organizer_member_id
+         JOIN club_member participant ON participant.nif = 'HU36870-G2A'
+WHERE organizer.nif = 'HU36870-G2A'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+-- Tres cancelaciones ya completadas para probar el bloqueo semanal.
+-- Se realizaron en el último día de apertura anterior a hoy.
+INSERT INTO reservation
+(facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id,
+       DATEADD('HOUR', history.start_hour,
+               DATEADD('DAY',
+                       CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 1
+                                THEN -2 ELSE -1 END,
+                       CAST(CURRENT_DATE AS TIMESTAMP))),
+       1, organizer.id
+FROM (VALUES (11), (13), (15)) AS history(start_hour)
+         JOIN club_member organizer ON organizer.nif = 'HU36870-BLOCK'
+         JOIN facility f ON f.name = 'Piscina Exterior';
+
+-- Los usos de estas reservas quedaron consumidos (cancelación a menos de 12 h).
+INSERT INTO voucher_use
+(voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, member.id,
+       DATEADD('HOUR', -6, r.start_datetime)
+FROM reservation r
+         JOIN club_member member ON member.id = r.organizer_member_id
+         JOIN voucher_purchase vp ON vp.member_id = member.id
+         JOIN voucher v ON v.purchase_id = vp.id
+         JOIN voucher_type vt ON vt.id = v.voucher_type_id
+         JOIN facility f ON f.id = r.facility_id AND f.type = vt.facility_type
+WHERE member.nif = 'HU36870-BLOCK'
+  AND r.start_datetime < CURRENT_TIMESTAMP;
+
+INSERT INTO reservation_cancellation
+(reservation_id, member_id, reason, status, requested_at, resolved_at)
+SELECT r.id, member.id, 'VOLUNTARY', 'COMPLETED',
+       DATEADD('HOUR', -4, r.start_datetime),
+       DATEADD('HOUR', -3, r.start_datetime)
+FROM reservation r
+         JOIN club_member member ON member.id = r.organizer_member_id
+WHERE member.nif = 'HU36870-BLOCK'
+  AND r.start_datetime < CURRENT_TIMESTAMP;
+
+COMMIT;
