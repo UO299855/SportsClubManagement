@@ -65,8 +65,6 @@ public class IncidentAuditorScreen extends AbstractTerminalScreen<Auditor> {
         detailPanel.clearSelection();
         var incidents = this.incidentService.findAllIncidents();
         updateInfo(incidents);
-        System.out.println("Auditing now...");
-        System.out.println(incidents);
     }
 
     private void updateInfo(List<Incident> incidentList) {

@@ -84,7 +84,8 @@ CREATE TABLE club_member (
                              birth_date DATE,
                              large_family BOOLEAN NOT NULL DEFAULT FALSE,
                              iban VARCHAR(34),
-                             nif VARCHAR(20)
+                             nif VARCHAR(20),
+                             created_at TIMESTAMP DEFAULT NOW()
 );
 
 

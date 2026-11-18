@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui.auditor;
 
 import ips.clubmanagement.model.entity.Auditor;
+import ips.clubmanagement.ui.auditor.facilities.FacilityUseScreen;
 import ips.clubmanagement.ui.auditor.incident.IncidentAuditorScreen;
 import ips.clubmanagement.ui.contract.AbstractAppWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
@@ -20,7 +21,8 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     protected List<NavMenuElement<Auditor>> getMenuElements() {
         if(this.screens != null) return this.screens;
         this.screens = List.of(
-                new IncidentAuditorScreen(this)
+                new IncidentAuditorScreen(this),
+                new FacilityUseScreen(this)
         );
         return this.screens;
     }
@@ -28,5 +30,15 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     @Override
     public String getScreenName() {
         return SCREEN_NAME;
+    }
+
+    @Override
+    public boolean useSidebarNavigation() {
+        return true;
+    }
+
+    @Override
+    public String getSidebarUserName(Auditor selected) {
+        return selected == null ? "Sin sesión" : selected.name();
     }
 }
