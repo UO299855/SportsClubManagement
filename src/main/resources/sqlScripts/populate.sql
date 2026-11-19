@@ -792,7 +792,7 @@ VALUES (
        );
 
 -- =========================================================
--- 10. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
+-- 10. SOCIOS, CURSILLOS E INSCRIPCIONES
 -- =========================================================
 
 INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
@@ -918,65 +918,22 @@ VALUES
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)));
 
 
--- Recibos del mes actual. Cada recibo agrupa todos los cursillos del socio ese mes.
-INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
+-- Recibos devueltos por el banco, listos para probar la reemisión.
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status, claim_count)
 VALUES
-    (1, 1, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'GENERATED'),
-    (2, 2, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'ISSUED'),
-    (3, 3, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 50.00, 'ACCEPTED'),
-    (4, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'RETURNED'),
-    (5, 5, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE), 25.00, 'GENERATED');
+    (1, 4, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE),
+     25.00, 'RETURNED', 0),
+    (2, 5,
+     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
+     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+     50.00, 'RETURNED', 0);
 
 INSERT INTO receipt_course (receipt_id, course_id, amount)
 VALUES
-    (1, 1, 25.00),
-    (1, 2, 25.00),
-    (2, 2, 25.00),
-    (2, 3, 25.00),
-    (3, 3, 25.00),
-    (3, 4, 25.00),
-    (4, 4, 25.00),
-    (5, 1, 25.00);
+    (1, 4, 25.00),
+    (2, 1, 25.00),
+    (2, 2, 25.00);
 
-
--- Recibos del mes anterior.
-INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
-VALUES
-    (6, 1,
-     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'GENERATED'),
-    (7, 2,
-     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'ISSUED'),
-    (8, 3,
-     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'ACCEPTED'),
-    (9, 4,
-     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'RETURNED'),
-    (10, 5,
-     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     50.00, 'GENERATED'),
-    -- Recibo del socio 6 generado antes de su inscripción tardía
-    (11, 6,
-     DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
-     DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'GENERATED');
-
-INSERT INTO receipt_course (receipt_id, course_id, amount)
-VALUES
-    (6, 1, 25.00),
-    (7, 2, 25.00),
-    (8, 3, 25.00),
-    (9, 4, 25.00),
-    (10, 1, 25.00),
-    (10, 2, 25.00),
-    (11, 2, 25.00);
 
 -- =========================================================
 -- 10. ENTRENADORES Y CURSILLOS
@@ -1084,15 +1041,15 @@ INSERT INTO club_member (name, birth_date, large_family, iban, nif)
 VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A');
 
 -- Cursillo de natación completo, con cuatro socios en lista de espera.
-INSERT INTO club_member (name, birth_date, large_family, nif) VALUES
-                                                                  ('Alba Romero', '1991-04-12', FALSE, '21000001N'),
-                                                                  ('Sergio Vega', '1987-07-19', FALSE, '21000002J'),
-                                                                  ('Clara Iglesias', '1994-02-08', FALSE, '21000003Z'),
-                                                                  ('Diego Castro', '1989-10-21', FALSE, '21000004S'),
-                                                                  ('Paula Navarro', '1996-03-14', FALSE, '21000005Q'),
-                                                                  ('Andrés Molina', '1990-09-30', FALSE, '21000006V'),
-                                                                  ('Nuria Blanco', '1993-11-05', FALSE, '21000007H'),
-                                                                  ('Rubén Prieto', '1986-06-17', FALSE, '21000008L');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
+                                                                  ('Alba Romero', '1991-04-12', FALSE, 'ES7620770024003102000001', '21000001N'),
+                                                                  ('Sergio Vega', '1987-07-19', FALSE, 'ES7620770024003102000002', '21000002J'),
+                                                                  ('Clara Iglesias', '1994-02-08', FALSE, 'ES7620770024003102000003', '21000003Z'),
+                                                                  ('Diego Castro', '1989-10-21', FALSE, 'ES7620770024003102000004', '21000004S'),
+                                                                  ('Paula Navarro', '1996-03-14', FALSE, 'ES7620770024003102000005', '21000005Q'),
+                                                                  ('Andrés Molina', '1990-09-30', FALSE, 'ES7620770024003102000006', '21000006V'),
+                                                                  ('Nuria Blanco', '1993-11-05', FALSE, 'ES7620770024003102000007', '21000007H'),
+                                                                  ('Rubén Prieto', '1986-06-17', FALSE, 'ES7620770024003102000008', '21000008L');
 
 INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
 SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
@@ -1161,48 +1118,48 @@ VALUES
 -- El socio 54 conserva un unico uso de FOOTBALL.
 -- =========================================================
 
-INSERT INTO club_member (name, birth_date, large_family, nif)
+INSERT INTO club_member (name, birth_date, large_family, iban, nif)
 VALUES
-    ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0001'),
-    ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0002'),
-    ('Reserva 03 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0003'),
-    ('Reserva 04 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0004'),
-    ('Reserva 05 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0005'),
-    ('Reserva 06 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0006'),
-    ('Reserva 07 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0007'),
-    ('Reserva 08 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0008'),
-    ('Reserva 09 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0009'),
-    ('Reserva 10 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0010'),
-    ('Reserva 11 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0011'),
-    ('Reserva 12 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0012'),
-    ('Reserva 13 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0013'),
-    ('Reserva 14 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0014'),
-    ('Reserva 15 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0015'),
-    ('Reserva 16 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0016'),
-    ('Reserva 17 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0017'),
-    ('Reserva 18 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0018'),
-    ('Reserva 19 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0019'),
-    ('Reserva 20 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0020'),
-    ('Reserva 21 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0021'),
-    ('Reserva 22 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0022'),
-    ('Reserva 23 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0023'),
-    ('Reserva 24 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0024'),
-    ('Reserva 25 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0025'),
-    ('Reserva 26 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0026'),
-    ('Reserva 27 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0027'),
-    ('Reserva 28 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0028'),
-    ('Reserva 29 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0029'),
-    ('Reserva 30 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0030'),
-    ('Reserva 31 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0031'),
-    ('Reserva 32 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0032'),
-    ('Reserva 33 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0033'),
-    ('Reserva 34 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0034'),
-    ('Reserva 35 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0035'),
-    ('Reserva 36 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0036'),
-    ('Reserva 37 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0037'),
-    ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0038'),
-    ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'RESERVA0039'),
-    ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'RESERVA0040');
+    ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000001', 'RESERVA0001'),
+    ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000002', 'RESERVA0002'),
+    ('Reserva 03 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000003', 'RESERVA0003'),
+    ('Reserva 04 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000004', 'RESERVA0004'),
+    ('Reserva 05 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000005', 'RESERVA0005'),
+    ('Reserva 06 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000006', 'RESERVA0006'),
+    ('Reserva 07 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000007', 'RESERVA0007'),
+    ('Reserva 08 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000008', 'RESERVA0008'),
+    ('Reserva 09 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000009', 'RESERVA0009'),
+    ('Reserva 10 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000010', 'RESERVA0010'),
+    ('Reserva 11 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000011', 'RESERVA0011'),
+    ('Reserva 12 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000012', 'RESERVA0012'),
+    ('Reserva 13 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000013', 'RESERVA0013'),
+    ('Reserva 14 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000014', 'RESERVA0014'),
+    ('Reserva 15 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000015', 'RESERVA0015'),
+    ('Reserva 16 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000016', 'RESERVA0016'),
+    ('Reserva 17 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000017', 'RESERVA0017'),
+    ('Reserva 18 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000018', 'RESERVA0018'),
+    ('Reserva 19 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000019', 'RESERVA0019'),
+    ('Reserva 20 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000020', 'RESERVA0020'),
+    ('Reserva 21 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000021', 'RESERVA0021'),
+    ('Reserva 22 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000022', 'RESERVA0022'),
+    ('Reserva 23 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000023', 'RESERVA0023'),
+    ('Reserva 24 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000024', 'RESERVA0024'),
+    ('Reserva 25 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000025', 'RESERVA0025'),
+    ('Reserva 26 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000026', 'RESERVA0026'),
+    ('Reserva 27 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000027', 'RESERVA0027'),
+    ('Reserva 28 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000028', 'RESERVA0028'),
+    ('Reserva 29 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000029', 'RESERVA0029'),
+    ('Reserva 30 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000030', 'RESERVA0030'),
+    ('Reserva 31 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000031', 'RESERVA0031'),
+    ('Reserva 32 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000032', 'RESERVA0032'),
+    ('Reserva 33 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000033', 'RESERVA0033'),
+    ('Reserva 34 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000034', 'RESERVA0034'),
+    ('Reserva 35 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000035', 'RESERVA0035'),
+    ('Reserva 36 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000036', 'RESERVA0036'),
+    ('Reserva 37 - Sin bonos', '1999-06-15', FALSE, 'ES9121000418450200000037', 'RESERVA0037'),
+    ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'ES9121000418450200000038', 'RESERVA0038'),
+    ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'ES9121000418450200000039', 'RESERVA0039'),
+    ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'ES9121000418450200000040', 'RESERVA0040');
 
 
 -- Compras de prueba solo de socios RESERVA; nunca se asignan por ID autogenerado.
@@ -1288,36 +1245,36 @@ WHERE m.nif = 'RESERVA0040';
 INSERT INTO voucher_purchase
 (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
 VALUES
-    (2, DATEADD('MINUTE', 615, DATEADD('DAY', -352, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #1 Laura Martínez, 1 bono(s)
-    (11, DATEADD('MINUTE', 1120, DATEADD('DAY', -341, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #2 Socio menor y familia numerosa, 1 bono(s)
-    (5, DATEADD('MINUTE', 545, DATEADD('DAY', -330, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #3 David Fernández, 2 bono(s)
-    (8, DATEADD('MINUTE', 1160, DATEADD('DAY', -318, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #4 Marta Ruiz, 1 bono(s)
-    (13, DATEADD('MINUTE', 720, DATEADD('DAY', -305, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #5 Socio mayor, 2 bono(s)
-    (1, DATEADD('MINUTE', 1050, DATEADD('DAY', -291, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #6 Carlos García, 1 bono(s)
-    (9, DATEADD('MINUTE', 670, DATEADD('DAY', -280, CAST(CURRENT_DATE AS TIMESTAMP))), 10.00, 5.00, 5.00, 9.03), -- #7 Pablo Díaz, 2 bono(s)
-    (14, DATEADD('MINUTE', 645, DATEADD('DAY', -266, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #8 Socio familia numerosa, 1 bono(s)
-    (4, DATEADD('MINUTE', 985, DATEADD('DAY', -252, CAST(CURRENT_DATE AS TIMESTAMP))), 24.00, 10.00, 0.00, 21.60), -- #9 Ana Sánchez, 4 bono(s)
-    (6, DATEADD('MINUTE', 530, DATEADD('DAY', -240, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #10 Lucía Pérez, 1 bono(s)
-    (12, DATEADD('MINUTE', 815, DATEADD('DAY', -227, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #11 Socio adulto, 1 bono(s)
-    (7, DATEADD('MINUTE', 1085, DATEADD('DAY', -214, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #12 Javier Gómez, 2 bono(s)
-    (3, DATEADD('MINUTE', 620, DATEADD('DAY', -200, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #13 Miguel López, 1 bono(s)
-    (10, DATEADD('MINUTE', 1185, DATEADD('DAY', -186, CAST(CURRENT_DATE AS TIMESTAMP))), 15.00, 5.00, 0.00, 14.25), -- #14 Elena Moreno, 3 bono(s)
-    (11, DATEADD('MINUTE', 570, DATEADD('DAY', -172, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #15 Socio menor y familia numerosa, 1 bono(s)
-    (2, DATEADD('MINUTE', 1030, DATEADD('DAY', -159, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #16 Laura Martínez, 1 bono(s)
-    (13, DATEADD('MINUTE', 735, DATEADD('DAY', -145, CAST(CURRENT_DATE AS TIMESTAMP))), 31.00, 5.00, 5.00, 27.98), -- #17 Socio mayor, 3 bono(s)
-    (5, DATEADD('MINUTE', 715, DATEADD('DAY', -131, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #18 David Fernández, 1 bono(s)
-    (8, DATEADD('MINUTE', 1110, DATEADD('DAY', -118, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 0.00, 17.10), -- #19 Marta Ruiz, 2 bono(s)
-    (14, DATEADD('MINUTE', 600, DATEADD('DAY', -104, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #20 Socio familia numerosa, 2 bono(s)
-    (1, DATEADD('MINUTE', 580, DATEADD('DAY', -92, CAST(CURRENT_DATE AS TIMESTAMP))), 52.00, 10.00, 5.00, 44.46), -- #21 Carlos García, 4 bono(s)
-    (12, DATEADD('MINUTE', 1010, DATEADD('DAY', -79, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 0.00, 5.00), -- #22 Socio adulto, 1 bono(s)
-    (9, DATEADD('MINUTE', 1150, DATEADD('DAY', -66, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #23 Pablo Díaz, 2 bono(s)
-    (6, DATEADD('MINUTE', 765, DATEADD('DAY', -53, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #24 Lucía Pérez, 1 bono(s)
-    (4, DATEADD('MINUTE', 1075, DATEADD('DAY', -41, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 0.00, 24.70), -- #25 Ana Sánchez, 2 bono(s)
-    (7, DATEADD('MINUTE', 635, DATEADD('DAY', -30, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #26 Javier Gómez, 1 bono(s)
-    (13, DATEADD('MINUTE', 1095, DATEADD('DAY', -22, CAST(CURRENT_DATE AS TIMESTAMP))), 27.00, 5.00, 5.00, 24.37), -- #27 Socio mayor, 3 bono(s)
-    (10, DATEADD('MINUTE', 685, DATEADD('DAY', -14, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #28 Elena Moreno, 1 bono(s)
-    (3, DATEADD('MINUTE', 965, DATEADD('DAY', -9, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #29 Miguel López, 1 bono(s)
-    (11, DATEADD('MINUTE', 830, DATEADD('DAY', -4, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 10.00, 15.39); -- #30 Socio menor y familia numerosa, 2 bono(s)
+    (2, DATEADD('MINUTE', 615, DATEADD('DAY', -350, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #1 Laura Martínez
+    (11, DATEADD('MINUTE', 1120, DATEADD('DAY', -337, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #2 Socio menor y familia numerosa
+    (5, DATEADD('MINUTE', 545, DATEADD('DAY', -322, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #3 David Fernández
+    (8, DATEADD('MINUTE', 1160, DATEADD('DAY', -310, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #4 Marta Ruiz
+    (13, DATEADD('MINUTE', 720, DATEADD('DAY', -295, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #5 Socio mayor
+    (1, DATEADD('MINUTE', 1050, DATEADD('DAY', -280, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #6 Carlos García
+    (9, DATEADD('MINUTE', 670, DATEADD('DAY', -265, CAST(CURRENT_DATE AS TIMESTAMP))), 10.00, 5.00, 5.00, 9.03), -- #7 Pablo Díaz
+    (14, DATEADD('MINUTE', 645, DATEADD('DAY', -250, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #8 Socio familia numerosa
+    (4, DATEADD('MINUTE', 985, DATEADD('DAY', -235, CAST(CURRENT_DATE AS TIMESTAMP))), 24.00, 10.00, 0.00, 21.60), -- #9 Ana Sánchez
+    (6, DATEADD('MINUTE', 530, DATEADD('DAY', -220, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #10 Lucía Pérez
+    (12, DATEADD('MINUTE', 815, DATEADD('DAY', -205, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #11 Socio adulto
+    (7, DATEADD('MINUTE', 1085, DATEADD('DAY', -190, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #12 Javier Gómez
+    (3, DATEADD('MINUTE', 620, DATEADD('DAY', -175, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #13 Miguel López
+    (10, DATEADD('MINUTE', 1185, DATEADD('DAY', -160, CAST(CURRENT_DATE AS TIMESTAMP))), 15.00, 5.00, 0.00, 14.25), -- #14 Elena Moreno
+    (11, DATEADD('MINUTE', 570, DATEADD('DAY', -145, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #15 Socio menor y familia numerosa
+    (2, DATEADD('MINUTE', 1030, DATEADD('DAY', -130, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #16 Laura Martínez
+    (13, DATEADD('MINUTE', 735, DATEADD('DAY', -115, CAST(CURRENT_DATE AS TIMESTAMP))), 31.00, 5.00, 5.00, 27.98), -- #17 Socio mayor
+    (5, DATEADD('MINUTE', 715, DATEADD('DAY', -100, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #18 David Fernández
+    (8, DATEADD('MINUTE', 1110, DATEADD('DAY', -85, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 0.00, 17.10), -- #19 Marta Ruiz
+    (14, DATEADD('MINUTE', 600, DATEADD('DAY', -70, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #20 Socio familia numerosa
+    (1, DATEADD('MINUTE', 580, DATEADD('DAY', -55, CAST(CURRENT_DATE AS TIMESTAMP))), 52.00, 10.00, 5.00, 44.46), -- #21 Carlos García
+    (12, DATEADD('MINUTE', 1010, DATEADD('DAY', -45, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 0.00, 5.00), -- #22 Socio adulto
+    (9, DATEADD('MINUTE', 1150, DATEADD('DAY', -35, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #23 Pablo Díaz
+    (6, DATEADD('MINUTE', 765, DATEADD('DAY', -28, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #24 Lucía Pérez
+    (4, DATEADD('MINUTE', 1075, DATEADD('DAY', -21, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 0.00, 24.70), -- #25 Ana Sánchez
+    (7, DATEADD('MINUTE', 635, DATEADD('DAY', -15, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #26 Javier Gómez
+    (13, DATEADD('MINUTE', 1095, DATEADD('DAY', -10, CAST(CURRENT_DATE AS TIMESTAMP))), 27.00, 5.00, 5.00, 24.37), -- #27 Socio mayor
+    (10, DATEADD('MINUTE', 685, DATEADD('DAY', -7, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #28 Elena Moreno
+    (3, DATEADD('MINUTE', 965, DATEADD('DAY', -4, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #29 Miguel López
+    (11, DATEADD('MINUTE', 830, DATEADD('DAY', -1, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 10.00, 15.39); -- #30 Socio menor y familia numerosa
 
 INSERT INTO voucher
 (purchase_id, voucher_type_id, unit_price)

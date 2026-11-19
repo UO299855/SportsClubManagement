@@ -27,6 +27,7 @@ public class ReceiptCreator {
         receipt.setValueDate(dto.valueDate());
         receipt.setAmount(dto.amount());
         receipt.setStatus(ReceiptStatus.valueOf(dto.status()));
+        receipt.setClaimCount(dto.claimCount());
         receipt.setCourses(coursesFromDtos(courseLines));
         return receipt;
     }

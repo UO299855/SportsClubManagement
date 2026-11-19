@@ -78,7 +78,8 @@ public class SimulateBankResponse implements Command<BankResponseDetails> {
                                 receipt.emissionDate(),
                                 receipt.valueDate(),
                                 receipt.amount(),
-                                status
+                                status,
+                                receipt.claimCount()
                         ),
                         conn
                 );

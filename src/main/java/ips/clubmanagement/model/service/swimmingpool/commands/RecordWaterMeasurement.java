@@ -4,13 +4,12 @@ package ips.clubmanagement.model.service.swimmingpool.commands;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.incident.commands.CreateIncident;
 
 import java.sql.Connection;
-import java.util.List;
 
 public class RecordWaterMeasurement implements Command<Employee> {
 

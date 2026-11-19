@@ -32,9 +32,6 @@ public class ClubMemberWindow extends AbstractAppWindow<Member> {
         if(this.memberCombo != null) return this.memberCombo;
         this.memberCombo = new JComboBox<>();
         ComboUtil.setComboBoxDisplay(memberCombo, Member::getName);
-        memberCombo.addActionListener((event) -> {
-            getLoginButton().setEnabled(true);
-        });
         return memberCombo;
     }
 

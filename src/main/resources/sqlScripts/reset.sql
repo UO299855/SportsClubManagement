@@ -86,7 +86,8 @@ CREATE TABLE club_member (
                              birth_date DATE,
                              large_family BOOLEAN NOT NULL DEFAULT FALSE,
                              iban VARCHAR(34),
-                             nif VARCHAR(20)
+                             nif VARCHAR(20),
+                             created_at TIMESTAMP DEFAULT NOW()
 );
 
 
@@ -361,7 +362,9 @@ CREATE TABLE receipt (
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL,
-                         UNIQUE (member_id, value_date),
+                         claim_count INT NOT NULL DEFAULT 0,
+                         CHECK (claim_count >= 0),
+                         UNIQUE (member_id, value_date, claim_count),
                          FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
 

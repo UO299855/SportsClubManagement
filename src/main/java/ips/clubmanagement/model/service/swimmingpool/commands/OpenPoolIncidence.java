@@ -2,7 +2,7 @@
 package ips.clubmanagement.model.service.swimmingpool.commands;
 
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.entity.WaterMeasurement;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.incident.commands.CreateIncident;

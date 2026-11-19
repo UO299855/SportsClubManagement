@@ -62,6 +62,9 @@ public abstract class AbstractAppWindow<T> extends JFrame {
 
         // Combo and button setup
         JComboBox<T> combo = getLoginCombo();
+        combo.addActionListener((event) -> {
+            getLoginButton().setEnabled(true);
+        });
         combo.setMaximumSize(new Dimension(320, 38));
         combo.setPreferredSize(new Dimension(320, 38));
         combo.setAlignmentX(Component.CENTER_ALIGNMENT);

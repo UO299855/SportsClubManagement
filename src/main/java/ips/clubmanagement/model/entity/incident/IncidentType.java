@@ -1,4 +1,4 @@
-package ips.clubmanagement.model.entity;
+package ips.clubmanagement.model.entity.incident;
 
 public enum IncidentType {
     FACILITIES("Instalaciones"),
@@ -10,5 +10,10 @@ public enum IncidentType {
 
     IncidentType(String displayName) {
         this.displayName = displayName;
+    }
+
+    @Override
+    public String toString() {
+        return this.displayName;
     }
 }
