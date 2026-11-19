@@ -1763,16 +1763,16 @@ COMMIT;
 -- Los escenarios se identifican por el NIF del socio organizador.
 -- =========================================================
 
-INSERT INTO club_member (name, birth_date, large_family, nif) VALUES
-                                                                  ('Cancelación - Individual', '1995-01-15', FALSE, 'HU36870-IND'),
-                                                                  ('Cancelación - Forzosa', '1995-01-15', FALSE, 'HU36870-FORCED'),
-                                                                  ('Cancelación - Grupo 3 A', '1995-01-15', FALSE, 'HU36870-G3A'),
-                                                                  ('Cancelación - Grupo 3 B', '1995-01-15', FALSE, 'HU36870-G3B'),
-                                                                  ('Cancelación - Grupo 3 C', '1995-01-15', FALSE, 'HU36870-G3C'),
-                                                                  ('Cancelación - Grupo 2 A', '1995-01-15', FALSE, 'HU36870-G2A'),
-                                                                  ('Cancelación - Grupo 2 B', '1995-01-15', FALSE, 'HU36870-G2B'),
-                                                                  ('Cancelación - Bloqueado', '1995-01-15', FALSE, 'HU36870-BLOCK'),
-                                                                  ('Cancelación - Otra individual', '1995-01-15', FALSE, 'HU36870-IND2');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
+    ('Cancelación - Individual', '1995-01-15', FALSE, 'ES4000000000013687000001', 'HU36870-IND'),
+    ('Cancelación - Forzosa', '1995-01-15', FALSE, 'ES9100000000063687000002', 'HU36870-FORCED'),
+    ('Cancelación - Grupo 3 A', '1995-01-15', FALSE, 'ES4800000000003687000003', 'HU36870-G3A'),
+    ('Cancelación - Grupo 3 B', '1995-01-15', FALSE, 'ES0200000000053687000004', 'HU36870-G3B'),
+    ('Cancelación - Grupo 3 C', '1995-01-15', FALSE, 'ES9100000000003687000005', 'HU36870-G3C'),
+    ('Cancelación - Grupo 2 A', '1995-01-15', FALSE, 'ES1000000000043687000006', 'HU36870-G2A'),
+    ('Cancelación - Grupo 2 B', '1995-01-15', FALSE, 'ES6100000000093687000007', 'HU36870-G2B'),
+    ('Cancelación - Bloqueado', '1995-01-15', FALSE, 'ES1800000000033687000008', 'HU36870-BLOCK'),
+    ('Cancelación - Otra individual', '1995-01-15', FALSE, 'ES6900000000083687000009', 'HU36870-IND2');
 
 INSERT INTO voucher_purchase
 (member_id, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
