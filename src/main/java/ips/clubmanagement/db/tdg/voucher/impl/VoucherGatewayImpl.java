@@ -99,6 +99,20 @@ public class VoucherGatewayImpl implements VoucherGateway {
     }
 
     @Override
+    public long countCompensationUsesByVoucherId(
+            int voucherId,
+            Connection conn) throws PersistenceException {
+
+        List<VoucherCompensationCountDto> result = AppDatabase.executeQueryPojo(
+                VoucherCompensationCountDto.class,
+                QUERIES.getProperty("voucher.countCompensationUsesByVoucherId"),
+                conn,
+                voucherId
+        );
+        return result.get(0).bonusUses();
+    }
+
+    @Override
     public int addUse(
             int voucherId,
             int facilityId,
@@ -109,6 +123,51 @@ public class VoucherGatewayImpl implements VoucherGateway {
                 conn,
                 voucherId,
                 facilityId
+        );
+    }
+
+    @Override
+    public Optional<ReservationVoucherDto> findReservationVoucher(
+            int reservationId, int memberId, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeQueryPojo(
+                ReservationVoucherDto.class,
+                QUERIES.getProperty("voucher.findReservationVoucher"),
+                conn, reservationId, memberId).stream().findFirst();
+    }
+
+    @Override
+    public int addCompensation(int cancellationId, int voucherId,
+                               Connection conn) throws PersistenceException {
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.insertCompensation"),
+                conn, cancellationId, voucherId);
+    }
+
+    @Override
+    public int refundReservationUse(int reservationId, int memberId,
+                                    Connection conn) throws PersistenceException {
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.refundReservationUse"),
+                conn, reservationId, memberId
+        );
+    }
+
+    @Override
+    public int addReservationUse(
+            int voucherId,
+            int facilityId,
+            int reservationId,
+            int memberId,
+            Connection conn) throws PersistenceException {
+
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("voucher.insertReservationUse"),
+                conn,
+                voucherId,
+                facilityId,
+                reservationId,
+                memberId
         );
     }
 }

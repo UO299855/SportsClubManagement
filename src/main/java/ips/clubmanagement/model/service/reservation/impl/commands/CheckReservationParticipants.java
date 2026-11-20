@@ -59,6 +59,15 @@ public class CheckReservationParticipants implements Command<Boolean> {
                 facility.type(), facility.capacity(), memberIds.size());
     }
 
+    static int minimumParticipants(String facilityType) {
+        return switch (facilityType) {
+            case "POOL", "GYM" -> 1;
+            case "PADEL" -> 2;
+            case "FOOTBALL" -> 14;
+            default -> throw new BusinessException("Tipo de instalación desconocido: " + facilityType);
+        };
+    }
+
     static boolean hasValidParticipantCount(
             String facilityType,
             Integer capacity,
@@ -69,10 +78,10 @@ public class CheckReservationParticipants implements Command<Boolean> {
             return false;
         }
 
-        return switch (facilityType) {
+        return participantCount >= minimumParticipants(facilityType) && switch (facilityType) {
             case "POOL", "GYM" -> participantCount == 1;
-            case "PADEL" -> participantCount >= 2 && participantCount <= 4;
-            case "FOOTBALL" -> participantCount >= 14 && participantCount <= 32;
+            case "PADEL" -> participantCount <= 4;
+            case "FOOTBALL" -> participantCount <= 32;
             default -> false;
         };
     }

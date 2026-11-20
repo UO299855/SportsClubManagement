@@ -22,6 +22,14 @@ public class VoucherPurchaseGatewayImpl
             );
 
     @Override
+    public int addCompensationPurchase(int memberId, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeInsert(
+                QUERIES.getProperty("voucherPurchase.insertCompensation"),
+                conn, memberId);
+    }
+
+    @Override
     public int add(
             int memberId,
             BigDecimal subtotal,

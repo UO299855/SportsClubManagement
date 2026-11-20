@@ -5,8 +5,7 @@ import ips.clubmanagement.model.entity.Reservation;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-
-import ips.clubmanagement.model.entity.Reservation;
+import java.util.Set;
 
 public interface ReservationService {
 
@@ -25,7 +24,51 @@ public interface ReservationService {
         }
     }
 
-    // Incluye reservas organizadas por el socio y reservas en las que participa.
+    enum CancellationStatus {
+        REQUESTED, COMPLETED;
+
+        public static boolean withinDeadline(LocalDateTime start, LocalDateTime now) {
+            return !start.isBefore(now.plusHours(1));
+        }
+    }
+
+    enum ForcedCancellationReason { MAINTENANCE, COURSE, THIRD_PARTY }
+
+    record ForcedCancellationResult(int cancelledParticipants,
+                                    int refundedUses,
+                                    int compensationUses) {}
+
+    ForcedCancellationResult forceCancelReservation(
+            int reservationId, ForcedCancellationReason reason);
+
+    ForcedCancellationResult forceCancelFacilityReservations(
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            ForcedCancellationReason reason);
+
+    record CancellationResult(CancellationStatus status,
+                              int cancelledParticipants,
+                              int refundedUses) {}
+
+    record CancellationOverview(Set<Integer> pendingReservationIds,
+                                Set<Integer> groupPendingReservationIds,
+                                LocalDateTime blockedUntil) {
+        public boolean isPending(int reservationId) {
+            return pendingReservationIds.contains(reservationId);
+        }
+
+        public boolean hasGroupRequest(int reservationId) {
+            return groupPendingReservationIds.contains(reservationId);
+        }
+
+        public boolean isBlocked(LocalDateTime now) {
+            return blockedUntil != null && now.isBefore(blockedUntil);
+        }
+    }
+
+    CancellationOverview findCancellationOverview(int memberId);
+
+    CancellationResult requestCancellation(int reservationId, int memberId);
+
     List<MemberReservationSummary> findMemberReservationSummaries(int memberId);
 
     List<Reservation> reservationsForMember(int memberId);
@@ -38,7 +81,6 @@ public interface ReservationService {
             int durationHours
     );
 
-    // Check the two-hour limit per facility type in every 24-hour window
     boolean checkReservationTimeLimit(
             int facilityId,
             LocalDateTime start,
@@ -51,7 +93,6 @@ public interface ReservationService {
             List<Integer> memberIds
     );
 
-    // Save a reservation and consume voucher uses
     int createReservation(
             int facilityId,
             LocalDateTime start,

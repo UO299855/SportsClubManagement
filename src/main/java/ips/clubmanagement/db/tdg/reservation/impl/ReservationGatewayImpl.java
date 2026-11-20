@@ -21,6 +21,46 @@ public class ReservationGatewayImpl implements ReservationGateway {
             "src/main/resources/queries/reservation.properties");
 
     @Override
+    public java.util.Optional<CancellationReservationDto> findForCancellation(
+            int reservationId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(
+                CancellationReservationDto.class,
+                QUERIES.getProperty("reservation.findForCancellation"),
+                conn, reservationId
+        ).stream().findFirst();
+    }
+
+    @Override
+    public List<ReservationIdDto> findOverlappingActiveReservations(
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            Connection conn) throws PersistenceException {
+        lockRow(QUERIES.getProperty("reservation.lockFacility"), facilityId, conn);
+        return AppDatabase.executeQueryPojo(
+                ReservationIdDto.class,
+                QUERIES.getProperty("reservation.findOverlappingActive"),
+                conn, facilityId, Timestamp.valueOf(to), Timestamp.valueOf(from));
+    }
+
+    @Override
+    public List<ParticipantDto> findParticipants(
+            int reservationId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(
+                ParticipantDto.class,
+                QUERIES.getProperty("reservation.findParticipants"),
+                conn, reservationId
+        );
+    }
+
+    @Override
+    public int removeMember(int reservationId, int memberId,
+                            Connection conn) throws PersistenceException {
+        return AppDatabase.executeUpdate(
+                QUERIES.getProperty("reservation.removeMember"),
+                conn, reservationId, memberId
+        );
+    }
+
+    @Override
     public List<MemberReservationRowDto> findMemberReservationRows(
             int memberId, Connection conn) throws PersistenceException {
 
@@ -83,12 +123,10 @@ public class ReservationGatewayImpl implements ReservationGateway {
     public void lockForBooking(int facilityId, List<Integer> memberIds,
                                Connection conn) throws PersistenceException {
 
-        // Consistent lock order prevents circular waits
+        lockRow(QUERIES.getProperty("reservation.lockFacility"), facilityId, conn);
         for (Integer memberId : memberIds.stream().sorted().toList()) {
             lockRow(QUERIES.getProperty("reservation.lockMember"), memberId, conn);
         }
-
-        lockRow(QUERIES.getProperty("reservation.lockFacility"), facilityId, conn);
     }
 
     private void lockRow(String query, int id, Connection conn)
@@ -109,10 +147,9 @@ public class ReservationGatewayImpl implements ReservationGateway {
 
     @Override
     public int add(int facilityId, LocalDateTime start,
-            int durationHours,
-            Connection conn) throws PersistenceException {
+                   int durationHours,
+                   Connection conn) throws PersistenceException {
 
-        // Save the reservation and get its ID
         return AppDatabase.executeInsert(
                 QUERIES.getProperty("reservation.insert"),
                 conn,
@@ -124,9 +161,8 @@ public class ReservationGatewayImpl implements ReservationGateway {
 
     @Override
     public int addMember(int reservationId, int memberId,
-            Connection conn) throws PersistenceException {
+                         Connection conn) throws PersistenceException {
 
-        // Store one participant for this reservation
         return AppDatabase.executeUpdate(
                 QUERIES.getProperty("reservation.insertMember"),
                 conn,
