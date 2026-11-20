@@ -34,6 +34,7 @@ public class ReservationGatewayImpl implements ReservationGateway {
     public List<ReservationIdDto> findOverlappingActiveReservations(
             int facilityId, LocalDateTime from, LocalDateTime to,
             Connection conn) throws PersistenceException {
+        lockRow(QUERIES.getProperty("reservation.lockFacility"), facilityId, conn);
         return AppDatabase.executeQueryPojo(
                 ReservationIdDto.class,
                 QUERIES.getProperty("reservation.findOverlappingActive"),
@@ -122,11 +123,10 @@ public class ReservationGatewayImpl implements ReservationGateway {
     public void lockForBooking(int facilityId, List<Integer> memberIds,
                                Connection conn) throws PersistenceException {
 
+        lockRow(QUERIES.getProperty("reservation.lockFacility"), facilityId, conn);
         for (Integer memberId : memberIds.stream().sorted().toList()) {
             lockRow(QUERIES.getProperty("reservation.lockMember"), memberId, conn);
         }
-
-        lockRow(QUERIES.getProperty("reservation.lockFacility"), facilityId, conn);
     }
 
     private void lockRow(String query, int id, Connection conn)

@@ -11,6 +11,7 @@ import ips.clubmanagement.model.service.reservation.ReservationService.Cancellat
 import ips.clubmanagement.model.service.reservation.ReservationService.CancellationStatus;
 
 import java.sql.Connection;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ public class CancelReservation implements Command<CancellationResult> {
 
     private final int reservationId;
     private final int memberId;
+    private final Clock clock;
 
     private final ReservationGateway reservations =
             Factories.persistence.createReservationGateway();
@@ -30,6 +32,11 @@ public class CancelReservation implements Command<CancellationResult> {
             Factories.persistence.createVoucherGateway();
 
     public CancelReservation(int reservationId, int memberId) {
+        this(reservationId, memberId, Clock.systemDefaultZone());
+    }
+
+    CancelReservation(int reservationId, int memberId, Clock clock) {
+        this.clock = clock;
         if (reservationId <= 0 || memberId <= 0) {
             throw new IllegalArgumentException("Invalid reservation or member id");
         }
@@ -53,20 +60,21 @@ public class CancelReservation implements Command<CancellationResult> {
             throw new BusinessException("Ya no participas en esta reserva");
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        if (reservation.start().isBefore(now.plusHours(1))) {
-            throw new BusinessException("Debes cancelar con al menos una hora de antelacion");
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (!CancellationStatus.withinDeadline(reservation.start(), now)) {
+            throw new BusinessException("Debes cancelar con al menos una hora de antelación");
         }
 
         var pending = cancellations.findPending(reservationId, memberId, conn);
-        if (pending.isEmpty()) {
-            LocalDateTime blockedUntil = CancellationBlockPolicy.blockedUntil(
-                    cancellations.findByMember(memberId, conn));
-            if (blockedUntil != null && now.isBefore(blockedUntil)) {
-                throw new BusinessException("No puedes cancelar reservas hasta " + blockedUntil);
-            }
-            cancellations.addVoluntaryRequest(reservationId, memberId, conn);
+        if (pending.isPresent()) {
+            throw new BusinessException("Ya has solicitado la cancelación de esta reserva.");
         }
+        LocalDateTime blockedUntil = CancellationBlockPolicy.blockedUntil(
+                cancellations.findByMember(memberId, conn));
+        if (blockedUntil != null && now.isBefore(blockedUntil)) {
+            throw new BusinessException("No puedes cancelar reservas hasta " + blockedUntil);
+        }
+        cancellations.addVoluntaryRequest(reservationId, memberId, now, conn);
 
         Map<Integer, ReservationCancellationGateway.CancellationDto> pendingByMember =
                 cancellations.findByReservation(reservationId, conn).stream()
@@ -78,8 +86,8 @@ public class CancelReservation implements Command<CancellationResult> {
                                 (a, b) -> a.id() > b.id() ? a : b
                         ));
 
-        int minimum = minimumParticipants(reservation.facilityId(), conn);
-        if (participants.size() - 1 >= minimum) {
+        int minimum = CheckReservationParticipants.minimumParticipants(reservation.facilityType());
+        if (pendingByMember.size() == 1 && participants.size() - 1 >= minimum) {
             int refunded = complete(memberId, pendingByMember.get(memberId),
                     reservation.start(), conn);
             return new CancellationResult(CancellationStatus.COMPLETED, 1, refunded);
@@ -104,25 +112,11 @@ public class CancelReservation implements Command<CancellationResult> {
                 .toList();
     }
 
-    private int minimumParticipants(int facilityId, Connection conn)
-            throws PersistenceException {
-        var facility = Factories.persistence.createFacilityGateway()
-                .findById(facilityId, conn)
-                .orElseThrow(() -> new BusinessException("La instalacion no existe"));
-        return switch (facility.type()) {
-            case "POOL", "GYM" -> 1;
-            case "PADEL" -> 2;
-            case "FOOTBALL" -> 14;
-            default -> throw new BusinessException(
-                    "No hay reglas de participantes para " + facility.type());
-        };
-    }
-
     private int complete(int participant,
                          ReservationCancellationGateway.CancellationDto request,
                          LocalDateTime start, Connection conn) throws PersistenceException {
         if (request == null) {
-            throw new BusinessException("Falta la solicitud de cancelacion");
+            throw new BusinessException("Falta la solicitud de cancelación");
         }
         int refund = 0;
         if (start.isAfter(request.requestedAt().plusHours(12))) {
@@ -133,10 +127,10 @@ public class CancelReservation implements Command<CancellationResult> {
             refund = 1;
         }
         if (reservations.removeMember(reservationId, participant, conn) != 1) {
-            throw new BusinessException("No se ha podido cancelar la participacion");
+            throw new BusinessException("No se ha podido cancelar la participación");
         }
         if (cancellations.complete(request.id(), conn) != 1) {
-            throw new BusinessException("No se ha podido completar la cancelacion");
+            throw new BusinessException("No se ha podido completar la cancelación");
         }
         return refund;
     }

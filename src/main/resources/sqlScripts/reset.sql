@@ -495,7 +495,6 @@ CREATE TABLE voucher_use (
 
 -- ==========================================
 -- SOLICITUDES E HISTORIAL DE CANCELACION (HU 36870)
--- Se conserva cada solicitud, incluso si queda pendiente o se retira.
 -- El hecho de solicitar NO elimina la participacion de la reserva.
 -- ==========================================
 
@@ -508,6 +507,7 @@ CREATE TABLE reservation_cancellation (
                                           requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                           resolved_at DATETIME,
 
+                                          UNIQUE (reservation_id, member_id, reason),
                                           CONSTRAINT fk_reservation_cancellation_reservation
                                               FOREIGN KEY (reservation_id) REFERENCES reservation(id),
                                           CONSTRAINT fk_reservation_cancellation_member

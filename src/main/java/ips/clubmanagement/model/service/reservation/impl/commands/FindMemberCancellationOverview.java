@@ -7,8 +7,8 @@ import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.reservation.ReservationService.CancellationOverview;
 
 import java.sql.Connection;
+import java.util.HashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public class FindMemberCancellationOverview implements Command<CancellationOverview> {
 
@@ -26,12 +26,16 @@ public class FindMemberCancellationOverview implements Command<CancellationOverv
     @Override
     public CancellationOverview execute(Connection conn) throws PersistenceException {
         var history = cancellations.findByMember(memberId, conn);
-        Set<Integer> pending = history.stream()
-                .filter(c -> "VOLUNTARY".equals(c.reason()))
-                .filter(c -> "REQUESTED".equals(c.status()))
-                .map(ReservationCancellationGateway.CancellationDto::reservationId)
-                .collect(Collectors.toUnmodifiableSet());
-
-        return new CancellationOverview(pending, CancellationBlockPolicy.blockedUntil(history));
+        Set<Integer> own = new HashSet<>();
+        Set<Integer> others = new HashSet<>();
+        for (var request : cancellations.findActiveRequestsForParticipant(memberId, conn)) {
+            if (request.memberId() == memberId) {
+                own.add(request.reservationId());
+            } else {
+                others.add(request.reservationId());
+            }
+        }
+        return new CancellationOverview(Set.copyOf(own), Set.copyOf(others),
+                CancellationBlockPolicy.blockedUntil(history));
     }
 }

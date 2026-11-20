@@ -30,7 +30,8 @@ public interface ReservationGateway {
 
     record CancellationReservationDto(
             Integer id,
-            Integer facilityId,
+            int facilityId,
+            String facilityType,
             LocalDateTime start,
             Integer durationHours,
             Integer organizerMemberId

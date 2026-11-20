@@ -3,8 +3,9 @@ package ips.clubmanagement.model.service.reservation.impl.commands;
 import ips.clubmanagement.db.tdg.reservation.ReservationCancellationGateway.CancellationDto;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 final class CancellationBlockPolicy {
@@ -13,25 +14,25 @@ final class CancellationBlockPolicy {
     }
 
     static LocalDateTime blockedUntil(List<CancellationDto> history) {
-        List<LocalDateTime> completed = new ArrayList<>();
+        Map<Integer, LocalDateTime> firstRequests = new HashMap<>();
         for (CancellationDto cancellation : history) {
-            if ("VOLUNTARY".equals(cancellation.reason())
-                    && "COMPLETED".equals(cancellation.status())
-                    && cancellation.resolvedAt() != null) {
-                completed.add(cancellation.resolvedAt());
+            if ("VOLUNTARY".equals(cancellation.reason())) {
+                firstRequests.merge(cancellation.reservationId(), cancellation.requestedAt(),
+                        (first, next) -> first.isBefore(next) ? first : next);
             }
         }
 
-        completed.sort(Comparator.naturalOrder());
+        var window = new ArrayDeque<LocalDateTime>();
         LocalDateTime until = null;
-        for (int i = 2; i < completed.size(); i++) {
-            LocalDateTime first = completed.get(i - 2);
-            LocalDateTime third = completed.get(i);
-            if (!third.isAfter(first.plusDays(7))) {
-                LocalDateTime candidate = third.plusDays(7);
-                if (until == null || candidate.isAfter(until)) {
-                    until = candidate;
-                }
+        for (LocalDateTime request : firstRequests.values().stream().sorted().toList()) {
+            if (until != null && request.isBefore(until)) continue;
+            while (!window.isEmpty() && window.getFirst().isBefore(request.minusDays(7))) {
+                window.removeFirst();
+            }
+            window.addLast(request);
+            if (window.size() == 3) {
+                until = request.plusDays(7);
+                window.clear();
             }
         }
         return until;

@@ -19,7 +19,7 @@ public interface ReservationCancellationGateway {
             LocalDateTime resolvedAt
     ) { }
 
-    int addVoluntaryRequest(int reservationId, int memberId,
+    int addVoluntaryRequest(int reservationId, int memberId, LocalDateTime requestedAt,
                             Connection conn) throws PersistenceException;
 
     int addCompletedForced(int reservationId, int memberId, String reason,
@@ -36,10 +36,9 @@ public interface ReservationCancellationGateway {
 
     int complete(int cancellationId, Connection conn) throws PersistenceException;
 
-    int withdraw(int cancellationId, Connection conn) throws PersistenceException;
+    record PendingRequestDto(Integer reservationId, Integer memberId) {}
+
+    List<PendingRequestDto> findActiveRequestsForParticipant(int memberId, Connection conn);
 
     int expire(int cancellationId, Connection conn) throws PersistenceException;
-
-    long countCompletedVoluntarySince(int memberId, LocalDateTime since,
-                                      Connection conn) throws PersistenceException;
 }

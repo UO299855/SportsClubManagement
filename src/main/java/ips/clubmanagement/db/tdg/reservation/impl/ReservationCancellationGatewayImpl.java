@@ -18,14 +18,12 @@ public class ReservationCancellationGatewayImpl
     private static final Properties QUERIES = PropertiesUtil.loadFromFile(
             "src/main/resources/queries/reservationCancellation.properties");
 
-    public record CountDto(Long total) { }
-
     @Override
-    public int addVoluntaryRequest(int reservationId, int memberId,
+    public int addVoluntaryRequest(int reservationId, int memberId, LocalDateTime requestedAt,
                                    Connection conn) throws PersistenceException {
         return AppDatabase.executeInsert(
                 QUERIES.getProperty("reservationCancellation.insertVoluntary"),
-                conn, reservationId, memberId);
+                conn, reservationId, memberId, Timestamp.valueOf(requestedAt));
     }
 
     @Override
@@ -81,11 +79,9 @@ public class ReservationCancellationGatewayImpl
     }
 
     @Override
-    public int withdraw(int cancellationId, Connection conn)
-            throws PersistenceException {
-        return AppDatabase.executeUpdate(
-                QUERIES.getProperty("reservationCancellation.withdraw"),
-                conn, cancellationId);
+    public List<PendingRequestDto> findActiveRequestsForParticipant(int memberId, Connection conn) {
+        return AppDatabase.executeQueryPojo(PendingRequestDto.class,
+                QUERIES.getProperty("reservationCancellation.activeForParticipant"), conn, memberId);
     }
 
     @Override
@@ -96,20 +92,4 @@ public class ReservationCancellationGatewayImpl
                 conn, cancellationId);
     }
 
-    @Override
-    public long countCompletedVoluntarySince(int memberId,
-                                             LocalDateTime since,
-                                             Connection conn)
-            throws PersistenceException {
-        if (since == null) {
-            throw new IllegalArgumentException("Start of interval cannot be null");
-        }
-
-        List<CountDto> result = AppDatabase.executeQueryPojo(
-                CountDto.class,
-                QUERIES.getProperty("reservationCancellation.countCompletedVoluntarySince"),
-                conn, memberId, Timestamp.valueOf(since));
-
-        return result.get(0).total();
-    }
 }

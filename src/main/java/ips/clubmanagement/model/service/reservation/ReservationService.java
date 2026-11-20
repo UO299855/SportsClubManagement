@@ -24,13 +24,19 @@ public interface ReservationService {
         }
     }
 
-    enum CancellationStatus { REQUESTED, COMPLETED }
+    enum CancellationStatus {
+        REQUESTED, COMPLETED;
+
+        public static boolean withinDeadline(LocalDateTime start, LocalDateTime now) {
+            return !start.isBefore(now.plusHours(1));
+        }
+    }
 
     enum ForcedCancellationReason { MAINTENANCE, COURSE, THIRD_PARTY }
 
     record ForcedCancellationResult(int cancelledParticipants,
                                     int refundedUses,
-                                    int compensationVouchers) {}
+                                    int compensationUses) {}
 
     ForcedCancellationResult forceCancelReservation(
             int reservationId, ForcedCancellationReason reason);
@@ -44,9 +50,14 @@ public interface ReservationService {
                               int refundedUses) {}
 
     record CancellationOverview(Set<Integer> pendingReservationIds,
+                                Set<Integer> groupPendingReservationIds,
                                 LocalDateTime blockedUntil) {
         public boolean isPending(int reservationId) {
             return pendingReservationIds.contains(reservationId);
+        }
+
+        public boolean hasGroupRequest(int reservationId) {
+            return groupPendingReservationIds.contains(reservationId);
         }
 
         public boolean isBlocked(LocalDateTime now) {

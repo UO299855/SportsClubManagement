@@ -56,8 +56,9 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
 
     private List<MemberReservationSummary> reservations = List.of();
     private List<MemberReservationSummary> displayed = List.of();
-    private CancellationOverview cancellationOverview =
-            new CancellationOverview(java.util.Set.of(), null);
+    private static final CancellationOverview EMPTY_OVERVIEW =
+            new CancellationOverview(java.util.Set.of(), java.util.Set.of(), null);
+    private CancellationOverview cancellationOverview = EMPTY_OVERVIEW;
 
     public MyReservationsPanel(MemberPanel parent) {
         super(parent);
@@ -193,7 +194,7 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
     private void loadReservations() {
         if (member == null || member.getId() == null) {
             reservations = List.of();
-            cancellationOverview = new CancellationOverview(java.util.Set.of(), null);
+            cancellationOverview = EMPTY_OVERVIEW;
             applyFilters();
             return;
         }
@@ -204,7 +205,7 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
             applyFilters();
         } catch (RuntimeException ex) {
             reservations = List.of();
-            cancellationOverview = new CancellationOverview(java.util.Set.of(), null);
+            cancellationOverview = EMPTY_OVERVIEW;
             applyFilters();
             JOptionPane.showMessageDialog(
                     hostPanel.getParentWindow(),
@@ -326,6 +327,7 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
                 ? "No registrado (reserva antigua)"
                 : r.organizerName() + " (#" + r.organizerMemberId() + ")";
 
+        LocalDateTime now = LocalDateTime.now();
         details.setText(
                 "RESERVA #" + r.id() + "  ·  " + role(r, memberId) + "\n"
                         + "Instalación: " + r.facilityName() + " (" + r.facilityType() + ")\n"
@@ -335,23 +337,33 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
                         + "Organizador: " + organizer + "\n"
                         + "Participantes (" + r.participants().size() + "): "
                         + String.join(", ", r.participants())
+                        + "\nCancelación: " + cancellationStatus(r, now)
         );
         details.setCaretPosition(0);
 
         boolean pending = cancellationOverview.isPending(r.id());
-        boolean available = !r.start().isBefore(LocalDateTime.now().plusHours(1))
-                && !cancellationOverview.isBlocked(LocalDateTime.now());
-        cancelButton.setText(pending
-                ? "Solicitud pendiente"
-                : "Cancelar mi participación");
-        cancelButton.setEnabled(!pending && available);
+        String action = cancellationOverview.hasGroupRequest(r.id())
+                ? "Aceptar cancelación grupal" : "Cancelar mi participación";
+        cancelButton.setText(pending ? "Solicitud pendiente" : action);
+        cancelButton.setEnabled(canRequest(r, now));
+    }
+
+    private boolean canRequest(MemberReservationSummary reservation, LocalDateTime now) {
+        return CancellationStatus.withinDeadline(reservation.start(), now)
+                && !cancellationOverview.isPending(reservation.id())
+                && !cancellationOverview.isBlocked(now);
     }
 
     private String cancellationStatus(MemberReservationSummary reservation, LocalDateTime now) {
         if (cancellationOverview.isPending(reservation.id())) {
-            return "Solicitud pendiente";
+            return cancellationOverview.hasGroupRequest(reservation.id())
+                    ? "Tú y otros socios habéis solicitado cancelar"
+                    : "Tu solicitud está pendiente";
         }
-        if (reservation.start().isBefore(now.plusHours(1))) {
+        if (cancellationOverview.hasGroupRequest(reservation.id())) {
+            return "Cancelación grupal solicitada";
+        }
+        if (!CancellationStatus.withinDeadline(reservation.start(), now)) {
             return "Fuera de plazo";
         }
         return cancellationOverview.isBlocked(now)
@@ -371,19 +383,20 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
             return;
         }
         MemberReservationSummary reservation = displayed.get(modelRow);
-        if (cancellationOverview.isPending(reservation.id())
-                || cancellationOverview.isBlocked(LocalDateTime.now())
-                || reservation.start().isBefore(LocalDateTime.now().plusHours(1))) {
+        if (!canRequest(reservation, LocalDateTime.now())) {
+            loadReservations();
             JOptionPane.showMessageDialog(mainPanel,
                     "No puedes solicitar la cancelación de esta reserva en este momento.",
                     TITLE, JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        int confirmation = JOptionPane.showConfirmDialog(mainPanel,
-                "¿Quieres solicitar la cancelación de tu participación en la reserva #"
-                        + reservation.id() + "?\n"
-                        + "Si el grupo queda por debajo del mínimo, la solicitud quedará pendiente.",
+        String question = cancellationOverview.hasGroupRequest(reservation.id())
+                ? "¿Aceptas la cancelación grupal de la reserva #" + reservation.id() + "?"
+                : "¿Quieres cancelar tu participación en la reserva #" + reservation.id() + "?";
+        int confirmation = JOptionPane.showConfirmDialog(mainPanel, question + "\n"
+                        + "Si se baja del mínimo, solo se cancelará cuando todos lo soliciten. "
+                        + "La solicitud no se puede retirar.",
                 "Confirmar cancelación", JOptionPane.YES_NO_OPTION);
         if (confirmation != JOptionPane.YES_OPTION) {
             return;
@@ -394,8 +407,8 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
                     reservation.id(), member.getId());
             String message;
             if (result.status() == CancellationStatus.REQUESTED) {
-                message = "Tu solicitud está pendiente. La reserva se mantendrá hasta que "
-                        + "se cumplan las condiciones para cancelarla.";
+                message = "Tu solicitud está pendiente. Si el grupo no acepta la cancelación "
+                        + "a tiempo, la reserva se mantendrá y el uso del bono seguirá consumido.";
             } else {
                 message = result.cancelledParticipants() == 1
                         ? "Tu participación se ha cancelado correctamente."
