@@ -38,6 +38,10 @@ public interface ReservationCancellationGateway {
 
     record PendingRequestDto(Integer reservationId, Integer memberId) {}
 
+    record DueRequestDto(Integer id, Integer facilityId, Integer reservationId, Integer memberId) {}
+
+    List<DueRequestDto> findDueRequests(Connection conn);
+
     List<PendingRequestDto> findActiveRequestsForParticipant(int memberId, Connection conn);
 
     int expire(int cancellationId, Connection conn) throws PersistenceException;

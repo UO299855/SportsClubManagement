@@ -1,6 +1,7 @@
 package ips.clubmanagement.model.service.reservation.impl.commands;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.tdg.reservation.ReservationCancellationGateway.CancellationDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Course;
@@ -8,6 +9,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.course.commands.CreateCourse;
+import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.reservation.ReservationService.CancellationResult;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
 import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
@@ -23,6 +25,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
@@ -41,7 +44,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -100,6 +102,8 @@ class TestHU36870CancelarReservas {
     void rejectsLessThanOneHour() throws Exception {
         int id = book(POOL, start, 1);
         assertThrows(BusinessException.class, () -> request(id, 1, start.minusMinutes(59)));
+        assertThrows(BusinessException.class, () -> request(id, 1, start.minusHours(1).plusNanos(1)));
+        assertThrows(BusinessException.class, () -> request(id, 1, start.plusSeconds(1)));
         assertEquals(0, count("SELECT COUNT(*) FROM reservation_cancellation"));
         assertEquals(1, count("SELECT COUNT(*) FROM reservation_member"));
     }
@@ -117,7 +121,7 @@ class TestHU36870CancelarReservas {
     @Test
     void groupRequiresEveryRequestAndRefundsAccordingToEachRequest() throws Exception {
         int id = book(PADEL, start, 1, 2);
-        assertEquals(new CancellationResult(REQUESTED, 0, 0), request(id, 1, start.minusHours(13)));
+        assertEquals(new CancellationResult(REQUESTED, 0, 0), request(id, 1, start.minusHours(12).minusNanos(1)));
         assertTrue(new FindMemberCancellationOverview(1).execute(conn).isPending(id));
         assertTrue(new FindMemberCancellationOverview(2).execute(conn).hasGroupRequest(id));
         assertFalse(new FindMemberCancellationOverview(3).execute(conn).hasGroupRequest(id));
@@ -160,15 +164,53 @@ class TestHU36870CancelarReservas {
                 accept.doClick();
                 assertEquals(0, table.getRowCount());
                 assertFalse(accept.isEnabled());
+                screen.onLeave();
             }
         });
         assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation WHERE status = 'COMPLETED'"));
     }
 
+    @Test
+    void blockedMemberSeesEndOfBlockAndCannotAcceptFromPanel() throws Exception {
+        for (int day = 0; day < 3; day++) {
+            request(book(POOL, start.plusDays(day), 1), 1, LocalDateTime.now().minusDays(2 - day));
+        }
+        int group = book(PADEL, start.plusDays(3), 1, 2);
+        request(group, 2, LocalDateTime.now());
+        conn.commit();
+        SwingUtilities.invokeAndWait(() -> {
+            try (var databases = mockConstruction(AppDatabase.class, (db, context) -> {
+                Connection transaction = DriverManager.getConnection(url);
+                transaction.setAutoCommit(false);
+                when(db.getConnection()).thenReturn(transaction);
+            })) {
+                var screen = new MyReservationsPanel(null);
+                Member member = new Member();
+                member.setId(1);
+                screen.onShow(member);
+                var panel = screen.getCenterPanel();
+                var table = findComponent(panel, JTable.class, null).orElseThrow();
+                assertEquals(1, table.getRowCount());
+                table.setRowSelectionInterval(0, 0);
+                assertFalse(findComponent(panel, JButton.class, "Aceptar cancelación grupal")
+                        .orElseThrow().isEnabled());
+                String until = new FindMemberCancellationOverview(1).execute(conn).blockedUntil()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+                assertTrue(findComponent(panel, JLabel.class, "Cancelaciones bloqueadas hasta " + until
+                        + ". Puedes seguir reservando y comprando bonos.").isPresent());
+                screen.onLeave();
+            }
+        });
+    }
+
     private static <T extends Component> Optional<T> findComponent(Container parent, Class<T> type, String label) {
         for (Component child : parent.getComponents()) {
-            if (type.isInstance(child) && (label == null || child instanceof JButton button
-                    && label.equals(button.getText()))) return Optional.of(type.cast(child));
+            if (type.isInstance(child)) {
+                if (label == null || child instanceof JButton button && label.equals(button.getText())
+                        || child instanceof JLabel text && label.equals(text.getText())) {
+                    return Optional.of(type.cast(child));
+                }
+            }
             if (child instanceof Container container) {
                 var match = findComponent(container, type, label);
                 if (match.isPresent()) return match;
@@ -180,14 +222,26 @@ class TestHU36870CancelarReservas {
     @Test
     void groupPlaysNormallyWhenActivityStartsWithoutUnanimity() throws Exception {
         int id = book(PADEL, start, 1, 2);
-        request(id, 1, LocalDateTime.now().minusHours(2));
-        sql("UPDATE reservation SET start_datetime = ? WHERE id = ?", LocalDateTime.now().minusMinutes(1), id);
+        LocalDateTime askedAt = LocalDateTime.now().minusHours(15).withNano(0);
+        request(id, 1, askedAt);
+        sql("UPDATE reservation SET start_datetime = LOCALTIMESTAMP WHERE id = ?", id);
         assertThrows(BusinessException.class, () -> new CancelReservation(id, 2).execute(conn));
+        assertTrue(new ReservationsForMember(1).execute(conn).isEmpty());
+        assertEquals(1, new ResolvePendingCancellations().execute(conn));
+        assertEquals(0, new ResolvePendingCancellations().execute(conn));
         assertFalse(new FindMemberCancellationOverview(1).execute(conn).isPending(id));
         assertFalse(new FindMemberCancellationOverview(2).execute(conn).hasGroupRequest(id));
-        assertEquals(2, count("SELECT COUNT(*) FROM reservation_member"));
+        assertTrue(new FindMemberReservationSummaries(1).execute(conn).isEmpty());
+        var remaining = new FindMemberReservationSummaries(2).execute(conn).get(0);
+        assertEquals(1, remaining.organizerMemberId());
+        assertEquals(List.of("Socio (#2)"), remaining.participants());
+        assertEquals(2, count("SELECT member_id FROM reservation_member"));
         assertEquals(2, count("SELECT COUNT(*) FROM voucher_use WHERE refunded_at IS NULL"));
-        assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation"));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation WHERE member_id = 1 "
+                + "AND status = 'EXPIRED' AND requested_at = ? AND resolved_at IS NOT NULL", askedAt));
+        request(book(POOL, start.plusDays(1), 1), 1, askedAt.plusHours(1));
+        request(book(POOL, start.plusDays(2), 1), 1, askedAt.plusHours(2));
+        assertEquals(askedAt.plusHours(2).plusDays(7), new FindMemberCancellationOverview(1).execute(conn).blockedUntil());
     }
 
     @Test
@@ -204,6 +258,9 @@ class TestHU36870CancelarReservas {
         var overview = new FindMemberCancellationOverview(1).execute(conn);
         assertEquals(third.plusDays(7), overview.blockedUntil());
         assertTrue(overview.isBlocked(third));
+        assertEquals(new CancellationResult(COMPLETED, 2, 2), request(pending, 2, third.plusHours(1)));
+        assertEquals(overview.blockedUntil(), new FindMemberCancellationOverview(1).execute(conn).blockedUntil());
+        assertEquals(3, count("SELECT COUNT(*) FROM reservation_cancellation WHERE member_id = 1"));
         new PurchaseVouchers(1, Map.of(1, 1)).execute(conn);
         int next = book(POOL, start.plusDays(3), 1);
         assertThrows(BusinessException.class, () -> request(next, 1, third.plusDays(7).minusSeconds(1)));
@@ -214,34 +271,35 @@ class TestHU36870CancelarReservas {
     @Test
     void simultaneousRequestsFromOneMemberRecordOnlyOneVote() throws Exception {
         int id = book(PADEL, start, 1, 2);
-        conn.commit();
-        var ready = new CountDownLatch(2);
-        var pool = Executors.newFixedThreadPool(2);
-        Callable<Boolean> attempt = () -> {
-            try (Connection other = DriverManager.getConnection(url)) {
-                other.setAutoCommit(false);
-                ready.countDown();
-                assertTrue(ready.await(10, TimeUnit.SECONDS));
-                try {
-                    new CancelReservation(id, 1).execute(other);
-                    other.commit();
-                    return true;
-                } catch (BusinessException rejected) {
-                    other.rollback();
-                    assertTrue(rejected.getMessage().contains("Ya has solicitado"));
-                    return false;
-                }
-            }
-        };
-        try {
-            var first = pool.submit(attempt);
-            var second = pool.submit(attempt);
-            assertNotEquals(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS));
-        } finally {
-            pool.shutdownNow();
-        }
+        var attempt = attemptCancellation(id, "Ya has solicitado");
+        assertEquals(Set.of(true, false), Set.copyOf(executeTogether(attempt, attempt)));
         assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation"));
         assertEquals(2, count("SELECT COUNT(*) FROM reservation_member"));
+    }
+
+    @Test
+    void concurrentRequestsForDifferentFacilitiesCannotExceedThree() throws Exception {
+        request(book(POOL, start, 1), 1, LocalDateTime.now().minusDays(2));
+        request(book(POOL, start.plusDays(1), 1), 1, LocalDateTime.now().minusDays(1));
+        int individual = book(POOL, start.plusDays(2), 1);
+        int group = book(PADEL, start.plusDays(3), 1, 2);
+        String blocked = "No puedes cancelar reservas hasta";
+        var results = executeTogether(attemptCancellation(individual, blocked), attemptCancellation(group, blocked));
+        assertEquals(Set.of(true, false), Set.copyOf(results));
+        assertEquals(3, count("SELECT COUNT(*) FROM reservation_cancellation WHERE member_id = 1"));
+        assertTrue(new FindMemberCancellationOverview(1).execute(conn).isBlocked(LocalDateTime.now()));
+    }
+
+    private Command<Boolean> attemptCancellation(int id, String expectedRejection) {
+        return tx -> {
+            try {
+                new CancelReservation(id, 1).execute(tx);
+                return true;
+            } catch (BusinessException rejected) {
+                assertTrue(rejected.getMessage().contains(expectedRejection));
+                return false;
+            }
+        };
     }
 
     @Test
@@ -256,10 +314,22 @@ class TestHU36870CancelarReservas {
     @Test
     void threeCompletedRequestsOutsideSevenDaysDoNotBlock() throws Exception {
         LocalDateTime third = start.minusDays(10);
-        request(book(POOL, start, 1), 1, third.minusDays(7).minusSeconds(1));
+        request(book(POOL, start, 1), 1, third.minusDays(7).minusNanos(1));
         request(book(POOL, start.plusDays(1), 1), 1, third.minusDays(1));
         request(book(POOL, start.plusDays(2), 1), 1, third);
         assertNull(new FindMemberCancellationOverview(1).execute(conn).blockedUntil());
+    }
+
+    @Test
+    void historicalRowsForSameParticipationCountAtFirstRequestOnly() {
+        LocalDateTime first = start.minusDays(20);
+        var requested = new CancellationDto(1, 1, 1, "VOLUNTARY", "REQUESTED", first, null);
+        var completed = new CancellationDto(2, 1, 1, "VOLUNTARY", "COMPLETED",
+                first.plusDays(1), first.plusDays(2));
+        var second = new CancellationDto(3, 2, 1, "VOLUNTARY", "EXPIRED", first.plusDays(2), first.plusDays(3));
+        var outside = new CancellationDto(4, 3, 1, "VOLUNTARY", "COMPLETED",
+                first.plusDays(7).plusSeconds(1), first.plusDays(8));
+        assertNull(CancellationBlockPolicy.blockedUntil(List.of(completed, requested, second, outside)));
     }
 
     @ParameterizedTest
@@ -277,6 +347,13 @@ class TestHU36870CancelarReservas {
         assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation WHERE status = 'EXPIRED'"));
         assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation WHERE reason = ?", reason.name()));
         assertEquals(2, count("SELECT COUNT(*) FROM voucher_compensation"));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation c "
+                + "JOIN voucher_use u ON u.reservation_id = c.reservation_id AND u.member_id = c.member_id "
+                + "JOIN voucher_compensation b ON b.cancellation_id = c.id AND b.voucher_id = u.voucher_id "
+                + "WHERE c.reservation_id = ? AND c.reason = ? AND c.status = 'COMPLETED' "
+                + "AND c.resolved_at IS NOT NULL AND u.refunded_at IS NOT NULL AND b.created_at IS NOT NULL",
+                id, reason.name()));
+        assertEquals(3, count("SELECT COUNT(*) FROM voucher_purchase"));
         assertEquals(6, count("SELECT COUNT(*) FROM voucher"));
         var balances = Factories.persistence.createVoucherGateway().findBalancesByMemberId(1, conn);
         assertEquals(11, balances.stream().filter(b -> b.facilityType().equals("PADEL"))
@@ -291,6 +368,75 @@ class TestHU36870CancelarReservas {
             request(other, 1, LocalDateTime.now());
         }
         assertTrue(new FindMemberCancellationOverview(1).execute(conn).isBlocked(LocalDateTime.now()));
+    }
+
+    @Test
+    void compensationCanActuallyBeSpentAfterOriginalBalanceRunsOut() throws Exception {
+        sql("UPDATE voucher_type SET included_uses = 1 WHERE id = 1");
+        int first = book(POOL, start, 1);
+        assertFalse(new CheckReservationVouchers(POOL, List.of(1)).execute(conn));
+        new ForceCancelReservations(first, ForcedCancellationReason.MAINTENANCE).execute(conn);
+        book(POOL, start.plusDays(1), 1);
+        assertTrue(new CheckReservationVouchers(POOL, List.of(1)).execute(conn));
+        book(POOL, start.plusDays(2), 1);
+        assertFalse(new CheckReservationVouchers(POOL, List.of(1)).execute(conn));
+        assertThrows(BusinessException.class, () -> book(POOL, start.plusDays(3), 1));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_use WHERE refunded_at IS NULL"));
+        assertEquals(1, count("SELECT COUNT(DISTINCT voucher_id) FROM voucher_use"));
+    }
+
+    @Test
+    void simultaneousForcedCancellationsRecordOneRefundAndBonusPerMember() throws Exception {
+        int id = book(PADEL, start, 1, 2);
+        var byId = new ForceCancelReservations(id, ForcedCancellationReason.MAINTENANCE);
+        var byFacility = new ForceCancelReservations(PADEL, start, start.plusHours(1),
+                ForcedCancellationReason.THIRD_PARTY);
+        var results = executeTogether(byId, byFacility);
+        assertEquals(Set.of(0, 2), Set.of(results.get(0).compensationUses(), results.get(1).compensationUses()));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_compensation"));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_use WHERE refunded_at IS NOT NULL"));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation"));
+    }
+
+    @Test
+    void overlappingExpiryWorkersOnlyResolveTheRequesterOnce() throws Exception {
+        int id = book(PADEL, start, 1, 2);
+        request(id, 1, LocalDateTime.now().minusDays(1));
+        sql("UPDATE reservation SET start_datetime = LOCALTIMESTAMP WHERE id = ?", id);
+        var results = executeTogether(new ResolvePendingCancellations(), new ResolvePendingCancellations());
+        assertEquals(Set.of(0, 1), Set.copyOf(results));
+        assertEquals(2, count("SELECT member_id FROM reservation_member"));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_use WHERE refunded_at IS NULL"));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation WHERE status = 'EXPIRED'"));
+    }
+
+    private <T> List<T> executeTogether(Command<T> first, Command<T> second) throws Exception {
+        conn.commit();
+        var ready = new CountDownLatch(2);
+        var workers = Executors.newFixedThreadPool(2);
+        try {
+            var one = workers.submit(() -> executeTransaction(first, ready));
+            var two = workers.submit(() -> executeTransaction(second, ready));
+            return List.of(one.get(15, TimeUnit.SECONDS), two.get(15, TimeUnit.SECONDS));
+        } finally {
+            workers.shutdownNow();
+        }
+    }
+
+    private <T> T executeTransaction(Command<T> command, CountDownLatch ready) throws Exception {
+        try (var tx = DriverManager.getConnection(url)) {
+            tx.setAutoCommit(false);
+            ready.countDown();
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            try {
+                T result = command.execute(tx);
+                tx.commit();
+                return result;
+            } catch (RuntimeException ex) {
+                tx.rollback();
+                throw ex;
+            }
+        }
     }
 
     @Test
@@ -330,6 +476,27 @@ class TestHU36870CancelarReservas {
     }
 
     @Test
+    void failedFinalVoteRollsBackEarlierRefundAndPreservesOriginalRequest() throws Exception {
+        int id = book(PADEL, start, 1, 2);
+        request(id, 1, LocalDateTime.now());
+        sql("DELETE FROM voucher_use WHERE reservation_id = ? AND member_id = 2", id);
+        conn.commit();
+        try (var databases = mockConstruction(AppDatabase.class, (database, context) -> {
+            Connection transaction = DriverManager.getConnection(url);
+            transaction.setAutoCommit(false);
+            when(database.getConnection()).thenReturn(transaction);
+        })) {
+            assertThrows(BusinessException.class,
+                    () -> Factories.service.createReservationService().requestCancellation(id, 2));
+            assertEquals(1, databases.constructed().size());
+        }
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_member"));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_use WHERE refunded_at IS NOT NULL"));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation"));
+        assertEquals(1, count("SELECT member_id FROM reservation_cancellation WHERE status = 'REQUESTED'"));
+    }
+
+    @Test
     void demoContainsFutureReservationsWithLinkedUsesAndAnAcceptableGroupRequest() throws Exception {
         script("reset");
         script("populate");
@@ -343,6 +510,21 @@ class TestHU36870CancelarReservas {
         assertEquals(1, overview.groupPendingReservationIds().size());
         int id = overview.groupPendingReservationIds().iterator().next();
         assertEquals(2, new CancelReservation(id, member).execute(conn).cancelledParticipants());
+
+        int football = count("SELECT r.id FROM reservation r JOIN club_member m "
+                + "ON r.organizer_member_id = m.id WHERE m.nif = 'RESERVA0001'");
+        int organizer = count("SELECT organizer_member_id FROM reservation WHERE id = ?", football);
+        assertEquals(COMPLETED, new CancelReservation(football, organizer).execute(conn).status());
+        assertEquals(14, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id = ?", football));
+        for (String nif : List.of("RESERVA0002", "RESERVA0003")) {
+            int voter = count("SELECT id FROM club_member WHERE nif = ?", nif);
+            assertEquals(REQUESTED, new CancelReservation(football, voter).execute(conn).status());
+        }
+        sql("UPDATE reservation SET start_datetime = LOCALTIMESTAMP WHERE id = ?", football);
+        assertEquals(2, new ResolvePendingCancellations().execute(conn));
+        assertEquals(12, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id = ?", football));
+        assertEquals(14, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id = ? AND refunded_at IS NULL", football));
+        assertEquals(organizer, count("SELECT organizer_member_id FROM reservation WHERE id = ?", football));
     }
 
     private Course course() throws Exception {
