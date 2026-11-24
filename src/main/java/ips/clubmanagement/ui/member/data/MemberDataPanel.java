@@ -7,9 +7,12 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -23,6 +26,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.service.member.RectificationService;
+import ips.clubmanagement.model.service.member.MemberDataExport;
 import ips.clubmanagement.ui.component.VoucherBalanceTable;
 import ips.clubmanagement.ui.component.DataTermsDialog;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
@@ -33,6 +38,7 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
     private static final DateTimeFormatter RESERVATION_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private JPanel centerPanel;
+    private Member currentMember;
     private final boolean memberView;
     private final JTextField name = new JTextField();
     private final JTextField nif = new JTextField();
@@ -78,9 +84,11 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         if (memberView) {
             JButton request = new JButton("Solicitar modificación");
-            request.setEnabled(false);
-            request.setToolTipText("La solicitud de modificación aún no está disponible");
+            request.addActionListener(event -> requestModification());
             dataActions.add(request);
+            JButton history = new JButton("Mis solicitudes");
+            history.addActionListener(event -> showRequests());
+            dataActions.add(history);
         }
         JButton terms = new JButton("Ver términos y condiciones");
         terms.addActionListener(event -> DataTermsDialog.show(centerPanel));
@@ -109,8 +117,7 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton download = new JButton("Descargar datos");
-        download.setEnabled(false);
-        download.setToolTipText("La descarga de datos aún no está disponible");
+        download.addActionListener(event -> downloadData());
         actions.add(download);
         centerPanel.add(actions, BorderLayout.SOUTH);
         return centerPanel;
@@ -134,6 +141,16 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
     @Override
     public void onShow(Member member) {
         getCenterPanel();
+        if (member != null && member.getId() != null) {
+            try {
+                Integer id = member.getId();
+                member = Factories.service.createMemberService().findAll().stream()
+                        .filter(candidate -> id.equals(candidate.getId())).findFirst().orElse(member);
+            } catch (RuntimeException e) {
+                JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al consultar datos", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+        currentMember = member;
         name.setText(member == null ? "" : member.getName());
         nif.setText(member == null ? "" : member.getNif());
         birthDate.setText(member == null || member.getBirthDate() == null ? "" : member.getBirthDate().toString());
@@ -165,6 +182,77 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
                                 reservation.start().format(RESERVATION_DATE), reservation.durationHours() + " h",
                                 reservation.organizerMemberId() == null ? "Sin identificar"
                                         : reservation.organizedBy(memberId) ? "Organizador" : "Participante"})));
+    }
+
+    private void requestModification() {
+        if (currentMember == null || currentMember.getId() == null) return;
+        JTextField newName = new JTextField(name.getText());
+        JTextField newNif = new JTextField(nif.getText());
+        JTextField newBirthDate = new JTextField(birthDate.getText());
+        JTextField newIban = new JTextField(iban.getText());
+        JCheckBox newLargeFamily = new JCheckBox("Familia numerosa", largeFamily.isSelected());
+        JPanel form = new JPanel(new GridLayout(0, 2, 10, 10));
+        form.add(new JLabel("Nombre:")); form.add(newName);
+        form.add(new JLabel("NIF:")); form.add(newNif);
+        form.add(new JLabel("Fecha de nacimiento (AAAA-MM-DD):")); form.add(newBirthDate);
+        form.add(new JLabel("IBAN:")); form.add(newIban);
+        form.add(new JLabel("Familia numerosa:")); form.add(newLargeFamily);
+        if (JOptionPane.showConfirmDialog(centerPanel, form, "Solicitar modificación",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("name", newName.getText()); values.put("nif", newNif.getText());
+        values.put("birth_date", newBirthDate.getText()); values.put("iban", newIban.getText());
+        values.put("large_family", Boolean.toString(newLargeFamily.isSelected()));
+        try {
+            new RectificationService().create(currentMember.getId(), values);
+            JOptionPane.showMessageDialog(centerPanel, "La solicitud se ha enviado al responsable de datos.");
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al solicitar modificación", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void showRequests() {
+        if (currentMember == null || currentMember.getId() == null) return;
+        try {
+            var requests = new RectificationService().findAll(currentMember.getId());
+            StringBuilder text = new StringBuilder();
+            for (var request : requests) {
+                String status = switch (request.status()) {
+                    case "ACCEPTED" -> "Aceptada";
+                    case "REJECTED" -> "Rechazada";
+                    default -> "Pendiente";
+                };
+                text.append("Solicitud ").append(request.id()).append(" · ").append(request.requestedAt())
+                        .append(" · ").append(status).append('\n');
+                if (request.reason() != null) text.append("Motivo: ").append(request.reason()).append('\n');
+                for (var change : request.changes()) text.append("  ").append(RectificationService.FIELDS.get(change.field()))
+                        .append(": ").append(change.proposed()).append('\n');
+                text.append('\n');
+            }
+            javax.swing.JTextArea area = new javax.swing.JTextArea(text.isEmpty() ? "No hay solicitudes." : text.toString(), 15, 50);
+            area.setEditable(false);
+            JOptionPane.showMessageDialog(centerPanel, new JScrollPane(area), "Mis solicitudes", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al consultar solicitudes", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void downloadData() {
+        if (currentMember == null || currentMember.getId() == null) return;
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Guardar datos del socio");
+        chooser.setSelectedFile(new java.io.File("datos-socio-" + currentMember.getId() + ".json"));
+        if (chooser.showSaveDialog(centerPanel) != JFileChooser.APPROVE_OPTION) return;
+        java.io.File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".json")) file = new java.io.File(file.getPath() + ".json");
+        if (file.exists() && JOptionPane.showConfirmDialog(centerPanel, "El archivo ya existe. ¿Deseas sustituirlo?",
+                "Confirmar sustitución", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        try {
+            new MemberDataExport().export(currentMember.getId(), file.toPath());
+            JOptionPane.showMessageDialog(centerPanel, "Los datos se han guardado correctamente.");
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al descargar datos", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void loadData(String description, Runnable load) {
