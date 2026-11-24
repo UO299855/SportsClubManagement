@@ -4,6 +4,9 @@
 
 DROP TABLE IF EXISTS voucher_compensation;
 DROP TABLE IF EXISTS reservation_cancellation;
+DROP TABLE IF EXISTS course_session_exception;
+DROP TABLE IF EXISTS repair_order_extension;
+DROP TABLE IF EXISTS repair_order;
 DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS reservation_member;
 DROP TABLE IF EXISTS reservation;
@@ -264,6 +267,41 @@ CREATE TABLE incident (
 
 
 -- ==========================================
+-- ÓRDENES DE REPARACIÓN (HU 36874)
+-- ==========================================
+
+CREATE TABLE repair_order (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    incident_id INT NOT NULL REFERENCES incident(id),
+    created_by_employee_id INT NOT NULL REFERENCES employee(id),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estimated_person_hours DECIMAL(10,2) NOT NULL CHECK (estimated_person_hours > 0),
+    completed_at DATETIME,
+    status VARCHAR(20) GENERATED ALWAYS AS
+        (CASE WHEN completed_at IS NULL THEN 'OPEN' ELSE 'CLOSED' END),
+    CHECK (completed_at >= created_at)
+);
+
+CREATE INDEX idx_repair_order_incident_status ON repair_order (incident_id, status);
+
+CREATE TABLE repair_order_extension (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    repair_order_id INT NOT NULL REFERENCES repair_order(id),
+    created_by_employee_id INT NOT NULL REFERENCES employee(id),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    additional_person_hours DECIMAL(10,2) NOT NULL CHECK (additional_person_hours > 0)
+);
+
+CREATE TABLE course_session_exception (
+    course_id INT NOT NULL REFERENCES course(id),
+    session_date DATE NOT NULL,
+    repair_order_id INT NOT NULL REFERENCES repair_order(id),
+    recorded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (course_id, session_date)
+);
+
+
+-- ==========================================
 -- EMPLEADOS COMUNICANTES
 -- ==========================================
 
@@ -506,8 +544,12 @@ CREATE TABLE reservation_cancellation (
                                           status VARCHAR(20) NOT NULL DEFAULT 'REQUESTED',
                                           requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                           resolved_at DATETIME,
+                                          repair_order_id INT REFERENCES repair_order(id),
 
                                           UNIQUE (reservation_id, member_id, reason),
+                                          CONSTRAINT ck_reservation_cancellation_repair_order
+                                              CHECK (repair_order_id IS NULL OR
+                                                  (reason = 'MAINTENANCE' AND status = 'COMPLETED')),
                                           CONSTRAINT fk_reservation_cancellation_reservation
                                               FOREIGN KEY (reservation_id) REFERENCES reservation(id),
                                           CONSTRAINT fk_reservation_cancellation_member

@@ -1929,3 +1929,38 @@ WHERE member.nif = 'HU36870-BLOCK'
   AND r.start_datetime < CURRENT_TIMESTAMP;
 
 COMMIT;
+
+-- =========================================================
+-- 17. ÓRDENES DE REPARACIÓN - HU 36874
+-- =========================================================
+
+-- Pista de Tenis 2: incidencia asignada a Hugo.
+INSERT INTO incident (facility_id, creator_id, assignee_id, type, status, description, created_at)
+VALUES (6, 8, 9, 'FACILITIES', 'ASSIGNED', 'El anclaje de la red de tenis está suelto.',
+        DATEADD('DAY', -1, CURRENT_TIMESTAMP));
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'ASSIGNMENT', NULL, CAST(i.assignee_id AS VARCHAR), i.created_at
+FROM incident i WHERE i.id = 5;
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'STATUS', 'OPEN', i.status, i.created_at
+FROM incident i WHERE i.id = 5;
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, estimated_person_hours)
+SELECT id, assignee_id, DATEADD('HOUR', -3, CURRENT_TIMESTAMP), 4.00
+FROM incident WHERE id = 5;
+
+INSERT INTO repair_order_extension (repair_order_id, created_by_employee_id, created_at, additional_person_hours)
+SELECT ro.id, ro.created_by_employee_id, DATEADD('HOUR', e.hours_after_creation, ro.created_at), e.extra_hours
+FROM repair_order ro
+CROSS JOIN (VALUES (1, 1.50), (2, 0.75)) AS e(hours_after_creation, extra_hours)
+WHERE ro.incident_id = 5;
+
+-- Piscina Interior: la reparación terminó ayer antes de la apertura.
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, estimated_person_hours, completed_at)
+SELECT id, assignee_id, DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)), 6.00,
+       DATEADD('HOUR', -17, CAST(CURRENT_DATE AS TIMESTAMP))
+FROM incident WHERE id = 1;
+
+COMMIT;
