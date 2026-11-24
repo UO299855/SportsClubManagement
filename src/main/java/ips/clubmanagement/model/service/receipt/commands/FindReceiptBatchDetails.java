@@ -16,11 +16,9 @@ import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.receipt.BankResponseFileGenerator;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchDetails;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService.BatchReceipt;
-import ips.clubmanagement.model.service.receipt.SepaConfig;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -42,9 +40,19 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                 .orElseThrow(() -> new BusinessException(
                         "El lote de cobro " + batchId + " no existe."));
 
+        List<ReceiptDto> allReceipts = Factories.persistence.createReceiptGateway().findAll(conn);
         Map<Integer, ReceiptDto> receiptsById = new HashMap<>();
-        for (ReceiptDto receipt : Factories.persistence.createReceiptGateway().findAll(conn)) {
+        Map<BaseKey, ReceiptDto> baseByKey = new HashMap<>();
+        Map<ClaimKey, ReceiptDto> receiptByClaim = new HashMap<>();
+        for (ReceiptDto receipt : allReceipts) {
+            int claimCount = safeClaimCount(receipt);
             receiptsById.put(receipt.id(), receipt);
+            receiptByClaim.put(
+                    new ClaimKey(receipt.memberId(), receipt.valueDate(), claimCount),
+                    receipt);
+            if (claimCount == 0) {
+                baseByKey.put(new BaseKey(receipt.memberId(), receipt.valueDate()), receipt);
+            }
         }
 
         Map<Integer, String> memberNames = new HashMap<>();
@@ -87,24 +95,57 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                 continue;
             }
 
+            int claimCount = safeClaimCount(receipt);
+            ReceiptDto base = claimCount == 0
+                    ? receipt
+                    : baseByKey.get(new BaseKey(receipt.memberId(), receipt.valueDate()));
+            if (base == null) {
+                throw new BusinessException("No se encuentra el recibo base del socio "
+                        + receipt.memberId() + " para la fecha de valor "
+                        + receipt.valueDate() + ".");
+            }
+
+            List<ReceiptCourseDto> lines = linesByReceipt.getOrDefault(base.id(), List.of());
+            List<RetroactiveFeeDto> fees = feesByReceipt.getOrDefault(base.id(), List.of());
+
+            double surcharge = 0;
+            if (claimCount > 0) {
+                ReceiptDto previous = receiptByClaim.get(new ClaimKey(
+                        receipt.memberId(), receipt.valueDate(), claimCount - 1));
+                if (previous == null) {
+                    throw new BusinessException("No se encuentra la reclamación anterior del socio "
+                            + receipt.memberId() + " para la fecha de valor "
+                            + receipt.valueDate() + ".");
+                }
+                surcharge = receipt.amount() - previous.amount();
+            }
+
+            String concept = claimCount == 0
+                    ? ReceiptConcept.format(lines, fees, courseNames)
+                    : ReceiptConcept.formatIncorriente(
+                            lines,
+                            fees,
+                            courseNames,
+                            surcharge);
+
             receipts.add(new BatchReceipt(
                     receipt.id(),
                     receipt.memberId(),
                     memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
-                    ReceiptConcept.format(
-                            linesByReceipt.getOrDefault(receipt.id(), List.of()),
-                            feesByReceipt.getOrDefault(receipt.id(), List.of()),
-                            courseNames),
+                    concept,
                     receipt.emissionDate(),
                     receipt.valueDate(),
                     receipt.amount(),
                     ReceiptStatus.valueOf(receipt.status()),
+                    claimCount,
                     fileNameByReceipt.get(receipt.id())
             ));
         }
 
         receipts.sort(Comparator
                 .comparing(BatchReceipt::memberName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(BatchReceipt::valueDate)
+                .thenComparingInt(BatchReceipt::claimCount)
                 .thenComparing(BatchReceipt::id));
 
         double total = receipts.stream().mapToDouble(BatchReceipt::amount).sum();
@@ -115,10 +156,12 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
 
-        Path responseFile = SepaConfig.exportDirectory()
-                .resolve(BankResponseFileGenerator.fileName(batchId));
-        String bankResponseFileName = Files.exists(responseFile)
-                ? responseFile.getFileName().toString()
+        boolean responseSimulated = !receipts.isEmpty() && receipts.stream()
+                .allMatch(receipt -> receipt.status() == ReceiptStatus.ACCEPTED
+                        || receipt.status() == ReceiptStatus.RETURNED
+                        || receipt.status() == ReceiptStatus.RECLAMADO);
+        String bankResponseFileName = responseSimulated
+                ? BankResponseFileGenerator.fileName(batchId)
                 : null;
 
         return new BatchDetails(
@@ -128,5 +171,15 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
                 total,
                 fileNames,
                 bankResponseFileName);
+    }
+
+    private static int safeClaimCount(ReceiptDto receipt) {
+        return receipt.claimCount() == null ? 0 : receipt.claimCount();
+    }
+
+    private record BaseKey(Integer memberId, LocalDate valueDate) {
+    }
+
+    private record ClaimKey(Integer memberId, LocalDate valueDate, int claimCount) {
     }
 }

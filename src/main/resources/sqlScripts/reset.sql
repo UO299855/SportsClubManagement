@@ -2,9 +2,11 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS voucher_compensation;
+DROP TABLE IF EXISTS reservation_cancellation;
+DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS reservation_member;
 DROP TABLE IF EXISTS reservation;
-DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
@@ -179,6 +181,8 @@ CREATE TABLE voucher_purchase (
                                   quantity_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
+                                  origin VARCHAR(20) NOT NULL DEFAULT 'PURCHASE'
+                                      CHECK (origin IN ('PURCHASE', 'COMPENSATION')),
 
                                   FOREIGN KEY (member_id) REFERENCES club_member(id),
 
@@ -200,21 +204,6 @@ CREATE TABLE voucher (
 
                          FOREIGN KEY (purchase_id) REFERENCES voucher_purchase(id),
                          FOREIGN KEY (voucher_type_id) REFERENCES voucher_type(id)
-);
-
-
--- ==========================================
--- USOS DE BONOS (HU 35924)
--- ==========================================
-
-CREATE TABLE voucher_use (
-                             id INT AUTO_INCREMENT PRIMARY KEY,
-                             voucher_id INT NOT NULL,
-                             facility_id INT NOT NULL,
-                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
-                             FOREIGN KEY (facility_id) REFERENCES facility(id)
 );
 
 
@@ -373,7 +362,9 @@ CREATE TABLE receipt (
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL,
-                         UNIQUE (member_id, value_date),
+                         claim_count INT NOT NULL DEFAULT 0,
+                         CHECK (claim_count >= 0),
+                         UNIQUE (member_id, value_date, claim_count),
                          FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
 
@@ -477,5 +468,72 @@ CREATE TABLE reservation_member (
                                     FOREIGN KEY (reservation_id) REFERENCES reservation(id),
                                     FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
+
+-- ==========================================
+-- USOS DE BONOS (HU 35924 / HU 36870)
+-- ==========================================
+
+CREATE TABLE voucher_use (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             voucher_id INT NOT NULL,
+                             facility_id INT NOT NULL,
+                             reservation_id INT,
+                             member_id INT,
+                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                             refunded_at DATETIME,
+
+                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
+                             FOREIGN KEY (facility_id) REFERENCES facility(id),
+                             CONSTRAINT fk_voucher_use_reservation
+                                 FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                             CONSTRAINT fk_voucher_use_member
+                                 FOREIGN KEY (member_id) REFERENCES club_member(id),
+                             CONSTRAINT uq_voucher_use_reservation_member
+                                 UNIQUE (reservation_id, member_id)
+);
+
+
+-- ==========================================
+-- SOLICITUDES E HISTORIAL DE CANCELACION (HU 36870)
+-- El hecho de solicitar NO elimina la participacion de la reserva.
+-- ==========================================
+
+CREATE TABLE reservation_cancellation (
+                                          id INT AUTO_INCREMENT PRIMARY KEY,
+                                          reservation_id INT NOT NULL,
+                                          member_id INT NOT NULL,
+                                          reason VARCHAR(20) NOT NULL,
+                                          status VARCHAR(20) NOT NULL DEFAULT 'REQUESTED',
+                                          requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                          resolved_at DATETIME,
+
+                                          UNIQUE (reservation_id, member_id, reason),
+                                          CONSTRAINT fk_reservation_cancellation_reservation
+                                              FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                                          CONSTRAINT fk_reservation_cancellation_member
+                                              FOREIGN KEY (member_id) REFERENCES club_member(id),
+                                          CONSTRAINT ck_reservation_cancellation_reason
+                                              CHECK (reason IN ('VOLUNTARY', 'MAINTENANCE', 'COURSE', 'THIRD_PARTY')),
+                                          CONSTRAINT ck_reservation_cancellation_status
+                                              CHECK (status IN ('REQUESTED', 'COMPLETED', 'WITHDRAWN', 'EXPIRED')),
+                                          CONSTRAINT ck_reservation_cancellation_resolved
+                                              CHECK ((status = 'REQUESTED' AND resolved_at IS NULL)
+                                                  OR (status <> 'REQUESTED' AND resolved_at IS NOT NULL))
+);
+
+CREATE TABLE voucher_compensation (
+                                      id INT AUTO_INCREMENT PRIMARY KEY,
+                                      cancellation_id INT NOT NULL UNIQUE,
+                                      voucher_id INT NOT NULL,
+                                      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                      FOREIGN KEY (cancellation_id) REFERENCES reservation_cancellation(id),
+                                      FOREIGN KEY (voucher_id) REFERENCES voucher(id)
+);
+
+CREATE INDEX idx_reservation_cancellation_reservation
+    ON reservation_cancellation (reservation_id, status);
+
+CREATE INDEX idx_reservation_cancellation_member
+    ON reservation_cancellation (member_id, reason, status, resolved_at);
 
 COMMIT;

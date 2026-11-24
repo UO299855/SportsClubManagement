@@ -16,6 +16,9 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
 
+import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
+import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
+
 import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -68,6 +71,12 @@ public class CreateCourse implements Command<Void> {
                 days.contains(DayOfWeek.MONDAY), days.contains(DayOfWeek.TUESDAY),
                 days.contains(DayOfWeek.WEDNESDAY), days.contains(DayOfWeek.THURSDAY),
                 days.contains(DayOfWeek.FRIDAY), days.contains(DayOfWeek.SATURDAY)), conn);
+        for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
+            if (days.contains(date.getDayOfWeek())) {
+                new ForceCancelReservations(course.getFacility().getId(), date.atTime(course.getStartTime()),
+                        date.atTime(course.getEndTime()), ForcedCancellationReason.COURSE).execute(conn);
+            }
+        }
         return null;
     }
 
@@ -138,16 +147,7 @@ public class CreateCourse implements Command<Void> {
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             DayOfWeek day = date.getDayOfWeek();
             if (!course.getDaysOfWeek().contains(day)) continue;
-            boolean trainerHasSession = switch (day) {
-                case MONDAY -> other.monday();
-                case TUESDAY -> other.tuesday();
-                case WEDNESDAY -> other.wednesday();
-                case THURSDAY -> other.thursday();
-                case FRIDAY -> other.friday();
-                case SATURDAY -> other.saturday();
-                case SUNDAY -> false;
-            };
-            if (trainerHasSession) return true;
+            if (other.runsOn(day)) return true;
         }
         return false;
     }

@@ -2,6 +2,7 @@ package ips.clubmanagement.model.service.receipt.commands;
 
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
 import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
+import ips.clubmanagement.model.service.receipt.ReissueSurcharge;
 
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -34,6 +35,19 @@ final class ReceiptConcept {
         }
         concepts.sort(String.CASE_INSENSITIVE_ORDER);
         return concepts.isEmpty() ? "Cuota mensual" : String.join("\n", concepts);
+    }
+
+    /**
+     * Concepto de una reemisión: los conceptos del recibo base seguidos del
+     * recargo incremental de esta reemisión.
+     */
+    static String formatIncorriente(
+            List<ReceiptCourseDto> baseLines,
+            List<RetroactiveFeeDto> baseFees,
+            Map<Integer, String> courseNames,
+            double surcharge) {
+        return format(baseLines, baseFees, courseNames)
+                + "\n" + ReissueSurcharge.conceptLine(surcharge);
     }
 
     private static String courseName(Integer courseId, Map<Integer, String> courseNames) {

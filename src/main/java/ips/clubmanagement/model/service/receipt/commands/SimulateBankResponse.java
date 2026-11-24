@@ -1,7 +1,6 @@
 package ips.clubmanagement.model.service.receipt.commands;
 
 import ips.clubmanagement.db.exception.PersistenceException;
-import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.BusinessException;
@@ -21,8 +20,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,81 +33,36 @@ public class SimulateBankResponse implements Command<BankResponseDetails> {
 
     private final int batchId;
     private final Map<Integer, ReturnReason> returns;
+    private final Path exportDirectory;
 
     public SimulateBankResponse(int batchId, Map<Integer, ReturnReason> returns) {
+        this(batchId, returns, SepaConfig.exportDirectory());
+    }
+
+    public SimulateBankResponse(
+            int batchId,
+            Map<Integer, ReturnReason> returns,
+            Path exportDirectory) {
         this.batchId = batchId;
         this.returns = returns;
+        this.exportDirectory = exportDirectory;
     }
 
     @Override
     public BankResponseDetails execute(Connection conn) throws PersistenceException {
-        BatchDetails details = new FindReceiptBatchDetails(batchId).execute(conn);
+        BankResponseValidator.ValidatedResponse validated =
+                BankResponseValidator.validate(conn, batchId, returns);
+        BatchDetails details = validated.details();
+        Map<Integer, ReturnReason> selectedReturns = validated.selectedReturns();
+        List<BankReturn> returnedReceipts = validated.returnedReceipts();
 
-        for (BatchReceipt receipt : details.receipts()) {
-            if (receipt.status() != ReceiptStatus.ISSUED) {
-                throw new BusinessException("El lote " + batchId
-                        + " contiene recibos que no están emitidos.");
-            }
-        }
-
-        Map<Integer, BatchReceipt> receiptsById = new HashMap<>();
-        for (BatchReceipt receipt : details.receipts()) {
-            receiptsById.put(receipt.id(), receipt);
-        }
-
-        Map<Integer, MemberDto> membersById = new HashMap<>();
-        for (MemberDto member : Factories.persistence.createMemberGateway().findAll(conn)) {
-            membersById.put(member.id(), member);
-        }
-
-        Map<Integer, ReturnReason> selectedReturns = returns == null ? Map.of() : returns;
-
-        List<BankReturn> returnedReceipts = new ArrayList<>();
-        for (Map.Entry<Integer, ReturnReason> entry : selectedReturns.entrySet()) {
-            Integer receiptId = entry.getKey();
-            BatchReceipt receipt = receiptsById.get(receiptId);
-            if (receipt == null) {
-                throw new BusinessException("El recibo " + receiptId
-                        + " no pertenece al lote " + batchId + ".");
-            }
-
-            ReturnReason reason = entry.getValue();
-            if (reason == null) {
-                throw new BusinessException("No se ha indicado el motivo de devolución del recibo "
-                        + receiptId + ".");
-            }
-
-            MemberDto member = membersById.get(receipt.memberId());
-            if (member == null) {
-                throw new BusinessException("No existe el socio del recibo " + receiptId + ".");
-            }
-
-            returnedReceipts.add(new BankReturn(
-                    receipt.id(),
-                    receipt.memberId(),
-                    receipt.memberName(),
-                    member.iban(),
-                    receipt.amount(),
-                    receipt.concept(),
-                    receipt.valueDate(),
-                    details.createdAt().toLocalDate(),
-                    reason.code(),
-                    reason.description()
-            ));
-        }
-
-        Path exportDirectory = SepaConfig.exportDirectory();
-        Path responseFile = exportDirectory.resolve(BankResponseFileGenerator.fileName(batchId));
-
-        if (Files.exists(responseFile)) {
-            throw new BusinessException("Ya se ha simulado la respuesta del banco para el lote "
-                    + batchId + ".");
-        }
+        Path destination = validateExportDirectory();
+        Path responseFile = destination.resolve(BankResponseFileGenerator.fileName(batchId));
 
         LocalDate responseDate = LocalDate.now();
 
         try {
-            Files.createDirectories(exportDirectory);
+            Files.createDirectories(destination);
             String xml = BankResponseFileGenerator.generate(batchId, responseDate, returnedReceipts);
             Files.writeString(responseFile, xml, StandardCharsets.UTF_8);
 
@@ -126,7 +78,8 @@ public class SimulateBankResponse implements Command<BankResponseDetails> {
                                 receipt.emissionDate(),
                                 receipt.valueDate(),
                                 receipt.amount(),
-                                status
+                                status,
+                                receipt.claimCount()
                         ),
                         conn
                 );
@@ -146,6 +99,14 @@ public class SimulateBankResponse implements Command<BankResponseDetails> {
             deleteFile(responseFile);
             throw exception;
         }
+    }
+
+    private Path validateExportDirectory() {
+        if (exportDirectory == null) {
+            throw new BusinessException(
+                    "No se ha indicado dónde guardar la respuesta del banco.");
+        }
+        return exportDirectory;
     }
 
     private void deleteFile(Path file) {

@@ -12,6 +12,7 @@ public class ReceiptDtoBuilder {
     private LocalDate value_date;
     private Double amount;
     private String status;
+    private Integer claimCount;
 
     public ReceiptDtoBuilder() {}
 
@@ -23,6 +24,7 @@ public class ReceiptDtoBuilder {
             this.value_date = dto.valueDate();
             this.amount = dto.amount();
             this.status = dto.status();
+            this.claimCount = dto.claimCount();
         }
     }
 
@@ -61,6 +63,11 @@ public class ReceiptDtoBuilder {
         return this;
     }
 
+    public ReceiptDtoBuilder withClaimCount(Integer claimCount) {
+        this.claimCount = claimCount;
+        return this;
+    }
+
     public ReceiptDto build() {
         return new ReceiptDto(
                 id,
@@ -68,7 +75,8 @@ public class ReceiptDtoBuilder {
                 emission_date,
                 value_date,
                 amount,
-                status
+                status,
+                claimCount
         );
     }
 }

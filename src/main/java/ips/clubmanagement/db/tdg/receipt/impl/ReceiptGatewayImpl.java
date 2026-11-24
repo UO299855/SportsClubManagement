@@ -69,7 +69,8 @@ public class ReceiptGatewayImpl implements ReceiptGateway {
                 receipt.emissionDate(),
                 receipt.valueDate(),
                 receipt.amount(),
-                receipt.status()
+                receipt.status(),
+                receipt.claimCount()
         );
     }
 
@@ -82,6 +83,7 @@ public class ReceiptGatewayImpl implements ReceiptGateway {
                 receipt.valueDate(),
                 receipt.amount(),
                 receipt.status(),
+                receipt.claimCount(),
                 receipt.id()
         );
         return rowsAffected > 0;

@@ -53,6 +53,13 @@ public class IsTimeSlotFree implements Command<Boolean> {
             return false;
         }
 
+        var courses = Factories.persistence.createCourseGateway().findOverlapping(
+                facilityId, start.toLocalDate(), end.toLocalDate(),
+                start.toLocalTime(), end.toLocalTime(), conn);
+        if (courses.stream().anyMatch(course -> course.runsOn(start.getDayOfWeek()))) {
+            return false;
+        }
+
         // Group bookings always require exclusive use
         // Individual bookings can overlap until capacity is reached
         Map<LocalDateTime, Integer> occupancyChanges = new TreeMap<>();
