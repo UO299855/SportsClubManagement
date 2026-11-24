@@ -4,6 +4,7 @@ import ips.clubmanagement.model.entity.Receipt;
 import ips.clubmanagement.model.entity.ReceiptBatch;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -88,6 +89,46 @@ public interface ReceiptService {
         }
     }
 
+    /**
+     * Recibo devuelto por el banco y que, por tanto, debe reemitirse.
+     *
+     * @param currentAmount importe actual del recibo devuelto.
+     * @param newAmount     importe que tendrá la reemisión, con el recargo aplicado.
+     * @param claimCount    número de reclamación que tendrá la reemisión.
+     */
+    record ReturnedReceipt(
+            Integer id,
+            Integer memberId,
+            String memberName,
+            String concept,
+            LocalDate valueDate,
+            double currentAmount,
+            double newAmount,
+            int claimCount
+    ) {
+        public double surcharge() {
+            return ReissueSurcharge.round(newAmount - currentAmount);
+        }
+    }
+
+    /**
+     * Resultado de generar recibos y su lote SEPA en una única transacción.
+     *
+     * @param normalCount      recibos normales creados.
+     * @param incorrienteCount reemisiones de recibos devueltos creadas.
+     */
+    record GenerationResult(
+            Integer batchId,
+            int normalCount,
+            int incorrienteCount,
+            double totalAmount,
+            List<String> fileNames
+    ) {
+        public int totalCount() {
+            return normalCount + incorrienteCount;
+        }
+    }
+
     record ReceiptView(
             Integer id,
             Integer memberId,
@@ -97,7 +138,8 @@ public interface ReceiptService {
             LocalDate emissionDate,
             LocalDate valueDate,
             double amount,
-            ReceiptStatus status
+            ReceiptStatus status,
+            int claimCount
     ) {
         public Integer courseId() {
             return courseIds.isEmpty() ? null : courseIds.get(0);
@@ -105,6 +147,10 @@ public interface ReceiptService {
 
         public String courseName() {
             return concept;
+        }
+
+        public boolean isIncorriente() {
+            return claimCount > 0;
         }
     }
 
@@ -116,11 +162,29 @@ public interface ReceiptService {
 
     List<PendingReceipt> findPendingReceipts(Integer memberId, YearMonth month, Integer courseId);
 
-    int generateReceipts(List<PendingReceiptKey> keys);
+    /**
+     * Busca todos los recibos devueltos por el banco, sin aplicar filtros de
+     * pantalla, y calcula cómo quedaría su reemisión.
+     */
+    List<ReturnedReceipt> findReturnedReceipts();
+
+    /**
+     * Genera los recibos normales seleccionados, reemite todos los recibos
+     * devueltos si se solicita, crea un lote y escribe su fichero SEPA.
+     *
+     * <p>Todo se ejecuta en una única transacción. Si falla la escritura del
+     * fichero o cualquier operación de base de datos, no se conserva ningún
+     * cambio.</p>
+     */
+    GenerationResult generateAndIssueBatch(
+            List<PendingReceiptKey> keys,
+            boolean includeIncorrientes,
+            Path exportDirectory);
 
     List<YearMonth> findReceiptMonths();
 
-    List<ReceiptView> findReceipts(Integer memberId, YearMonth month, Integer courseId, ReceiptStatus status);
+    List<ReceiptView> findReceipts(Integer memberId, YearMonth month, Integer courseId,
+                                   ReceiptStatus status);
 
     List<Receipt> findInTimeInterval(LocalDate start, LocalDate end);
 }

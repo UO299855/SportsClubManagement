@@ -22,4 +22,10 @@ public class VoucherUseGatewayImpl implements VoucherUseGateway {
         var endTime = end.atTime(23, 59, 59);
         return AppDatabase.executeQueryPojo(VoucherUseDto.class, query, conn, startTime, endTime);
     }
+
+    @Override
+    public List<VoucherUseDto> findAll(Connection conn) {
+        String query = QUERIES.getProperty("voucherUse.findAll");
+        return AppDatabase.executeQueryPojo(VoucherUseDto.class, query, conn);
+    }
 }

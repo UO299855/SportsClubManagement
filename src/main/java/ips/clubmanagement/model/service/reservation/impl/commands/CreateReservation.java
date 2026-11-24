@@ -166,9 +166,11 @@ public class CreateReservation implements Command<Integer> {
                         "Could not register participant");
             }
 
-            int used = vouchers.addUse(
+            int used = vouchers.addReservationUse(
                     selectedVouchers.get(memberId),
                     facilityId,
+                    reservationId,
+                    memberId,
                     conn
             );
 
@@ -202,7 +204,11 @@ public class CreateReservation implements Command<Integer> {
             long used = vouchers.countUsesByVoucherId(
                     voucher.id(), conn);
 
-            if (used < type.includedUses()) {
+            long bonusUses = vouchers.countCompensationUsesByVoucherId(
+                    voucher.id(), conn
+            );
+
+            if (used < type.includedUses() + bonusUses) {
                 return voucher.id();
             }
         }

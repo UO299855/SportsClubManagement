@@ -14,4 +14,5 @@ public interface VoucherUseGateway {
     ){}
 
     List<VoucherUseDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn);
+    List<VoucherUseDto> findAll(Connection conn);
 }

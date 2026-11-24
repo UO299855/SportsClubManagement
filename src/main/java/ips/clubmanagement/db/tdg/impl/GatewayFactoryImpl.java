@@ -49,6 +49,8 @@ import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
 import ips.clubmanagement.db.tdg.retroactive_fee.impl.RetroactiveFeeGatewayImpl;
 
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
+import ips.clubmanagement.db.tdg.reservation.ReservationCancellationGateway;
+import ips.clubmanagement.db.tdg.reservation.impl.ReservationCancellationGatewayImpl;
 import ips.clubmanagement.db.tdg.reservation.impl.ReservationGatewayImpl;
 
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
@@ -89,13 +91,9 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final NotificationGateway notificationGateway;
 
     private final MemberGateway memberGateway;
-
-    // HU 35924 - Compra de bonos
     private final VoucherTypeGateway voucherTypeGateway;
     private final VoucherPurchaseGateway voucherPurchaseGateway;
     private final VoucherGateway voucherGateway;
-
-    // Other functionalities
     private final ReceiptGateway receiptGateway;
     private final ReceiptCourseGateway receiptCourseGateway;
     private final RetroactiveFeeGateway retroactiveFeeGateway;
@@ -104,6 +102,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final InscriptionGateway inscriptionGateway;
     private final CourseWaitingListGateway courseWaitingListGateway;
     private final ReservationGateway reservationGateway;
+    private final ReservationCancellationGateway reservationCancellationGateway;
     private final VoucherUseGateway voucherUseGateway;
 
     private GatewayFactoryImpl() {
@@ -137,6 +136,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.inscriptionGateway = new InscriptionGatewayImpl();
         this.courseWaitingListGateway = new CourseWaitingListGatewayImpl();
         this.reservationGateway = new ReservationGatewayImpl();
+        this.reservationCancellationGateway = new ReservationCancellationGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -261,5 +261,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public ReservationGateway createReservationGateway() {
         return reservationGateway;
+    }
+
+    @Override
+    public ReservationCancellationGateway createReservationCancellationGateway() {
+        return reservationCancellationGateway;
     }
 }

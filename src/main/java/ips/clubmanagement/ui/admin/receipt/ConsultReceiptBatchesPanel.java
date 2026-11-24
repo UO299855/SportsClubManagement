@@ -324,10 +324,10 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
 
     private static String statusDisplayName(ReceiptStatus status) {
         return switch (status) {
-            case GENERATED -> "Generado";
             case ISSUED -> "Emitido";
             case ACCEPTED -> "Aceptado";
             case RETURNED -> "Devuelto";
+            case RECLAMADO -> "Reclamado";
         };
     }
 
@@ -384,7 +384,8 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
     private static final class BatchReceiptTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Nº recibo", "Cliente", "Concepto", "Importe", "Estado", "Fichero"
+                "Nº recibo", "Cliente", "Concepto", "Importe", "Tipo",
+                "Nº reclamación", "Estado", "Fichero"
         };
 
         private List<BatchReceipt> rows = new ArrayList<>();
@@ -417,8 +418,10 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
                 case 1 -> receipt.memberName();
                 case 2 -> receipt.concept();
                 case 3 -> CURRENCY_FORMAT.format(receipt.amount());
-                case 4 -> statusDisplayName(receipt.status());
-                case 5 -> receipt.fileName() == null ? "" : receipt.fileName();
+                case 4 -> receipt.claimCount() > 0 ? "Reemisión" : "Normal";
+                case 5 -> String.valueOf(receipt.claimCount());
+                case 6 -> statusDisplayName(receipt.status());
+                case 7 -> receipt.fileName() == null ? "" : receipt.fileName();
                 default -> "";
             };
         }

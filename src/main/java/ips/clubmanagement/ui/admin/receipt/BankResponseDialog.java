@@ -79,7 +79,7 @@ public class BankResponseDialog extends JDialog {
 
         content.add(buttons, BorderLayout.SOUTH);
         setContentPane(content);
-        setPreferredSize(new Dimension(900, 420));
+        setPreferredSize(new Dimension(1100, 450));
         pack();
         setLocationRelativeTo(owner);
     }
@@ -119,11 +119,11 @@ public class BankResponseDialog extends JDialog {
     private static final class ReturnTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Recibo", "Cliente", "Importe", "Fecha valor", "Fecha emisión",
-                "Devuelto", "Motivo"
+                "Recibo", "Cliente", "Tipo", "Nº reclamación", "Importe",
+                "Fecha valor", "Fecha emisión", "Devuelto", "Motivo"
         };
-        private static final int RETURNED_COLUMN = 5;
-        private static final int REASON_COLUMN = 6;
+        private static final int RETURNED_COLUMN = 7;
+        private static final int REASON_COLUMN = 8;
 
         private final List<ReturnRow> rows = new ArrayList<>();
 
@@ -170,9 +170,11 @@ public class BankResponseDialog extends JDialog {
             return switch (columnIndex) {
                 case 0 -> String.valueOf(row.receipt.id());
                 case 1 -> row.receipt.memberName();
-                case 2 -> CURRENCY_FORMAT.format(row.receipt.amount());
-                case 3 -> row.receipt.valueDate().format(DATE_FORMATTER);
-                case 4 -> row.receipt.emissionDate().format(DATE_FORMATTER);
+                case 2 -> row.receipt.claimCount() > 0 ? "Reemisión" : "Normal";
+                case 3 -> String.valueOf(row.receipt.claimCount());
+                case 4 -> CURRENCY_FORMAT.format(row.receipt.amount());
+                case 5 -> row.receipt.valueDate().format(DATE_FORMATTER);
+                case 6 -> row.receipt.emissionDate().format(DATE_FORMATTER);
                 case RETURNED_COLUMN -> row.returned;
                 case REASON_COLUMN -> row.reason;
                 default -> "";

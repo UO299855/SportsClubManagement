@@ -2,7 +2,7 @@ package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.service.incident.IncidentService;
 
 import org.apache.commons.dbutils.QueryRunner;

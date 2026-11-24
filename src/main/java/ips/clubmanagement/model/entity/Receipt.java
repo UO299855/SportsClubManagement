@@ -13,6 +13,7 @@ public class Receipt {
     private LocalDate emissionDate;
     private LocalDate valueDate;
     private Double amount;
+    private Integer claimCount = 0;
     private List<ReceiptCourse> courses = new ArrayList<>();
 
     public Receipt() {
@@ -67,6 +68,18 @@ public class Receipt {
         this.amount = amount;
     }
 
+    public Integer getClaimCount() {
+        return claimCount;
+    }
+
+    public void setClaimCount(Integer claimCount) {
+        this.claimCount = claimCount == null ? 0 : claimCount;
+    }
+
+    public boolean isIncorriente() {
+        return claimCount != null && claimCount > 0;
+    }
+
     public List<ReceiptCourse> getCourses() {
         return courses;
     }
@@ -79,12 +92,14 @@ public class Receipt {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Receipt receipt = (Receipt) o;
-        return Objects.equals(memberId, receipt.memberId) && Objects.equals(valueDate, receipt.valueDate);
+        return Objects.equals(memberId, receipt.memberId)
+                && Objects.equals(valueDate, receipt.valueDate)
+                && Objects.equals(claimCount, receipt.claimCount);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(memberId, valueDate);
+        return Objects.hash(memberId, valueDate, claimCount);
     }
 
     @Override
@@ -96,6 +111,7 @@ public class Receipt {
                 ", emissionDate=" + emissionDate +
                 ", valueDate=" + valueDate +
                 ", amount=" + amount +
+                ", claimCount=" + claimCount +
                 ", courses=" + courses.size() +
                 '}';
     }

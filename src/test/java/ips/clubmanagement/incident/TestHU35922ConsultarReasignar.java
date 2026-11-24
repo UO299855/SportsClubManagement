@@ -19,7 +19,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.service.incident.commands.FindIncidentDetailsForAdmin;
 import ips.clubmanagement.model.service.incident.commands.FindIncidentsForAdmin;
 import ips.clubmanagement.model.service.incident.commands.FindReassignmentsForAdmin;

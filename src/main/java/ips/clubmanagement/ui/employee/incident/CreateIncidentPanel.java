@@ -2,7 +2,7 @@ package ips.clubmanagement.ui.employee.incident;
 
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
 
@@ -14,7 +14,6 @@ import ips.clubmanagement.ui.util.ComboUtil;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.io.Serial;
 import java.util.List;
 
 public class CreateIncidentPanel extends AbstractTerminalScreen<Employee> {

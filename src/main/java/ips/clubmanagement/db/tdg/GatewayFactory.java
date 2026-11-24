@@ -17,6 +17,7 @@ import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
+import ips.clubmanagement.db.tdg.reservation.ReservationCancellationGateway;
 import ips.clubmanagement.db.tdg.schedule.ScheduleGateway;
 import ips.clubmanagement.db.tdg.team.TeamGateway;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway;
@@ -51,7 +52,6 @@ public interface GatewayFactory {
 
     MemberGateway createMemberGateway();
 
-    // HU 35924 - Compra de bonos
     VoucherTypeGateway createVoucherTypeGateway();
 
     VoucherPurchaseGateway createVoucherPurchaseGateway();
@@ -60,9 +60,6 @@ public interface GatewayFactory {
 
     VoucherUseGateway createVoucherUseGateway();
 
-    // Funcionalidades incorporadas desde main
-
-    // Other functionalities
     ReceiptGateway createReceiptGateway();
 
     ReceiptCourseGateway createReceiptCourseGateway();
@@ -78,4 +75,6 @@ public interface GatewayFactory {
     CourseWaitingListGateway createCourseWaitingListGateway();
 
     ReservationGateway createReservationGateway();
+
+    ReservationCancellationGateway createReservationCancellationGateway();
 }

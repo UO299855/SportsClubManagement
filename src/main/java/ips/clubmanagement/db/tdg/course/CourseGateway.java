@@ -2,6 +2,7 @@ package ips.clubmanagement.db.tdg.course;
 
 import ips.clubmanagement.db.exception.PersistenceException;
 import java.sql.Connection;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -18,7 +19,19 @@ public interface CourseGateway {
     record CourseCapacityDto(LocalDate startDate, LocalDate endDate,
                              LocalTime startTime, LocalTime endTime, Integer maxPlaces,
                              Boolean monday, Boolean tuesday, Boolean wednesday,
-                             Boolean thursday, Boolean friday, Boolean saturday) {}
+                             Boolean thursday, Boolean friday, Boolean saturday) {
+        public boolean runsOn(DayOfWeek day) {
+            return switch (day) {
+                case MONDAY -> monday;
+                case TUESDAY -> tuesday;
+                case WEDNESDAY -> wednesday;
+                case THURSDAY -> thursday;
+                case FRIDAY -> friday;
+                case SATURDAY -> saturday;
+                case SUNDAY -> false;
+            };
+        }
+    }
 
     record CourseSummaryDto(Integer id, String name) {}
 

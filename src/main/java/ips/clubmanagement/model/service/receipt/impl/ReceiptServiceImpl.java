@@ -10,9 +10,11 @@ import ips.clubmanagement.model.service.receipt.commands.FindPendingMonths;
 import ips.clubmanagement.model.service.receipt.commands.FindPendingReceipts;
 import ips.clubmanagement.model.service.receipt.commands.FindReceiptMonths;
 import ips.clubmanagement.model.service.receipt.commands.FindReceipts;
-import ips.clubmanagement.model.service.receipt.commands.GenerateReceipts;
 import ips.clubmanagement.model.service.receipt.commands.FindReceiptsInTimeInterval;
+import ips.clubmanagement.model.service.receipt.commands.FindReturnedReceipts;
+import ips.clubmanagement.model.service.receipt.commands.GenerateAndIssueBatch;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -40,8 +42,17 @@ public class ReceiptServiceImpl implements ReceiptService {
     }
 
     @Override
-    public int generateReceipts(List<PendingReceiptKey> keys) {
-        return CommandExecutor.execute(new GenerateReceipts(keys));
+    public List<ReturnedReceipt> findReturnedReceipts() {
+        return CommandExecutor.execute(new FindReturnedReceipts());
+    }
+
+    @Override
+    public GenerationResult generateAndIssueBatch(
+            List<PendingReceiptKey> keys,
+            boolean includeIncorrientes,
+            Path exportDirectory) {
+        return CommandExecutor.execute(
+                new GenerateAndIssueBatch(keys, includeIncorrientes, exportDirectory));
     }
 
     @Override

@@ -7,6 +7,7 @@ import java.util.Map;
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway.VoucherBalanceDto;
+import ips.clubmanagement.model.entity.VoucherUse;
 
 public interface VoucherService {
 
@@ -50,4 +51,6 @@ public interface VoucherService {
             int memberId,
             Map<Integer, Integer> quantities
     );
+
+    List<VoucherUse> findAllUsages();
 }
