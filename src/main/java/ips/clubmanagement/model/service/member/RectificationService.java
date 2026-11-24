@@ -24,6 +24,42 @@ public class RectificationService {
     public record Change(String field, String original, String proposed) { }
     public record Request(int id, int memberId, String memberName, String nif, String status,
                           String requestedAt, String reason, List<Change> changes) { }
+    public record Resolution(int id, String status, String requestedAt, String reviewedAt,
+                             String reason, boolean read, List<Change> changes) { }
+
+    public List<Resolution> findResolutions(int memberId) {
+        return CommandExecutor.execute(conn -> {
+            try {
+                List<Resolution> result = new ArrayList<>();
+                try (PreparedStatement statement = conn.prepareStatement(
+                        "SELECT id, status, requested_at, reviewed_at, review_reason, notification_read_at "
+                        + "FROM data_rectification_request WHERE member_id = ? AND status IN ('ACCEPTED', 'REJECTED') "
+                        + "ORDER BY reviewed_at DESC, id DESC")) {
+                    statement.setInt(1, memberId);
+                    try (ResultSet rows = statement.executeQuery()) {
+                        while (rows.next()) result.add(new Resolution(rows.getInt(1), rows.getString(2),
+                                rows.getString(3), rows.getString(4), rows.getString(5),
+                                rows.getTimestamp(6) != null, readChanges(conn, rows.getInt(1))));
+                    }
+                }
+                return result;
+            } catch (SQLException e) { throw new PersistenceException(e); }
+        });
+    }
+
+    public void markResolutionRead(int memberId, int requestId) {
+        CommandExecutor.execute(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
+                    "UPDATE data_rectification_request SET notification_read_at = CURRENT_TIMESTAMP "
+                    + "WHERE id = ? AND member_id = ? AND status IN ('ACCEPTED', 'REJECTED') "
+                    + "AND notification_read_at IS NULL")) {
+                statement.setInt(1, requestId);
+                statement.setInt(2, memberId);
+                statement.executeUpdate();
+                return null;
+            } catch (SQLException e) { throw new PersistenceException(e); }
+        });
+    }
 
     public void create(int memberId, Map<String, String> proposed) {
         CommandExecutor.execute(conn -> {

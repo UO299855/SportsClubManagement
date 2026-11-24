@@ -99,6 +99,7 @@ CREATE TABLE data_rectification_request (
     reviewed_by_employee_id INT,
     reviewed_at TIMESTAMP,
     review_reason VARCHAR(300),
+    notification_read_at TIMESTAMP,
     FOREIGN KEY (member_id) REFERENCES club_member(id),
     FOREIGN KEY (reviewed_by_employee_id) REFERENCES employee(id),
     CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
