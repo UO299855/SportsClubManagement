@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.factory.Factories;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
@@ -16,6 +17,9 @@ import java.io.InputStream;
 import java.net.URI;
 import java.net.URL;
 import java.sql.SQLException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.LoggerFactory;
 
 public class AppSwingMain {
 
@@ -36,6 +40,7 @@ public class AppSwingMain {
         Platform.setImplicitExit(false);
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
+        startCancellationProcessing();
 
         EventQueue.invokeLater(() -> {
             try {
@@ -45,6 +50,27 @@ public class AppSwingMain {
                 e.printStackTrace();
             }
         });
+    }
+
+    private static void startCancellationProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "cancelaciones-pendientes");
+            thread.setDaemon(true);
+            return thread;
+        });
+        var service = Factories.service.createReservationService();
+        Runnable resolve = () -> {
+            try {
+                service.resolvePendingCancellations();
+            } catch (RuntimeException ex) {
+                LoggerFactory.getLogger(AppSwingMain.class)
+                        .warn("No se han podido resolver las cancelaciones pendientes", ex);
+            }
+        };
+        worker.execute(resolve);
+        long minute = TimeUnit.MINUTES.toMillis(1);
+        worker.scheduleAtFixedRate(resolve, minute - System.currentTimeMillis() % minute,
+                minute, TimeUnit.MILLISECONDS);
     }
 
     public AppSwingMain() {

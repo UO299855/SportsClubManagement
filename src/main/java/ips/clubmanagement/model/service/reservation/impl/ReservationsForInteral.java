@@ -7,6 +7,7 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Reservation;
 import ips.clubmanagement.model.entity.creation.ReservationCreator;
 import ips.clubmanagement.model.service.command.Command;
+import ips.clubmanagement.model.service.reservation.impl.commands.ResolvePendingCancellations;
 
 import java.sql.Connection;
 import java.time.LocalDate;
@@ -25,6 +26,7 @@ public class ReservationsForInteral implements Command<List<Reservation>> {
 
     @Override
     public List<Reservation> execute(Connection conn) throws PersistenceException, BusinessException {
+        new ResolvePendingCancellations().execute(conn);
         return ReservationCreator.fromDtos(reservationGateway.findInInterval(start, end, conn), conn);
     }
 }

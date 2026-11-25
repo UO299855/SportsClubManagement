@@ -85,6 +85,12 @@ public class ReservationCancellationGatewayImpl
     }
 
     @Override
+    public List<DueRequestDto> findDueRequests(Connection conn) {
+        return AppDatabase.executeQueryPojo(DueRequestDto.class,
+                QUERIES.getProperty("reservationCancellation.findDue"), conn);
+    }
+
+    @Override
     public int expire(int cancellationId, Connection conn)
             throws PersistenceException {
         return AppDatabase.executeUpdate(
