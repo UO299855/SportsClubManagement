@@ -8,6 +8,7 @@ import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     public final static String SCREEN_NAME = "Panel de auditor";
@@ -20,11 +21,13 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     @Override
     protected List<NavMenuElement<Auditor>> getMenuElements() {
         if(this.screens != null) return this.screens;
-        this.screens = List.of(
-                // new IncidentAuditorScreen(this),
-                // new FacilityUseScreen(this)
-                // TODO wrap in actual screen
+        var content = List.of(
+                new IncidentAuditorScreen(),
+                new FacilityUseScreen()
         );
+        this.screens = content.stream()
+                .map(c -> new AuditableScreenWrapper(this, c))
+                .collect(Collectors.toList());
         return this.screens;
     }
 
