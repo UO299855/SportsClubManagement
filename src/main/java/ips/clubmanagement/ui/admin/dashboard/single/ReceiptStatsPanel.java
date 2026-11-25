@@ -5,7 +5,7 @@ import ips.clubmanagement.model.entity.Receipt;
 import ips.clubmanagement.model.entity.ReceiptBatch;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.model.periodicity.PeriodicityMember;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.scene.Scene;

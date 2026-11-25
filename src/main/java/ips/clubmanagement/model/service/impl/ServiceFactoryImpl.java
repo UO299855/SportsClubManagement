@@ -14,6 +14,8 @@ import ips.clubmanagement.model.service.facilty.impl.FacilityServiceImpl;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.impl.IncidentServiceImpl;
 
+import ips.clubmanagement.model.service.income.IncomeService;
+import ips.clubmanagement.model.service.income.impl.IncomeServiceImpl;
 import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
 
@@ -96,6 +98,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
     private final InfoSummaryService infoSummaryService =
             new InfoSummaryServiceImpl();
 
+    private final IncomeService incomeService =
+            new IncomeServiceImpl();
+
     private ServiceFactoryImpl() {
     }
 
@@ -176,5 +181,10 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public InfoSummaryService createInfoSummaryService() {
         return this.infoSummaryService;
+    }
+
+    @Override
+    public IncomeService createIncomeService() {
+        return this.incomeService;
     }
 }

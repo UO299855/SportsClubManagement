@@ -4,7 +4,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.FacilityType;
 import ips.clubmanagement.model.service.summary.InfoSummaryService;
 import ips.clubmanagement.model.service.summary.InfoSummaryService.UsageSummary;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.model.periodicity.PeriodicityMember;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.scene.Node;

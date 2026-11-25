@@ -3,7 +3,7 @@ package ips.clubmanagement.ui.admin.dashboard.single;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.service.course.CourseService;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.model.periodicity.PeriodicityMember;
 import ips.clubmanagement.ui.member.course.CourseDetailsDialog;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;

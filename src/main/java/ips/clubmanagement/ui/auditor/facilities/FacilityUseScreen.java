@@ -4,14 +4,16 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Auditor;
 import ips.clubmanagement.model.entity.VoucherUse;
 import ips.clubmanagement.model.service.voucher.VoucherService;
+import ips.clubmanagement.ui.auditor.AuditableScreen;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalDate;
 import java.util.List;
 
-public class FacilityUseScreen extends AbstractTerminalScreen<Auditor> {
+public class FacilityUseScreen implements AuditableScreen {
     public final String SCREEN_NAME = "Uso de las instalaciones";
 
     private final VoucherService voucherService = Factories.service.createVoucherService();
@@ -19,26 +21,22 @@ public class FacilityUseScreen extends AbstractTerminalScreen<Auditor> {
     private JPanel centerPanel;
     private VoucherUseAuditPanel voucherUsePanel;
 
-    public FacilityUseScreen(HostPanel<Auditor> hostPanel) {
-        super(hostPanel);
-    }
-
     @Override
     public String getScreenTitle() {
         return SCREEN_NAME;
-    }
-
-    @Override
-    public void onShow(Auditor a) {
-        getCenterPanel();
-        var voucherUses = voucherService.findAllUsages();
-        updateVoucherUseInfo(voucherUses);
     }
 
     private void updateVoucherUseInfo(List<VoucherUse> voucherUses) {
         if (voucherUsePanel != null) {
             voucherUsePanel.setVoucherUses(voucherUses);
         }
+    }
+
+    @Override
+    public void updateInfo(LocalDate start, LocalDate end) {
+        getCenterPanel();
+        var voucherUses = voucherService.findDuring(start, end);
+        updateVoucherUseInfo(voucherUses);
     }
 
     @Override

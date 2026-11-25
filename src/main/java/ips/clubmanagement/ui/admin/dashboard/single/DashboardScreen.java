@@ -2,7 +2,7 @@ package ips.clubmanagement.ui.admin.dashboard.single;
 
 import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.*;
+import ips.clubmanagement.model.periodicity.*;
 import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;

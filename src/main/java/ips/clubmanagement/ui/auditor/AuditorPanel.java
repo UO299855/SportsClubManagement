@@ -3,11 +3,13 @@ package ips.clubmanagement.ui.auditor;
 import ips.clubmanagement.model.entity.Auditor;
 import ips.clubmanagement.ui.auditor.facilities.FacilityUseScreen;
 import ips.clubmanagement.ui.auditor.incident.IncidentAuditorScreen;
+import ips.clubmanagement.ui.auditor.income.IncomeAuditingPanel;
 import ips.clubmanagement.ui.contract.AbstractAppWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     public final static String SCREEN_NAME = "Panel de auditor";
@@ -20,10 +22,14 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     @Override
     protected List<NavMenuElement<Auditor>> getMenuElements() {
         if(this.screens != null) return this.screens;
-        this.screens = List.of(
-                new IncidentAuditorScreen(this),
-                new FacilityUseScreen(this)
+        var content = List.of(
+                new IncidentAuditorScreen(),
+                new FacilityUseScreen(),
+                new IncomeAuditingPanel()
         );
+        this.screens = content.stream()
+                .map(c -> new AuditableScreenWrapper(this, c))
+                .collect(Collectors.toList());
         return this.screens;
     }
 

@@ -30,6 +30,19 @@ public class IncidentGatewayImpl implements IncidentGateway {
     }
 
     @Override
+    public List<IncidentRecord> findDuring(LocalDate start, LocalDate end, Connection conn) throws PersistenceException {
+        var startTime = start.atStartOfDay();
+        var endTime = end.atTime(23,59,59);
+        var sql = QUERIES.getProperty("incident.findDuring");
+        return AppDatabase.executeQueryPojo(
+                IncidentRecord.class,
+                sql,
+                conn,
+                startTime,
+                endTime);
+    }
+
+    @Override
     public Integer findExisting(
             int facilityId,
             IncidentType type,
