@@ -303,6 +303,8 @@ CREATE TABLE repair_order (
     incident_id INT NOT NULL REFERENCES incident(id),
     created_by_employee_id INT NOT NULL REFERENCES employee(id),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    starts_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estimated_end_at DATETIME,
     estimated_person_hours DECIMAL(10,2) NOT NULL CHECK (estimated_person_hours > 0),
     completed_at DATETIME,
     status VARCHAR(20) GENERATED ALWAYS AS

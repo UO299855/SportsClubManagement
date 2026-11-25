@@ -1999,8 +1999,11 @@ INSERT INTO incident_history (incident_id, author_id, change_type, previous_valu
 SELECT i.id, NULL, 'STATUS', 'OPEN', i.status, i.created_at
 FROM incident i WHERE i.id = 5;
 
-INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, estimated_person_hours)
-SELECT id, assignee_id, DATEADD('HOUR', -3, CURRENT_TIMESTAMP), 4.00
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours)
+SELECT id, assignee_id, DATEADD('HOUR', -3, CURRENT_TIMESTAMP),
+       DATEADD('HOUR', 8, DATEADD('DAY', 8 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP))),
+       DATEADD('MINUTE', 855, DATEADD('DAY', 8 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP))),
+       4.00
 FROM incident WHERE id = 5;
 
 INSERT INTO repair_order_extension (repair_order_id, created_by_employee_id, created_at, additional_person_hours)
@@ -2010,8 +2013,11 @@ CROSS JOIN (VALUES (1, 1.50), (2, 0.75)) AS e(hours_after_creation, extra_hours)
 WHERE ro.incident_id = 5;
 
 -- Piscina Interior: la reparación terminó ayer antes de la apertura.
-INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, estimated_person_hours, completed_at)
-SELECT id, assignee_id, DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)), 6.00,
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours, completed_at)
+SELECT id, assignee_id, DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)),
+       DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)),
+       DATEADD('HOUR', 14, CAST(CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -1, CURRENT_DATE)) = 7
+           THEN CURRENT_DATE ELSE DATEADD('DAY', -1, CURRENT_DATE) END AS TIMESTAMP)), 6.00,
        DATEADD('HOUR', -17, CAST(CURRENT_DATE AS TIMESTAMP))
 FROM incident WHERE id = 1;
 

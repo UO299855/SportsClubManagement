@@ -3,6 +3,7 @@ package ips.clubmanagement.incident;
 import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.FindOpenRepairOrders;
+import ips.clubmanagement.model.service.incident.commands.RepairSchedule;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.exception.PersistenceException;
 import org.h2.tools.RunScript;
@@ -21,6 +22,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLTimeoutException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,6 +52,40 @@ class TestHU36874EmitirOrden {
     @AfterEach
     void tearDown() throws Exception {
         conn.close();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2026-11-23T09:00,2.50,2026-11-23T11:30",
+            "2026-11-23T19:00,2,2026-11-24T09:00",
+            "2026-11-28T19:00,2,2026-11-30T09:00",
+            "2026-11-29T10:00,1,2026-11-30T09:00",
+            "2026-11-23T06:00,1,2026-11-23T09:00",
+            "2026-11-23T20:00,1,2026-11-24T09:00",
+            "2026-11-23T08:00,72,2026-11-28T20:00",
+            "2026-11-23T08:00,72.01,2026-11-30T08:00:36"
+    })
+    void calculatesEndDuringOpeningHours(LocalDateTime start, BigDecimal hours, LocalDateTime end) {
+        assertEquals(end, RepairSchedule.estimatedEnd(start, hours));
+    }
+
+    @Test
+    void savesStartAndUpdatesEstimatedEndOnExtension() throws Exception {
+        var start = LocalDateTime.parse("2026-11-28T19:00");
+        int id = new IssueRepairOrder(1, 1, start, new BigDecimal("2")).execute(conn);
+        try (var sql = conn.prepareStatement("SELECT starts_at, estimated_end_at FROM repair_order WHERE id=?")) {
+            sql.setInt(1, id);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertEquals(start, row.getTimestamp(1).toLocalDateTime());
+                assertEquals(LocalDateTime.parse("2026-11-30T09:00"), row.getTimestamp(2).toLocalDateTime());
+            }
+            new ExtendRepairOrder(id, 1, new BigDecimal("1.50")).execute(conn);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertEquals(LocalDateTime.parse("2026-11-30T10:30"), row.getTimestamp(2).toLocalDateTime());
+            }
+        }
     }
 
     @ParameterizedTest

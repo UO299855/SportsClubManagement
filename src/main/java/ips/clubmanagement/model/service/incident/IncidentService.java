@@ -14,6 +14,7 @@ import ips.clubmanagement.db.tdg.incident.RepairOrderGateway.OpenOrderDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface IncidentService {
@@ -30,6 +31,7 @@ public interface IncidentService {
     List<IncidentDto> findIncidentsAssignedTo(int employeeId);
     void closeIncident(int incidentId, int employeeId, String resolution);
     int issueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours);
+    int issueRepairOrder(int incidentId, int employeeId, LocalDateTime startsAt, BigDecimal estimatedPersonHours);
     int extendRepairOrder(int repairOrderId, int employeeId, BigDecimal additionalPersonHours);
     List<OpenOrderDto> findOpenRepairOrders(int incidentId, int employeeId);
     void requestIncidentDetails(int incidentId, int employeeId, String message);

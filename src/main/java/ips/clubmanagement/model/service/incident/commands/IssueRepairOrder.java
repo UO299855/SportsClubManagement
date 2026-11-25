@@ -7,13 +7,23 @@ import ips.clubmanagement.model.service.command.Command;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
-public record IssueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours)
+public record IssueRepairOrder(int incidentId, int employeeId, LocalDateTime startsAt, BigDecimal estimatedPersonHours)
         implements Command<Integer> {
+    public IssueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours) {
+        this(incidentId, employeeId, LocalDateTime.now(), estimatedPersonHours);
+    }
+
     public IssueRepairOrder {
         if (incidentId <= 0 || employeeId <= 0) {
             throw new IllegalArgumentException("La incidencia y el empleado deben tener identificadores válidos.");
         }
+        if (startsAt == null) {
+            throw new IllegalArgumentException("La fecha y hora de inicio son obligatorias.");
+        }
+        startsAt = startsAt.truncatedTo(ChronoUnit.MICROS);
         if (estimatedPersonHours == null || estimatedPersonHours.signum() <= 0
                 || estimatedPersonHours.stripTrailingZeros().scale() > 2
                 || estimatedPersonHours.compareTo(new BigDecimal("99999999.99")) > 0) {
@@ -41,6 +51,8 @@ public record IssueRepairOrder(int incidentId, int employeeId, BigDecimal estima
         if (!IncidentStatus.ASSIGNED.name().equals(status) && !IncidentStatus.PENDING_REPLY.name().equals(status)) {
             throw new IllegalStateException("La incidencia debe estar asignada o pendiente de respuesta.");
         }
-        return Factories.persistence.createRepairOrderGateway().add(incidentId, employeeId, estimatedPersonHours, conn);
+        LocalDateTime estimatedEndAt = RepairSchedule.estimatedEnd(startsAt, estimatedPersonHours);
+        return Factories.persistence.createRepairOrderGateway()
+                .add(incidentId, employeeId, startsAt, estimatedEndAt, estimatedPersonHours, conn);
     }
 }

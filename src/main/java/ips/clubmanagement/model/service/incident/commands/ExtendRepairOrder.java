@@ -31,6 +31,10 @@ public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal ad
         if (!"OPEN".equals(status)) {
             throw new IllegalStateException("La orden de reparación debe estar abierta.");
         }
-        return orders.addExtension(repairOrderId, employeeId, additionalPersonHours, conn);
+        int extensionId = orders.addExtension(repairOrderId, employeeId, additionalPersonHours, conn);
+        var estimate = orders.findEstimate(repairOrderId, conn);
+        orders.updateEstimatedEnd(repairOrderId,
+                RepairSchedule.estimatedEnd(estimate.startsAt(), estimate.estimatedPersonHours()), conn);
+        return extensionId;
     }
 }

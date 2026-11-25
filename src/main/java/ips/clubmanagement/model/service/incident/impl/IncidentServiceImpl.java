@@ -17,6 +17,7 @@ import ips.clubmanagement.model.service.incident.impl.comands.FindSnapshots;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class IncidentServiceImpl implements IncidentService {
@@ -61,6 +62,11 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public int issueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours) {
         return CommandExecutor.execute(new IssueRepairOrder(incidentId, employeeId, estimatedPersonHours));
+    }
+
+    @Override
+    public int issueRepairOrder(int incidentId, int employeeId, LocalDateTime startsAt, BigDecimal estimatedPersonHours) {
+        return CommandExecutor.execute(new IssueRepairOrder(incidentId, employeeId, startsAt, estimatedPersonHours));
     }
 
     @Override

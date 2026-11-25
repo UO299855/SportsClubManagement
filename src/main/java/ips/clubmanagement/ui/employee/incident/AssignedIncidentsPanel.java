@@ -6,6 +6,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistory
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.model.service.incident.commands.RepairSchedule;
 
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.employee.EmployeePanel;
@@ -15,6 +16,10 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.io.Serial;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -532,6 +537,19 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
             return;
         }
         String title = "Emitir orden de reparación";
+        String startInput = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
+                "Fecha y hora de inicio (dd/MM/aaaa HH:mm):", title, JOptionPane.QUESTION_MESSAGE);
+        if (startInput == null) {
+            return;
+        }
+        LocalDateTime startsAt;
+        try {
+            startsAt = LocalDateTime.parse(startInput.trim(),
+                    DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT));
+        } catch (DateTimeParseException e) {
+            showError("Introduce una fecha y hora válidas con el formato dd/MM/aaaa HH:mm.");
+            return;
+        }
         String input = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
                 "Incidencia #" + incidentId + " · Horas-hombre estimadas (por ejemplo, 2,5)",
                 title, JOptionPane.QUESTION_MESSAGE);
@@ -546,9 +564,12 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
             return;
         }
         try {
-            int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), hours);
+            int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), startsAt, hours);
+            String estimatedEnd = RepairSchedule.estimatedEnd(startsAt, hours)
+                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss"));
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
-                    "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId + ".",
+                    "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId
+                            + ".\nFin estimado: " + estimatedEnd,
                     title, JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException e) {
             showError(e.getMessage());

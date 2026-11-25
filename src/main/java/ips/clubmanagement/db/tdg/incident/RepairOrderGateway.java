@@ -4,12 +4,15 @@ import ips.clubmanagement.db.exception.PersistenceException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface RepairOrderGateway {
     record OpenOrderDto(Integer id, BigDecimal estimatedPersonHours) {}
+    record EstimateDto(LocalDateTime startsAt, BigDecimal estimatedPersonHours) {}
 
-    int add(int incidentId, int employeeId, BigDecimal estimatedPersonHours, Connection conn)
+    int add(int incidentId, int employeeId, LocalDateTime startsAt, LocalDateTime estimatedEndAt,
+            BigDecimal estimatedPersonHours, Connection conn)
             throws PersistenceException;
 
     boolean hasActiveForFacility(int facilityId, Connection conn) throws PersistenceException;
@@ -20,4 +23,7 @@ public interface RepairOrderGateway {
 
     int addExtension(int repairOrderId, int employeeId, BigDecimal additionalPersonHours, Connection conn)
             throws PersistenceException;
+
+    EstimateDto findEstimate(int repairOrderId, Connection conn) throws PersistenceException;
+    void updateEstimatedEnd(int repairOrderId, LocalDateTime estimatedEndAt, Connection conn) throws PersistenceException;
 }

@@ -10,6 +10,8 @@ import org.apache.commons.dbutils.handlers.ScalarHandler;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.Properties;
 import java.util.List;
 
@@ -18,10 +20,11 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
             "src/main/resources/queries/repairOrder.properties");
 
     @Override
-    public int add(int incidentId, int employeeId, BigDecimal estimatedPersonHours, Connection conn)
+    public int add(int incidentId, int employeeId, LocalDateTime startsAt, LocalDateTime estimatedEndAt,
+                   BigDecimal estimatedPersonHours, Connection conn)
             throws PersistenceException {
         return AppDatabase.executeInsert(QUERIES.getProperty("repairOrder.insert"), conn,
-                incidentId, employeeId, estimatedPersonHours);
+                incidentId, employeeId, Timestamp.valueOf(startsAt), Timestamp.valueOf(estimatedEndAt), estimatedPersonHours);
     }
 
     @Override
@@ -56,5 +59,18 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
             throws PersistenceException {
         return AppDatabase.executeInsert(QUERIES.getProperty("repairOrder.insertExtension"), conn,
                 repairOrderId, employeeId, additionalPersonHours);
+    }
+
+    @Override
+    public EstimateDto findEstimate(int repairOrderId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(EstimateDto.class, QUERIES.getProperty("repairOrder.findEstimate"),
+                conn, repairOrderId).stream().findFirst().orElseThrow();
+    }
+
+    @Override
+    public void updateEstimatedEnd(int repairOrderId, LocalDateTime estimatedEndAt, Connection conn)
+            throws PersistenceException {
+        AppDatabase.executeUpdate(QUERIES.getProperty("repairOrder.updateEstimatedEnd"), conn,
+                Timestamp.valueOf(estimatedEndAt), repairOrderId);
     }
 }
