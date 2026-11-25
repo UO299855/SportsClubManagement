@@ -1,0 +1,36 @@
+package ips.clubmanagement.model.service.incident.commands;
+
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.command.Command;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+
+public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal additionalPersonHours)
+        implements Command<Integer> {
+
+    public ExtendRepairOrder {
+        if (repairOrderId <= 0 || employeeId <= 0) {
+            throw new IllegalArgumentException("La orden y el empleado deben tener identificadores válidos.");
+        }
+        if (additionalPersonHours == null || additionalPersonHours.signum() <= 0
+                || additionalPersonHours.stripTrailingZeros().scale() > 2
+                || additionalPersonHours.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("La ampliación debe ser positiva y representable como DECIMAL(10,2).");
+        }
+    }
+
+    @Override
+    public Integer execute(Connection conn) throws PersistenceException {
+        var orders = Factories.persistence.createRepairOrderGateway();
+        String status = orders.lockStatus(repairOrderId, conn);
+        if (status == null) {
+            throw new IllegalArgumentException("La orden de reparación no existe.");
+        }
+        if (!"OPEN".equals(status)) {
+            throw new IllegalStateException("La orden de reparación debe estar abierta.");
+        }
+        return orders.addExtension(repairOrderId, employeeId, additionalPersonHours, conn);
+    }
+}

@@ -23,9 +23,20 @@ public record IssueRepairOrder(int incidentId, int employeeId, BigDecimal estima
 
     @Override
     public Integer execute(Connection conn) throws PersistenceException {
-        String status = Factories.persistence.createIncidentGateway().lockStatusIfAssignee(incidentId, employeeId, conn);
+        var incidents = Factories.persistence.createIncidentGateway();
+        var incident = incidents.findById(incidentId, conn)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La incidencia no existe o no está asignada a este empleado."));
+        int facilityId = incident.facilityId();
+        if (!Factories.persistence.createCourseGateway().lockFacility(facilityId, conn)) {
+            throw new IllegalStateException("La instalación de la incidencia no existe.");
+        }
+        String status = incidents.lockStatusIfAssignee(incidentId, employeeId, conn);
         if (status == null) {
             throw new IllegalArgumentException("La incidencia no existe o no está asignada a este empleado.");
+        }
+        if (incidents.findById(incidentId, conn).orElseThrow().facilityId() != facilityId) {
+            throw new IllegalStateException("La instalación de la incidencia ha cambiado.");
         }
         if (!IncidentStatus.ASSIGNED.name().equals(status) && !IncidentStatus.PENDING_REPLY.name().equals(status)) {
             throw new IllegalStateException("La incidencia debe estar asignada o pendiente de respuesta.");

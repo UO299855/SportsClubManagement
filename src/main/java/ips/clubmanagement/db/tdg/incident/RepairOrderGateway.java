@@ -4,10 +4,20 @@ import ips.clubmanagement.db.exception.PersistenceException;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.util.List;
 
 public interface RepairOrderGateway {
+    record OpenOrderDto(Integer id, BigDecimal estimatedPersonHours) {}
+
     int add(int incidentId, int employeeId, BigDecimal estimatedPersonHours, Connection conn)
             throws PersistenceException;
 
     boolean hasActiveForFacility(int facilityId, Connection conn) throws PersistenceException;
+
+    List<OpenOrderDto> findOpenByIncident(int incidentId, Connection conn) throws PersistenceException;
+
+    String lockStatus(int repairOrderId, Connection conn) throws PersistenceException;
+
+    int addExtension(int repairOrderId, int employeeId, BigDecimal additionalPersonHours, Connection conn)
+            throws PersistenceException;
 }

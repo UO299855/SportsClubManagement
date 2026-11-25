@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.List;
 
 public class RepairOrderGatewayImpl implements RepairOrderGateway {
     private static final Properties QUERIES = PropertiesUtil.loadFromFile(
@@ -32,5 +33,28 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
         } catch (SQLException e) {
             throw new PersistenceException(e);
         }
+    }
+
+    @Override
+    public List<OpenOrderDto> findOpenByIncident(int incidentId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(OpenOrderDto.class, QUERIES.getProperty("repairOrder.findOpenByIncident"),
+                conn, incidentId);
+    }
+
+    @Override
+    public String lockStatus(int repairOrderId, Connection conn) throws PersistenceException {
+        try {
+            return new QueryRunner().query(conn, QUERIES.getProperty("repairOrder.lockStatus"),
+                    new ScalarHandler<String>(), repairOrderId);
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public int addExtension(int repairOrderId, int employeeId, BigDecimal additionalPersonHours, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeInsert(QUERIES.getProperty("repairOrder.insertExtension"), conn,
+                repairOrderId, employeeId, additionalPersonHours);
     }
 }

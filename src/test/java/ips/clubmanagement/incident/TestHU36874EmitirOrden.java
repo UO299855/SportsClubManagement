@@ -1,7 +1,9 @@
 package ips.clubmanagement.incident;
 
 import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.db.exception.PersistenceException;
 import org.h2.tools.RunScript;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,6 +97,63 @@ class TestHU36874EmitirOrden {
     }
 
     @Test
+    void recordsExtensionsAndPreservesInitialEstimate() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, new BigDecimal("2.75")).execute(conn);
+        int first = new ExtendRepairOrder(orderId, 1, new BigDecimal("1.50")).execute(conn);
+        int second = new ExtendRepairOrder(orderId, 2, new BigDecimal("0.25")).execute(conn);
+        assertNotEquals(first, second);
+        try (var sql = conn.prepareStatement("""
+                SELECT ro.estimated_person_hours, COUNT(e.id), SUM(e.additional_person_hours)
+                FROM repair_order ro JOIN repair_order_extension e ON e.repair_order_id=ro.id
+                WHERE ro.id=? GROUP BY ro.estimated_person_hours
+                """)) {
+            sql.setInt(1, orderId);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertEquals(new BigDecimal("2.75"), row.getBigDecimal(1));
+                assertEquals(2, row.getInt(2));
+                assertEquals(new BigDecimal("1.75"), row.getBigDecimal(3));
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"0", "-1", "0.001", "100000000"})
+    void rejectsInvalidExtensionHours(BigDecimal hours) {
+        assertThrows(IllegalArgumentException.class, () -> new ExtendRepairOrder(1, 1, hours));
+    }
+
+    @Test
+    void rejectsExtensionOfMissingOrClosedOrder() throws Exception {
+        assertThrows(IllegalArgumentException.class, () -> new ExtendRepairOrder(99, 1, BigDecimal.ONE).execute(conn));
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + orderId);
+        }
+        assertThrows(IllegalStateException.class, () -> new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn));
+        try (var sql = conn.createStatement(); var rows = sql.executeQuery("SELECT id FROM repair_order_extension")) {
+            assertFalse(rows.next());
+        }
+    }
+
+    @Test
+    void locksOrderWhileExtendingIt() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        conn.commit();
+        new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn);
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            sql.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(SQLTimeoutException.class, () -> sql.executeUpdate(
+                    "UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + orderId));
+            conn.commit();
+            assertEquals(1, sql.executeUpdate(
+                    "UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + orderId));
+        }
+        assertThrows(IllegalStateException.class, () -> new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn));
+    }
+
+    @Test
     void findsActiveOrdersOnlyForTheirFacility() throws Exception {
         var orders = Factories.persistence.createRepairOrderGateway();
         assertFalse(orders.hasActiveForFacility(1, conn));
@@ -108,6 +167,36 @@ class TestHU36874EmitirOrden {
             sql.executeUpdate("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + second);
         }
         assertFalse(orders.hasActiveForFacility(1, conn));
+    }
+
+    @Test
+    void locksTheSameFacilityAsReservationsAndCourses() throws Exception {
+        var order = new IssueRepairOrder(1, 1, BigDecimal.ONE);
+        order.execute(conn);
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
+            sql.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(PersistenceException.class,
+                    () -> Factories.persistence.createCourseGateway().lockFacility(1, other));
+            assertThrows(PersistenceException.class,
+                    () -> Factories.persistence.createReservationGateway().lockForBooking(1, java.util.List.of(), other));
+            conn.commit();
+            assertTrue(Factories.persistence.createCourseGateway().lockFacility(1, other));
+        }
+    }
+
+    @Test
+    void waitsForTheFacilityBeforeIssuingAnOrder() throws Exception {
+        try (Connection other = DriverManager.getConnection(url); Statement sql = conn.createStatement()) {
+            other.setAutoCommit(false);
+            assertTrue(Factories.persistence.createCourseGateway().lockFacility(1, other));
+            sql.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(PersistenceException.class,
+                    () -> new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn));
+            assertNoOrders();
+            other.commit();
+            new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        }
     }
 
     @Test

@@ -7,6 +7,7 @@ import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway.OpenOrderDto;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
@@ -60,6 +61,16 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public int issueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours) {
         return CommandExecutor.execute(new IssueRepairOrder(incidentId, employeeId, estimatedPersonHours));
+    }
+
+    @Override
+    public int extendRepairOrder(int repairOrderId, int employeeId, BigDecimal additionalPersonHours) {
+        return CommandExecutor.execute(new ExtendRepairOrder(repairOrderId, employeeId, additionalPersonHours));
+    }
+
+    @Override
+    public List<OpenOrderDto> findOpenRepairOrders(int incidentId, int employeeId) {
+        return CommandExecutor.execute(new FindOpenRepairOrders(incidentId, employeeId));
     }
 
     @Override
