@@ -21,6 +21,7 @@ public class AppDatabase extends AppDbUtil {
 	private static final String DB_PROPERTIES = "src/main/resources/config/db.properties";
 	private static final String SQL_RESET = "src/main/resources/sqlScripts/reset.sql";
 	private static final String SQL_POPULATE = "src/main/resources/sqlScripts/populate.sql";
+	private static final String SQL_TRIGGERS = "src/main/resources/sqlScripts/triggers.sql";
 
 	// DB params read from config file
 	private final static String DRIVER;
@@ -75,6 +76,7 @@ public class AppDatabase extends AppDbUtil {
 		// para mejorar rendimiento en pruebas
 		if (!databaseCreated || !onlyOnce) {
 			executeScript(SQL_RESET);
+			executeScript(SQL_TRIGGERS);
 			databaseCreated = true; // NOSONAR
 		}
 	}

@@ -530,6 +530,23 @@ CREATE TABLE voucher_compensation (
                                       FOREIGN KEY (voucher_id) REFERENCES voucher(id)
 );
 
+CREATE TABLE FORESEEN_INCOME(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(30) NOT NULL,
+    entity_id INT NOT NULL,
+    amount DECIMAL(19,2) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE MADE_INCOME(
+    id INT PRIMARY KEY,
+    foreseen_income_id INT NOT NULL,
+    description VARCHAR,
+    made_income DECIMAL(19,2),
+    made_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(foreseen_income_id) REFERENCES FORESEEN_INCOME(id)
+);
+
 CREATE INDEX idx_reservation_cancellation_reservation
     ON reservation_cancellation (reservation_id, status);
 
