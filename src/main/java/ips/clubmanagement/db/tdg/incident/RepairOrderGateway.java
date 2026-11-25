@@ -17,6 +17,11 @@ public interface RepairOrderGateway {
 
     boolean hasActiveForFacility(int facilityId, Connection conn) throws PersistenceException;
 
+    boolean hasOverlappingForFacility(int facilityId, LocalDateTime start, LocalDateTime end, Connection conn)
+            throws PersistenceException;
+
+    Integer findFacilityId(int repairOrderId, Connection conn) throws PersistenceException;
+
     List<OpenOrderDto> findOpenByIncident(int incidentId, Connection conn) throws PersistenceException;
 
     String lockStatus(int repairOrderId, Connection conn) throws PersistenceException;

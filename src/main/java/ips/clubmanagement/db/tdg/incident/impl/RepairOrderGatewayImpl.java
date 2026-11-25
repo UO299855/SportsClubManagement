@@ -39,6 +39,28 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
     }
 
     @Override
+    public boolean hasOverlappingForFacility(int facilityId, LocalDateTime start, LocalDateTime end, Connection conn)
+            throws PersistenceException {
+        try {
+            Number count = new QueryRunner().query(conn, QUERIES.getProperty("repairOrder.hasOverlappingForFacility"),
+                    new ScalarHandler<Number>(), facilityId, Timestamp.valueOf(end), Timestamp.valueOf(start));
+            return count.longValue() > 0;
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public Integer findFacilityId(int repairOrderId, Connection conn) throws PersistenceException {
+        try {
+            return new QueryRunner().query(conn, QUERIES.getProperty("repairOrder.findFacilityId"),
+                    new ScalarHandler<Integer>(), repairOrderId);
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
     public List<OpenOrderDto> findOpenByIncident(int incidentId, Connection conn) throws PersistenceException {
         return AppDatabase.executeQueryPojo(OpenOrderDto.class, QUERIES.getProperty("repairOrder.findOpenByIncident"),
                 conn, incidentId);

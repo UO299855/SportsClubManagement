@@ -24,12 +24,22 @@ public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal ad
     @Override
     public Integer execute(Connection conn) throws PersistenceException {
         var orders = Factories.persistence.createRepairOrderGateway();
+        Integer facilityId = orders.findFacilityId(repairOrderId, conn);
+        if (facilityId == null) {
+            throw new IllegalArgumentException("La orden de reparación no existe.");
+        }
+        if (!Factories.persistence.createCourseGateway().lockFacility(facilityId, conn)) {
+            throw new IllegalStateException("La instalación de la incidencia no existe.");
+        }
         String status = orders.lockStatus(repairOrderId, conn);
         if (status == null) {
             throw new IllegalArgumentException("La orden de reparación no existe.");
         }
         if (!"OPEN".equals(status)) {
             throw new IllegalStateException("La orden de reparación debe estar abierta.");
+        }
+        if (!facilityId.equals(orders.findFacilityId(repairOrderId, conn))) {
+            throw new IllegalStateException("La instalación de la incidencia ha cambiado.");
         }
         int extensionId = orders.addExtension(repairOrderId, employeeId, additionalPersonHours, conn);
         var estimate = orders.findEstimate(repairOrderId, conn);

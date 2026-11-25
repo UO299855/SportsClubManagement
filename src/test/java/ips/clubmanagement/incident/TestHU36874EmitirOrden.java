@@ -186,12 +186,17 @@ class TestHU36874EmitirOrden {
         conn.commit();
         new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn);
         try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
             sql.execute("SET LOCK_TIMEOUT 150");
             assertThrows(SQLTimeoutException.class, () -> sql.executeUpdate(
                     "UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + orderId));
+            assertThrows(PersistenceException.class,
+                    () -> Factories.persistence.createCourseGateway().lockFacility(1, other));
+            other.rollback();
             conn.commit();
             assertEquals(1, sql.executeUpdate(
                     "UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + orderId));
+            other.commit();
         }
         assertThrows(IllegalStateException.class, () -> new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn));
     }

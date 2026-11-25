@@ -51,6 +51,14 @@ public class CreateCourse implements Command<Void> {
         }
 
         int available = new GetAvailablePlaces(course).execute(conn);
+        for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
+            if (course.getDaysOfWeek().contains(date.getDayOfWeek())
+                    && Factories.persistence.createRepairOrderGateway().hasOverlappingForFacility(
+                            course.getFacility().getId(), date.atTime(course.getStartTime()),
+                            date.atTime(course.getEndTime()), conn)) {
+                throw new BusinessException("La instalación está cerrada por una reparación el día " + date + ".");
+            }
+        }
         if (course.getMaxPlaces() > available) {
             throw new InsufficientCourseCapacityException(course.getMaxPlaces(), available);
         }

@@ -9,6 +9,8 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.course.commands.CreateCourse;
+import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.reservation.ReservationService.CancellationResult;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
@@ -29,6 +31,7 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -84,6 +87,77 @@ class TestHU36870CancelarReservas {
     @AfterEach
     void tearDown() throws Exception {
         conn.close();
+    }
+
+    @Test
+    void repairBlocksOnlyReservationsThatOverlapItsPeriod() throws Exception {
+        repair(POOL, start, "2");
+        assertThrows(BusinessException.class, () -> book(POOL, start, 1));
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation"));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_use"));
+        book(POOL, start.minusHours(1), 1);
+        book(POOL, start.plusHours(2), 2);
+        book(PADEL, start, 1, 2);
+        assertEquals(3, count("SELECT COUNT(*) FROM reservation"));
+    }
+
+    @Test
+    void extensionBlocksTheNewPartOfTheRepair() throws Exception {
+        int orderId = repair(POOL, start, "1");
+        new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn);
+        assertThrows(BusinessException.class, () -> book(POOL, start.plusHours(1), 1));
+        book(POOL, start.plusHours(2), 1);
+    }
+
+    @Test
+    void closedRepairDoesNotBlockReservation() throws Exception {
+        int orderId = repair(POOL, start, "2");
+        sql("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=?", orderId);
+        book(POOL, start, 1);
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation"));
+    }
+
+    @Test
+    void openRepairWithUnknownEndBlocksReservationsAfterItStarts() throws Exception {
+        int orderId = repair(POOL, start, "2");
+        sql("UPDATE repair_order SET estimated_end_at=NULL WHERE id=?", orderId);
+        assertThrows(BusinessException.class, () -> book(POOL, start.plusHours(3), 1));
+        book(POOL, start.minusHours(1), 1);
+    }
+
+    @Test
+    void repairPreventsCourseWithAnOverlappingSessionWithoutCancellingReservations() throws Exception {
+        int reservationId = book(PADEL, start, 1, 2);
+        Course course = course();
+        repair(PADEL, start.plusWeeks(1).plusMinutes(30), "1");
+        assertThrows(BusinessException.class, () -> new CreateCourse(course).execute(conn));
+        assertEquals(0, count("SELECT COUNT(*) FROM course"));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id = ?", reservationId));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_use WHERE refunded_at IS NOT NULL"));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_compensation"));
+    }
+
+    @Test
+    void courseCanUseFacilityWhenNoSessionOverlapsRepair() throws Exception {
+        Course course = course();
+        repair(PADEL, start.plusDays(1), "1");
+        new CreateCourse(course).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM course"));
+    }
+
+    @Test
+    void courseCanEndWhenRepairBegins() throws Exception {
+        Course course = course();
+        repair(PADEL, start.plusHours(1), "1");
+        new CreateCourse(course).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM course"));
+    }
+
+    private int repair(int facilityId, LocalDateTime repairStart, String hours) throws Exception {
+        sql("INSERT INTO employee(id, name, role) VALUES (2, 'Empleado', 'EMPLOYEE')");
+        sql("INSERT INTO incident(id, facility_id, creator_id, assignee_id, type, status, description, created_at) "
+                + "VALUES (1, ?, 2, 2, 'FACILITIES', 'ASSIGNED', 'Reparación', CURRENT_TIMESTAMP)", facilityId);
+        return new IssueRepairOrder(1, 2, repairStart, new BigDecimal(hours)).execute(conn);
     }
 
     @ParameterizedTest
