@@ -966,7 +966,7 @@ VALUES
     (11, 6,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     50.00, 'RETURNED', 0);
+     50.00, 'RETURNED');
 
 INSERT INTO receipt_course (receipt_id, course_id, amount)
 VALUES
@@ -1084,24 +1084,15 @@ INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_a
 VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A', TRUE);
 
 -- Cursillo de natación completo, con cuatro socios en lista de espera.
-INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
-                                                                  ('Alba Romero', '1991-04-12', FALSE, 'ES7620770024003102000001', '21000001N'),
-                                                                  ('Sergio Vega', '1987-07-19', FALSE, 'ES7620770024003102000002', '21000002J'),
-                                                                  ('Clara Iglesias', '1994-02-08', FALSE, 'ES7620770024003102000003', '21000003Z'),
-                                                                  ('Diego Castro', '1989-10-21', FALSE, 'ES7620770024003102000004', '21000004S'),
-                                                                  ('Paula Navarro', '1996-03-14', FALSE, 'ES7620770024003102000005', '21000005Q'),
-                                                                  ('Andrés Molina', '1990-09-30', FALSE, 'ES7620770024003102000006', '21000006V'),
-                                                                  ('Nuria Blanco', '1993-11-05', FALSE, 'ES7620770024003102000007', '21000007H'),
-                                                                  ('Rubén Prieto', '1986-06-17', FALSE, 'ES7620770024003102000008', '21000008L');
-INSERT INTO club_member (name, birth_date, large_family, nif, data_terms_accepted) VALUES
-                                                                  ('Alba Romero', '1991-04-12', FALSE, '21000001N', TRUE),
-                                                                  ('Sergio Vega', '1987-07-19', FALSE, '21000002J', TRUE),
-                                                                  ('Clara Iglesias', '1994-02-08', FALSE, '21000003Z', TRUE),
-                                                                  ('Diego Castro', '1989-10-21', FALSE, '21000004S', TRUE),
-                                                                  ('Paula Navarro', '1996-03-14', FALSE, '21000005Q', TRUE),
-                                                                  ('Andrés Molina', '1990-09-30', FALSE, '21000006V', TRUE),
-                                                                  ('Nuria Blanco', '1993-11-05', FALSE, '21000007H', TRUE),
-                                                                  ('Rubén Prieto', '1986-06-17', FALSE, '21000008L', TRUE);
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted) VALUES
+    ('Alba Romero', '1991-04-12', FALSE, 'ES7620770024003102000001', '21000001N', TRUE),
+    ('Sergio Vega', '1987-07-19', FALSE, 'ES7620770024003102000002', '21000002J', TRUE),
+    ('Clara Iglesias', '1994-02-08', FALSE, 'ES7620770024003102000003', '21000003Z', TRUE),
+    ('Diego Castro', '1989-10-21', FALSE, 'ES7620770024003102000004', '21000004S', TRUE),
+    ('Paula Navarro', '1996-03-14', FALSE, 'ES7620770024003102000005', '21000005Q', TRUE),
+    ('Andrés Molina', '1990-09-30', FALSE, 'ES7620770024003102000006', '21000006V', TRUE),
+    ('Nuria Blanco', '1993-11-05', FALSE, 'ES7620770024003102000007', '21000007H', TRUE),
+    ('Rubén Prieto', '1986-06-17', FALSE, 'ES7620770024003102000008', '21000008L', TRUE);
 
 INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
 SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
@@ -1171,7 +1162,6 @@ VALUES
 -- =========================================================
 
 INSERT INTO club_member (name, birth_date, large_family, nif, data_terms_accepted)
-INSERT INTO club_member (name, birth_date, large_family, iban, nif)
 VALUES
     ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0001', TRUE),
     ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0002', TRUE),
@@ -1213,46 +1203,8 @@ VALUES
     ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0038', TRUE),
     ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'RESERVA0039', TRUE),
     ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'RESERVA0040', TRUE);
-    ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000001', 'RESERVA0001'),
-    ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000002', 'RESERVA0002'),
-    ('Reserva 03 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000003', 'RESERVA0003'),
-    ('Reserva 04 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000004', 'RESERVA0004'),
-    ('Reserva 05 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000005', 'RESERVA0005'),
-    ('Reserva 06 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000006', 'RESERVA0006'),
-    ('Reserva 07 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000007', 'RESERVA0007'),
-    ('Reserva 08 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000008', 'RESERVA0008'),
-    ('Reserva 09 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000009', 'RESERVA0009'),
-    ('Reserva 10 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000010', 'RESERVA0010'),
-    ('Reserva 11 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000011', 'RESERVA0011'),
-    ('Reserva 12 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000012', 'RESERVA0012'),
-    ('Reserva 13 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000013', 'RESERVA0013'),
-    ('Reserva 14 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000014', 'RESERVA0014'),
-    ('Reserva 15 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000015', 'RESERVA0015'),
-    ('Reserva 16 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000016', 'RESERVA0016'),
-    ('Reserva 17 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000017', 'RESERVA0017'),
-    ('Reserva 18 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000018', 'RESERVA0018'),
-    ('Reserva 19 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000019', 'RESERVA0019'),
-    ('Reserva 20 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000020', 'RESERVA0020'),
-    ('Reserva 21 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000021', 'RESERVA0021'),
-    ('Reserva 22 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000022', 'RESERVA0022'),
-    ('Reserva 23 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000023', 'RESERVA0023'),
-    ('Reserva 24 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000024', 'RESERVA0024'),
-    ('Reserva 25 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000025', 'RESERVA0025'),
-    ('Reserva 26 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000026', 'RESERVA0026'),
-    ('Reserva 27 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000027', 'RESERVA0027'),
-    ('Reserva 28 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000028', 'RESERVA0028'),
-    ('Reserva 29 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000029', 'RESERVA0029'),
-    ('Reserva 30 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000030', 'RESERVA0030'),
-    ('Reserva 31 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000031', 'RESERVA0031'),
-    ('Reserva 32 - Bonos completos', '1999-06-15', FALSE, 'ES9121000418450200000032', 'RESERVA0032'),
-    ('Reserva 33 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000033', 'RESERVA0033'),
-    ('Reserva 34 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000034', 'RESERVA0034'),
-    ('Reserva 35 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000035', 'RESERVA0035'),
-    ('Reserva 36 - Sin bono futbol', '1999-06-15', FALSE, 'ES9121000418450200000036', 'RESERVA0036'),
-    ('Reserva 37 - Sin bonos', '1999-06-15', FALSE, 'ES9121000418450200000037', 'RESERVA0037'),
-    ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'ES9121000418450200000038', 'RESERVA0038'),
-    ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'ES9121000418450200000039', 'RESERVA0039'),
-    ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'ES9121000418450200000040', 'RESERVA0040');
+UPDATE club_member SET iban = CONCAT('ES912100041845020000', SUBSTRING(nif, 8))
+WHERE nif BETWEEN 'RESERVA0001' AND 'RESERVA0040';
 
 
 -- Compras de prueba solo de socios RESERVA; nunca se asignan por ID autogenerado.
@@ -1871,6 +1823,8 @@ INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
     ('Cancelación - Grupo 2 B', '1995-01-15', FALSE, 'ES6100000000093687000007', 'HU36870-G2B'),
     ('Cancelación - Bloqueado', '1995-01-15', FALSE, 'ES1800000000033687000008', 'HU36870-BLOCK'),
     ('Cancelación - Otra individual', '1995-01-15', FALSE, 'ES6900000000083687000009', 'HU36870-IND2');
+
+UPDATE club_member SET data_terms_accepted = TRUE WHERE nif LIKE 'HU36870-%';
 
 INSERT INTO voucher_purchase
 (member_id, subtotal, quantity_discount_pct, member_discount_pct, total_paid)

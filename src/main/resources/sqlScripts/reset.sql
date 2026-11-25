@@ -89,7 +89,8 @@ CREATE TABLE club_member (
                              large_family BOOLEAN NOT NULL DEFAULT FALSE,
                              iban VARCHAR(34),
                              nif VARCHAR(20),
-                             data_terms_accepted BOOLEAN NOT NULL DEFAULT FALSE
+                             data_terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+                             created_at TIMESTAMP DEFAULT NOW()
 );
 
 -- Solicitudes de rectificación y cambios agrupados en cada solicitud
@@ -115,8 +116,6 @@ CREATE TABLE data_rectification_change (
     proposed_value VARCHAR(1000),
     PRIMARY KEY (request_id, field_name),
     FOREIGN KEY (request_id) REFERENCES data_rectification_request(id)
-                             nif VARCHAR(20),
-                             created_at TIMESTAMP DEFAULT NOW()
 );
 
 
