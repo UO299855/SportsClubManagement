@@ -14,6 +14,7 @@ import ips.clubmanagement.model.service.incident.impl.comands.FindAll;
 import ips.clubmanagement.model.service.incident.impl.comands.FindAllIncidents;
 import ips.clubmanagement.model.service.incident.impl.comands.FindSnapshots;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -54,6 +55,11 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public void closeIncident(int incidentId, int employeeId, String resolution) {
         CommandExecutor.execute(new CloseIncident(incidentId, employeeId, resolution));
+    }
+
+    @Override
+    public int issueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours) {
+        return CommandExecutor.execute(new IssueRepairOrder(incidentId, employeeId, estimatedPersonHours));
     }
 
     @Override

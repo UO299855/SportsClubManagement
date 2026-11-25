@@ -20,9 +20,11 @@ import ips.clubmanagement.db.tdg.facility.impl.FacilityGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentCommentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
+import ips.clubmanagement.db.tdg.incident.impl.RepairOrderGatewayImpl;
 
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.db.tdg.inscription.impl.InscriptionGatewayImpl;
@@ -83,6 +85,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final FacilityGateway facilityGateway;
 
     private final IncidentGateway incidentGateway;
+    private final RepairOrderGateway repairOrderGateway;
     private final IncidentCommentGateway incidentCommentGateway;
     private final IncidentHistoryGateway incidentHistoryGateway;
 
@@ -114,6 +117,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.facilityGateway = new FacilityGatewayImpl();
 
         this.incidentGateway = new IncidentGatewayImpl();
+        this.repairOrderGateway = new RepairOrderGatewayImpl();
         this.incidentCommentGateway = new IncidentCommentGatewayImpl();
         this.incidentHistoryGateway = new IncidentHistoryGatewayImpl();
 
@@ -171,6 +175,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public IncidentGateway createIncidentGateway() {
         return incidentGateway;
+    }
+
+    @Override
+    public RepairOrderGateway createRepairOrderGateway() {
+        return repairOrderGateway;
     }
 
     @Override

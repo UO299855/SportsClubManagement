@@ -1,0 +1,35 @@
+package ips.clubmanagement.model.service.incident.commands;
+
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.incident.IncidentStatus;
+import ips.clubmanagement.model.service.command.Command;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+
+public record IssueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours)
+        implements Command<Integer> {
+    public IssueRepairOrder {
+        if (incidentId <= 0 || employeeId <= 0) {
+            throw new IllegalArgumentException("La incidencia y el empleado deben tener identificadores válidos.");
+        }
+        if (estimatedPersonHours == null || estimatedPersonHours.signum() <= 0
+                || estimatedPersonHours.stripTrailingZeros().scale() > 2
+                || estimatedPersonHours.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("La estimación debe ser positiva y representable como DECIMAL(10,2).");
+        }
+    }
+
+    @Override
+    public Integer execute(Connection conn) throws PersistenceException {
+        String status = Factories.persistence.createIncidentGateway().lockStatusIfAssignee(incidentId, employeeId, conn);
+        if (status == null) {
+            throw new IllegalArgumentException("La incidencia no existe o no está asignada a este empleado.");
+        }
+        if (!IncidentStatus.ASSIGNED.name().equals(status) && !IncidentStatus.PENDING_REPLY.name().equals(status)) {
+            throw new IllegalStateException("La incidencia debe estar asignada o pendiente de respuesta.");
+        }
+        return Factories.persistence.createRepairOrderGateway().add(incidentId, employeeId, estimatedPersonHours, conn);
+    }
+}

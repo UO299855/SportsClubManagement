@@ -11,6 +11,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistory
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.AdminIncidentDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -27,6 +28,7 @@ public interface IncidentService {
 
     List<IncidentDto> findIncidentsAssignedTo(int employeeId);
     void closeIncident(int incidentId, int employeeId, String resolution);
+    int issueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours);
     void requestIncidentDetails(int incidentId, int employeeId, String message);
     List<IncidentHistoryDto> findIncidentHistory(int incidentId, int employeeId);
     List<IncidentCommentDto> findIncidentComments(int incidentId, int employeeId);

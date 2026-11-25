@@ -1,0 +1,133 @@
+package ips.clubmanagement.incident;
+
+import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
+import ips.clubmanagement.factory.Factories;
+import org.h2.tools.RunScript;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLTimeoutException;
+import java.sql.Statement;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TestHU36874EmitirOrden {
+    private final String url = "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL";
+    private Connection conn;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        conn = DriverManager.getConnection(url);
+        try (var reader = Files.newBufferedReader(Path.of("src/main/resources/sqlScripts/reset.sql"));
+             var sql = conn.createStatement()) {
+            RunScript.execute(conn, reader);
+            sql.executeUpdate("INSERT INTO team (id,name) VALUES (1,'Equipo')");
+            sql.executeUpdate("INSERT INTO facility (id,name,type,team_id) VALUES (1,'Piscina','POOL',1)");
+            sql.executeUpdate("INSERT INTO employee (id,name,role) VALUES (1,'Ana','EMPLOYEE'),(2,'Bruno','EMPLOYEE')");
+            sql.executeUpdate("""
+                    INSERT INTO incident (id, facility_id, creator_id, assignee_id, type, status, description, created_at)
+                    SELECT id, 1, 2, 1, 'FACILITIES', status, 'Fuga', CURRENT_TIMESTAMP
+                    FROM (VALUES (1,'ASSIGNED'),(2,'PENDING_REPLY'),(3,'OPEN'),(4,'CLOSED')) i(id,status)
+                    """);
+        }
+        conn.setAutoCommit(false);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        conn.close();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void issuesAnOpenOrderForTheAffectedFacility(int incidentId) throws Exception {
+        int id = new IssueRepairOrder(incidentId, 1, new BigDecimal("2.75")).execute(conn);
+        try (var sql = conn.prepareStatement("""
+                SELECT ro.*, i.facility_id FROM repair_order ro JOIN incident i ON i.id=ro.incident_id
+                WHERE ro.id=? AND ro.status='OPEN'
+                """)) {
+            sql.setInt(1, id);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertEquals(incidentId, row.getInt("incident_id"));
+                assertEquals(1, row.getInt("facility_id"));
+                assertEquals(1, row.getInt("created_by_employee_id"));
+                assertEquals(new BigDecimal("2.75"), row.getBigDecimal("estimated_person_hours"));
+                assertNotNull(row.getTimestamp("created_at"));
+                assertNull(row.getTimestamp("completed_at"));
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,2", "99,1"})
+    void rejectsMissingOrUnassignedIncident(int incidentId, int employeeId) throws Exception {
+        var order = new IssueRepairOrder(incidentId, employeeId, BigDecimal.ONE);
+        assertThrows(IllegalArgumentException.class, () -> order.execute(conn));
+        assertNoOrders();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {3, 4})
+    void rejectsIneligibleStatus(int incidentId) throws Exception {
+        var order = new IssueRepairOrder(incidentId, 1, BigDecimal.ONE);
+        assertThrows(IllegalStateException.class, () -> order.execute(conn));
+        assertNoOrders();
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"0", "-1", "0.001", "100000000"})
+    void rejectsInvalidEstimate(BigDecimal hours) throws Exception {
+        assertThrows(IllegalArgumentException.class, () -> new IssueRepairOrder(1, 1, hours).execute(conn));
+        assertNoOrders();
+    }
+
+    @Test
+    void findsActiveOrdersOnlyForTheirFacility() throws Exception {
+        var orders = Factories.persistence.createRepairOrderGateway();
+        assertFalse(orders.hasActiveForFacility(1, conn));
+        int first = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        int second = new IssueRepairOrder(2, 1, BigDecimal.ONE).execute(conn);
+        assertTrue(orders.hasActiveForFacility(1, conn));
+        assertFalse(orders.hasActiveForFacility(99, conn));
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + first);
+            assertTrue(orders.hasActiveForFacility(1, conn));
+            sql.executeUpdate("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=" + second);
+        }
+        assertFalse(orders.hasActiveForFacility(1, conn));
+    }
+
+    @Test
+    void protectsIssuanceAgainstConcurrentReassignment() throws Exception {
+        var order = new IssueRepairOrder(1, 1, BigDecimal.ONE);
+        order.execute(conn);
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            sql.execute("SET LOCK_TIMEOUT 150");
+            String reassign = "UPDATE incident SET assignee_id=2 WHERE id=1";
+            assertThrows(SQLTimeoutException.class, () -> sql.executeUpdate(reassign));
+            conn.rollback();
+            assertEquals(1, sql.executeUpdate(reassign));
+        }
+        assertThrows(IllegalArgumentException.class, () -> order.execute(conn));
+        assertNoOrders();
+    }
+
+    private void assertNoOrders() throws Exception {
+        try (var sql = conn.createStatement(); var rows = sql.executeQuery("SELECT id FROM repair_order")) {
+            assertFalse(rows.next());
+        }
+    }
+}

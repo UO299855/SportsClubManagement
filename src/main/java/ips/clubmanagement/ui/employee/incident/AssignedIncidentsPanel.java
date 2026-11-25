@@ -14,6 +14,7 @@ import ips.clubmanagement.ui.util.ColorUtil;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.math.BigDecimal;
 import java.io.Serial;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
     private JTextArea txtRequestDetails;
 
     private JButton btnClose;
+    private JButton btnIssueRepairOrder;
     private JButton btnRequestDetails;
     private JButton btnHistory;
     private JButton btnRefresh;
@@ -127,7 +129,14 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         JScrollPane incidentsScroll = new JScrollPane(tableIncidents);
 
-        incidentsScroll.setBorder(BorderFactory.createTitledBorder("Incidencias asignadas"));
+        btnIssueRepairOrder = new JButton("Emitir orden de reparación");
+        btnIssueRepairOrder.addActionListener(e -> issueRepairOrder());
+        JPanel incidentActions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 0, 0));
+        incidentActions.add(btnIssueRepairOrder);
+        JPanel incidentsPanel = new JPanel(new BorderLayout(0, 4));
+        incidentsPanel.setBorder(BorderFactory.createTitledBorder("Incidencias asignadas"));
+        incidentsPanel.add(incidentsScroll, BorderLayout.CENTER);
+        incidentsPanel.add(incidentActions, BorderLayout.SOUTH);
         incidentsScroll.getViewport().setBackground(ColorUtil.getFromLaf(
                 "TextField.background", Color.WHITE));
         incidentsScroll.setBackground(ColorUtil.getFromLaf(
@@ -157,7 +166,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         JSplitPane splitPane = new JSplitPane(
                 JSplitPane.VERTICAL_SPLIT,
-                incidentsScroll,
+                incidentsPanel,
                 activityScroll
         );
 
@@ -349,9 +358,11 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         boolean selected = getSelectedIncidentId() != null;
 
-        boolean assigned = selected && "ASSIGNED".equals(getSelectedIncidentStatus());
+        String status = getSelectedIncidentStatus();
+        boolean assigned = "ASSIGNED".equals(status);
 
         btnClose.setEnabled(assigned);
+        btnIssueRepairOrder.setEnabled(selectedEmployee != null && (assigned || "PENDING_REPLY".equals(status)));
         btnRequestDetails.setEnabled(assigned);
         txtRequestDetails.setEnabled(assigned);
         btnHistory.setEnabled(selected);
@@ -508,6 +519,35 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
                         + getSelectedIncidentId(),
                 JOptionPane.INFORMATION_MESSAGE
         );
+    }
+
+    private void issueRepairOrder() {
+        Integer incidentId = getSelectedIncidentId();
+        if (incidentId == null || selectedEmployee == null) {
+            return;
+        }
+        String title = "Emitir orden de reparación";
+        String input = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
+                "Incidencia #" + incidentId + " · Horas-hombre estimadas (por ejemplo, 2,5)",
+                title, JOptionPane.QUESTION_MESSAGE);
+        if (input == null) {
+            return;
+        }
+        BigDecimal hours;
+        try {
+            hours = new BigDecimal(input.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            showError("Introduce un número de horas válido.");
+            return;
+        }
+        try {
+            int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), hours);
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
+                    "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId + ".",
+                    title, JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException e) {
+            showError(e.getMessage());
+        }
     }
 
     private void closeIncident() {

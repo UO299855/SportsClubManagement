@@ -8,6 +8,7 @@ import ips.clubmanagement.db.tdg.facility.FacilityGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
 import ips.clubmanagement.db.tdg.member.MemberGateway;
@@ -39,6 +40,8 @@ public interface GatewayFactory {
     FacilityGateway createFacilityGateway();
 
     IncidentGateway createIncidentGateway();
+
+    RepairOrderGateway createRepairOrderGateway();
 
     IncidentCommentGateway createIncidentCommentGateway();
 
