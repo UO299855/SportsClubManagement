@@ -16,10 +16,16 @@ import ips.clubmanagement.model.service.reservation.impl.commands.FindMemberCanc
 import ips.clubmanagement.model.service.reservation.impl.commands.IsTimeSlotFree;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForFacility;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForMember;
+import ips.clubmanagement.model.service.reservation.impl.commands.ResolvePendingCancellations;
 
 import java.time.LocalDate;
 
 public class ReservationServiceImpl implements ReservationService {
+
+    @Override
+    public int resolvePendingCancellations() {
+        return CommandExecutor.execute(new ResolvePendingCancellations());
+    }
 
     @Override
     public ForcedCancellationResult forceCancelReservation(

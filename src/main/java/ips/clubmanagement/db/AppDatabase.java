@@ -32,7 +32,7 @@ public class AppDatabase extends AppDbUtil {
 	static {
 		Properties prop = PropertiesUtil.loadFromFile(DB_PROPERTIES);
 		DRIVER = prop.getProperty("datasource.driver");
-		URL = prop.getProperty("datasource.url");
+		URL = System.getProperty("ips.datasource.url", prop.getProperty("datasource.url"));
 		if (DRIVER == null || URL == null)
 			throw new AppDbSetupException("Configuracion de driver y/o url no encontrada en db.properties");
 		DbUtils.loadDriver(DRIVER);

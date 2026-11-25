@@ -532,7 +532,7 @@ CREATE TABLE reservation_cancellation (
                                           member_id INT NOT NULL,
                                           reason VARCHAR(20) NOT NULL,
                                           status VARCHAR(20) NOT NULL DEFAULT 'REQUESTED',
-                                          requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                          requested_at TIMESTAMP(9) NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                           resolved_at DATETIME,
 
                                           UNIQUE (reservation_id, member_id, reason),
