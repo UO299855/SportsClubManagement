@@ -33,6 +33,8 @@ DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
 DROP TABLE IF EXISTS client;
+DROP TABLE IF EXISTS MADE_INCOME;
+DROP TABLE IF EXISTS FORESEEN_INCOME;
 
 
 -- ==========================================
@@ -539,7 +541,7 @@ CREATE TABLE FORESEEN_INCOME(
 );
 
 CREATE TABLE MADE_INCOME(
-    id INT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     foreseen_income_id INT NOT NULL,
     description VARCHAR,
     made_income DECIMAL(19,2),
