@@ -9,16 +9,24 @@ import ips.clubmanagement.model.entity.creation.VoucherUseCreator;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.util.List;
 
-public class FindAllUsages implements Command<List<VoucherUse>> {
+public class FindUsagesDuring implements Command<List<VoucherUse>> {
 
     private final static VoucherUseGateway useGateway = Factories.persistence.createVoucherUseGateway();
+    private final LocalDate end;
+    private final LocalDate start;
+
+    public FindUsagesDuring(LocalDate start, LocalDate end) {
+        this.start = start;
+        this.end = end;
+    }
 
     @Override
     public List<VoucherUse> execute(Connection conn) throws PersistenceException, BusinessException {
         return useGateway
-                .findAll(conn)
+                .findDuring(start, end, conn)
                 .stream()
                 .map(d ->VoucherUseCreator.fromDto(d, conn))
                 .toList();

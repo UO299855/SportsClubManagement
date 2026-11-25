@@ -4,7 +4,6 @@ package ips.clubmanagement.model.service.incident;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.incident.Incident;
-import ips.clubmanagement.model.entity.incident.IncidentHistory;
 import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
@@ -49,5 +48,5 @@ public interface IncidentService {
     );
 
     List<IncidentGateway.IncidentSnapshotDto> findSnapshot(LocalDate start, LocalDate end);
-    List<Incident> findAllIncidents();
+    List<Incident> findIncidentsDuring(LocalDate start, LocalDate end);
 }

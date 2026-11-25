@@ -12,7 +12,7 @@ import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
 import ips.clubmanagement.model.service.incident.impl.comands.FindAll;
-import ips.clubmanagement.model.service.incident.impl.comands.FindAllIncidents;
+import ips.clubmanagement.model.service.incident.impl.comands.FindDuring;
 import ips.clubmanagement.model.service.incident.impl.comands.FindSnapshots;
 
 import java.math.BigDecimal;
@@ -121,8 +121,8 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     @Override
-    public List<Incident> findAllIncidents() {
-        return CommandExecutor.execute(new FindAllIncidents());
+    public List<Incident> findIncidentsDuring(LocalDate start, LocalDate end) {
+        return CommandExecutor.execute(new FindDuring(start, end));
     }
 
     @Override

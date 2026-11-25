@@ -32,7 +32,7 @@ public final class AuditItemCardFactory {
     private static JComponent createCommentCard(Incident.Comment comment) {
         JPanel card = baseCardPanel(COMMENT_BG, COMMENT_BORDER);
 
-        String author = comment.employeeId() != null ? "Empleado #" + comment.employeeId() : "Usuario";
+        String author = comment.employeeId() != null ? "Empleado #" + comment.employeeId() : "Sistema";
         JPanel header = createCardHeader("💬 Comentario — " + author, comment.commentedAt().format(ITEM_FORMATTER));
 
         JTextArea body = new JTextArea(comment.content());

@@ -50,6 +50,8 @@ public interface IncidentGateway {
     void addReporter(int incidentId, int employeeId, Connection conn) throws PersistenceException;
 
     List<IncidentRecord> findAll(Connection conn) throws PersistenceException;
+    List<IncidentRecord> findDuring(LocalDate start, LocalDate end, Connection conn) throws PersistenceException;
+
 
     void assign(
             int incidentId,

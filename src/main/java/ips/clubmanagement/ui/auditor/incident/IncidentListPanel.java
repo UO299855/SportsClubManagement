@@ -158,7 +158,11 @@ public class IncidentListPanel extends JPanel {
         private static String resolveInitialAuthor(Incident incident) {
             return incident.changes().stream()
                     .min(Comparator.comparing(Incident.Change::changedAt))
-                    .map(c -> "Empleado #" + c.authorId())
+                    .map(c -> {
+                        var authId = c.authorId();
+                        return authId == -1 ? "Sistema" :
+                        "Empleado #" + c.authorId();
+                    })
                     .orElseGet(() -> incident.comments().stream()
                             .min(Comparator.comparing(Incident.Comment::commentedAt))
                             .map(c -> c.employeeId() != null ? "Empleado #" + c.employeeId() : "Anónimo")

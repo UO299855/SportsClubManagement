@@ -26,6 +26,8 @@ import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.RepairOrderGatewayImpl;
 
+import ips.clubmanagement.db.tdg.income.IncomeGateway;
+import ips.clubmanagement.db.tdg.income.impl.IncomeGatewayImpl;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.db.tdg.inscription.impl.InscriptionGatewayImpl;
 
@@ -107,6 +109,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final ReservationGateway reservationGateway;
     private final ReservationCancellationGateway reservationCancellationGateway;
     private final VoucherUseGateway voucherUseGateway;
+    private final IncomeGateway incomeGateway = new IncomeGatewayImpl();
 
     private GatewayFactoryImpl() {
 
@@ -275,5 +278,10 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public ReservationCancellationGateway createReservationCancellationGateway() {
         return reservationCancellationGateway;
+    }
+
+    @Override
+    public IncomeGateway createIncomeGateway() {
+        return incomeGateway;
     }
 }
