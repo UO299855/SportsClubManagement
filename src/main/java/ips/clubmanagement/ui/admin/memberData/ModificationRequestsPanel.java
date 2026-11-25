@@ -7,7 +7,6 @@ import java.awt.GridLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -18,6 +17,9 @@ import javax.swing.table.DefaultTableModel;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.member.RectificationService;
+import ips.clubmanagement.model.service.member.DataDeletionService;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
@@ -29,8 +31,12 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
     private JTable pendingTable;
     private JTable resolvedTable;
     private JTable detailsTable;
-    private List<RectificationService.Request> pendingRequests = List.of();
-    private List<RectificationService.Request> resolvedRequests = List.of();
+    private record RequestRow(RectificationService.Request modification, DataDeletionService.Request deletion) {
+        boolean isDeletion() { return deletion != null; }
+        String date() { return isDeletion() ? deletion.requestedAt() : modification.requestedAt(); }
+    }
+    private List<RequestRow> pendingRequests = List.of();
+    private List<RequestRow> resolvedRequests = List.of();
 
     public ModificationRequestsPanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
@@ -43,7 +49,7 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
 
     @Override
     public String getScreenTitle() {
-        return "Consultar solicitudes de modificación";
+        return "Consultar solicitudes de datos";
     }
 
     @Override
@@ -56,11 +62,11 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         JPanel requests = new JPanel(new GridLayout(2, 1, 10, 10));
         JPanel pending = new JPanel(new BorderLayout());
         pending.setBorder(BorderFactory.createTitledBorder("Solicitudes pendientes"));
-        pendingTable = createTable(new String[]{"Socio", "DNI", "Fecha", "Estado"});
+        pendingTable = createTable(new String[]{"Socio", "DNI", "Tipo", "Fecha", "Estado"});
         pending.add(new JScrollPane(pendingTable), BorderLayout.CENTER);
         JPanel resolved = new JPanel(new BorderLayout());
         resolved.setBorder(BorderFactory.createTitledBorder("Solicitudes resueltas"));
-        resolvedTable = createTable(new String[]{"Socio", "DNI", "Fecha", "Estado"});
+        resolvedTable = createTable(new String[]{"Socio", "DNI", "Tipo", "Fecha", "Estado"});
         resolved.add(new JScrollPane(resolvedTable), BorderLayout.CENTER);
         requests.add(pending);
         requests.add(resolved);
@@ -93,7 +99,8 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         pendingTable.getSelectionModel().addListSelectionListener(event -> {
             boolean selected = pendingTable.getSelectedRow() >= 0;
             accept.setEnabled(selected);
-            reject.setEnabled(selected);
+            reject.setEnabled(selected && pendingTable.getSelectedRow() < pendingRequests.size()
+                    && !pendingRequests.get(pendingTable.getSelectedRow()).isDeletion());
         });
         accept.addActionListener(event -> resolve(true));
         reject.addActionListener(event -> resolve(false));
@@ -113,9 +120,16 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
 
     private void refresh() {
         try {
-            List<RectificationService.Request> requests = new RectificationService().findAll(null);
-            pendingRequests = requests.stream().filter(request -> "PENDING".equals(request.status())).toList();
-            resolvedRequests = requests.stream().filter(request -> !"PENDING".equals(request.status())).toList();
+            List<RequestRow> pending = new ArrayList<>();
+            List<RequestRow> resolved = new ArrayList<>();
+            for (var request : new RectificationService().findAll(null))
+                ("PENDING".equals(request.status()) ? pending : resolved).add(new RequestRow(request, null));
+            for (var request : new DataDeletionService().findAll())
+                (request.resolved() ? resolved : pending).add(new RequestRow(null, request));
+            pending.sort(Comparator.comparing(RequestRow::date).reversed());
+            resolved.sort(Comparator.comparing(RequestRow::date).reversed());
+            pendingRequests = pending;
+            resolvedRequests = resolved;
             fillTable(pendingTable, pendingRequests);
             fillTable(resolvedTable, resolvedRequests);
             showDetails();
@@ -124,16 +138,19 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         }
     }
 
-    private void fillTable(JTable table, List<RectificationService.Request> requests) {
+    private void fillTable(JTable table, List<RequestRow> requests) {
         DefaultTableModel model = (DefaultTableModel) table.getModel();
         model.setRowCount(0);
         for (var request : requests) {
-                String status = switch (request.status()) {
+                String status = request.isDeletion() ? (request.deletion().resolved() ? "Aceptada" : "Pendiente")
+                        : switch (request.modification().status()) {
                     case "ACCEPTED" -> "Aceptada";
                     case "REJECTED" -> "Rechazada";
                     default -> "Pendiente";
                 };
-                model.addRow(new Object[]{request.memberName(), request.nif(), request.requestedAt(), status});
+                model.addRow(new Object[]{request.isDeletion() ? request.deletion().memberName() : request.modification().memberName(),
+                        request.isDeletion() ? request.deletion().nif() : request.modification().nif(),
+                        request.isDeletion() ? "Eliminación" : "Modificación", request.date(), status});
         }
     }
 
@@ -142,16 +159,32 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         DefaultTableModel model = (DefaultTableModel) detailsTable.getModel();
         model.setRowCount(0);
         JTable table = pendingTable.getSelectedRow() >= 0 ? pendingTable : resolvedTable;
-        List<RectificationService.Request> requests = table == pendingTable ? pendingRequests : resolvedRequests;
+        List<RequestRow> requests = table == pendingTable ? pendingRequests : resolvedRequests;
         int selected = table.getSelectedRow();
         if (selected < 0 || selected >= requests.size()) return;
-        for (var change : requests.get(selected).changes())
+        if (requests.get(selected).isDeletion()) return;
+        for (var change : requests.get(selected).modification().changes())
             model.addRow(new Object[]{RectificationService.FIELDS.get(change.field()), change.original(), change.proposed()});
     }
 
     private void resolve(boolean accept) {
         int selected = pendingTable.getSelectedRow();
         if (selected < 0 || selected >= pendingRequests.size() || employee == null) return;
+        RequestRow request = pendingRequests.get(selected);
+        if (request.isDeletion()) {
+            if (!accept || JOptionPane.showConfirmDialog(centerPanel,
+                    "Se anonimizarán los datos de " + request.deletion().memberName()
+                    + " y dejará de poder acceder. ¿Continuar?", "Aceptar solicitud",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
+            try {
+                new DataDeletionService().accept(request.deletion().id(), employee.getId());
+                refresh();
+                JOptionPane.showMessageDialog(centerPanel, "Los datos del socio se han anonimizado.");
+            } catch (RuntimeException e) {
+                JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al resolver solicitud", JOptionPane.ERROR_MESSAGE);
+            }
+            return;
+        }
         String reason = null;
         if (!accept) {
             reason = JOptionPane.showInputDialog(centerPanel, "Motivo del rechazo:");
@@ -159,7 +192,7 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         } else if (JOptionPane.showConfirmDialog(centerPanel, "¿Aceptar todos los cambios de la solicitud?",
                 "Aceptar solicitud", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         try {
-            new RectificationService().resolve(pendingRequests.get(selected).id(), employee.getId(), accept, reason);
+            new RectificationService().resolve(request.modification().id(), employee.getId(), accept, reason);
             refresh();
         } catch (RuntimeException e) {
             JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al resolver solicitud", JOptionPane.ERROR_MESSAGE);

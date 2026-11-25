@@ -2,6 +2,7 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS data_deletion_request;
 DROP TABLE IF EXISTS data_rectification_change;
 DROP TABLE IF EXISTS data_rectification_request;
 DROP TABLE IF EXISTS voucher_compensation;
@@ -94,6 +95,17 @@ CREATE TABLE club_member (
 );
 
 -- Solicitudes de rectificación y cambios agrupados en cada solicitud
+CREATE TABLE data_deletion_request (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP,
+    reviewed_by_employee_id INT,
+    FOREIGN KEY (member_id) REFERENCES club_member(id),
+    FOREIGN KEY (reviewed_by_employee_id) REFERENCES employee(id),
+    UNIQUE (member_id)
+);
+
 CREATE TABLE data_rectification_request (
     id INT AUTO_INCREMENT PRIMARY KEY,
     member_id INT NOT NULL,
