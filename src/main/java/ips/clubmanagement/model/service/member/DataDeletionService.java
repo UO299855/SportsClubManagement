@@ -84,10 +84,30 @@ public class DataDeletionService {
                         memberId = row.getInt(1);
                     }
                 }
+                String name;
+                String nif;
+                String iban;
+                java.sql.Date birthDate;
                 try (PreparedStatement member = conn.prepareStatement(
-                        "UPDATE club_member SET name = '-', nif = NULL, birth_date = NULL, iban = NULL, "
-                        + "large_family = FALSE, data_terms_accepted = FALSE WHERE id = ?")) {
+                        "SELECT name, nif, iban, birth_date FROM club_member WHERE id = ? FOR UPDATE")) {
                     member.setInt(1, memberId);
+                    try (ResultSet row = member.executeQuery()) {
+                        if (!row.next()) throw new BusinessException("El socio no existe.");
+                        name = row.getString(1);
+                        nif = row.getString(2);
+                        iban = row.getString(3);
+                        birthDate = row.getDate(4);
+                    }
+                }
+                try (PreparedStatement member = conn.prepareStatement(
+                        "UPDATE club_member SET name = ?, nif = ?, birth_date = ?, iban = ?, "
+                        + "large_family = FALSE, data_terms_accepted = FALSE WHERE id = ?")) {
+                    member.setString(1, maskValue(name));
+                    member.setString(2, maskValue(nif));
+                    member.setDate(3, birthDate == null ? null
+                            : java.sql.Date.valueOf(birthDate.toLocalDate().withDayOfYear(1)));
+                    member.setString(4, maskValue(iban));
+                    member.setInt(5, memberId);
                     member.executeUpdate();
                 }
                 try (PreparedStatement changes = conn.prepareStatement(
@@ -113,5 +133,19 @@ public class DataDeletionService {
                 return null;
             } catch (SQLException e) { throw new PersistenceException(e); }
         });
+    }
+
+    private String maskValue(String value) {
+        if (value == null) return null;
+        StringBuilder masked = new StringBuilder();
+        int position = 0;
+        for (int offset = 0; offset < value.length();) {
+            int character = value.codePointAt(offset);
+            if (position % 3 == 0) masked.appendCodePoint(character);
+            else masked.append('-');
+            offset += Character.charCount(character);
+            position++;
+        }
+        return masked.toString();
     }
 }
