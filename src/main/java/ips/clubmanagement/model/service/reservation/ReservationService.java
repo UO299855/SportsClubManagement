@@ -27,8 +27,12 @@ public interface ReservationService {
     enum CancellationStatus {
         REQUESTED, COMPLETED;
 
+        public static LocalDateTime deadline(LocalDateTime start) {
+            return start.minusHours(1);
+        }
+
         public static boolean withinDeadline(LocalDateTime start, LocalDateTime now) {
-            return !start.isBefore(now.plusHours(1));
+            return !now.isAfter(deadline(start));
         }
     }
 
@@ -66,6 +70,8 @@ public interface ReservationService {
     }
 
     CancellationOverview findCancellationOverview(int memberId);
+
+    int resolvePendingCancellations();
 
     CancellationResult requestCancellation(int reservationId, int memberId);
 

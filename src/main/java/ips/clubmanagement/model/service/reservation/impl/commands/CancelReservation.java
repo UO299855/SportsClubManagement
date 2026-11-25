@@ -49,12 +49,6 @@ public class CancelReservation implements Command<CancellationResult> {
         var reservation = reservations.findForCancellation(reservationId, conn)
                 .orElseThrow(() -> new BusinessException("La reserva no existe"));
 
-        List<Integer> beforeLock = participantIds(conn);
-        if (!beforeLock.contains(memberId)) {
-            throw new BusinessException("No participas en esta reserva");
-        }
-
-        reservations.lockForBooking(reservation.facilityId(), beforeLock, conn);
         List<Integer> participants = participantIds(conn);
         if (!participants.contains(memberId)) {
             throw new BusinessException("Ya no participas en esta reserva");

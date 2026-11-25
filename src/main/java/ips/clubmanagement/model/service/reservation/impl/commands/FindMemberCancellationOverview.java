@@ -25,6 +25,7 @@ public class FindMemberCancellationOverview implements Command<CancellationOverv
 
     @Override
     public CancellationOverview execute(Connection conn) throws PersistenceException {
+        new ResolvePendingCancellations().execute(conn);
         var history = cancellations.findByMember(memberId, conn);
         Set<Integer> own = new HashSet<>();
         Set<Integer> others = new HashSet<>();
