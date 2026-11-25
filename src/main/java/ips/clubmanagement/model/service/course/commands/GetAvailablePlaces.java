@@ -43,6 +43,7 @@ public class GetAvailablePlaces implements Command<Integer> {
             for (CourseCapacityDto other : overlapping) {
                 if (date.isBefore(other.startDate()) || date.isAfter(other.endDate())
                         || !other.runsOn(date.getDayOfWeek())) continue;
+                if (Factories.persistence.createCourseGateway().isSessionCancelled(other.id(), date, conn)) continue;
                 LocalTime start = other.startTime().isBefore(course.getStartTime())
                         ? course.getStartTime() : other.startTime();
                 LocalTime end = other.endTime().isAfter(course.getEndTime())

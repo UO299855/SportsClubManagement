@@ -53,10 +53,12 @@ public class IsTimeSlotFree implements Command<Boolean> {
             return false;
         }
 
-        var courses = Factories.persistence.createCourseGateway().findOverlapping(
+        var courseGateway = Factories.persistence.createCourseGateway();
+        var courses = courseGateway.findOverlapping(
                 facilityId, start.toLocalDate(), end.toLocalDate(),
                 start.toLocalTime(), end.toLocalTime(), conn);
-        if (courses.stream().anyMatch(course -> course.runsOn(start.getDayOfWeek()))) {
+        if (courses.stream().anyMatch(course -> course.runsOn(start.getDayOfWeek())
+                && !courseGateway.isSessionCancelled(course.id(), start.toLocalDate(), conn))) {
             return false;
         }
 

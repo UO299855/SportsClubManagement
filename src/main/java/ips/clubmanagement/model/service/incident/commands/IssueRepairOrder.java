@@ -52,7 +52,9 @@ public record IssueRepairOrder(int incidentId, int employeeId, LocalDateTime sta
             throw new IllegalStateException("La incidencia debe estar asignada o pendiente de respuesta.");
         }
         LocalDateTime estimatedEndAt = RepairSchedule.estimatedEnd(startsAt, estimatedPersonHours);
-        return Factories.persistence.createRepairOrderGateway()
+        int orderId = Factories.persistence.createRepairOrderGateway()
                 .add(incidentId, employeeId, startsAt, estimatedEndAt, estimatedPersonHours, conn);
+        new CancelRepairActivities(orderId, facilityId, startsAt, estimatedEndAt).execute(conn);
+        return orderId;
     }
 }

@@ -66,7 +66,7 @@ public class CreateCourse implements Command<Void> {
         List<CourseCapacityDto> overlapping = gateway.findTrainerOverlapping(trainer.id(), course.getStartDate(),
                 course.getEndDate(), course.getStartTime(), course.getEndTime(), conn);
         for (CourseCapacityDto other : overlapping) {
-            if (sharesSession(other)) {
+            if (sharesSession(other, conn)) {
                 throw new BusinessException("El entrenador ya tiene otro cursillo en ese horario.");
             }
         }
@@ -147,7 +147,7 @@ public class CreateCourse implements Command<Void> {
         }
     }
 
-    private boolean sharesSession(CourseCapacityDto other) {
+    private boolean sharesSession(CourseCapacityDto other, Connection conn) {
         LocalDate start = course.getStartDate().isAfter(other.startDate())
                 ? course.getStartDate() : other.startDate();
         LocalDate end = course.getEndDate().isBefore(other.endDate())
@@ -155,7 +155,8 @@ public class CreateCourse implements Command<Void> {
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             DayOfWeek day = date.getDayOfWeek();
             if (!course.getDaysOfWeek().contains(day)) continue;
-            if (other.runsOn(day)) return true;
+            if (other.runsOn(day)
+                    && !Factories.persistence.createCourseGateway().isSessionCancelled(other.id(), date, conn)) return true;
         }
         return false;
     }

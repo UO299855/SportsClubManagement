@@ -9,6 +9,7 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.course.commands.CreateCourse;
+import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
 import ips.clubmanagement.model.service.command.Command;
@@ -107,6 +108,112 @@ class TestHU36870CancelarReservas {
         new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn);
         assertThrows(BusinessException.class, () -> book(POOL, start.plusHours(1), 1));
         book(POOL, start.plusHours(2), 1);
+    }
+
+    @Test
+    void issuingRepairCancelsParticipantsAndLinksCompensationToOrder() throws Exception {
+        int affected = book(PADEL, start, 1, 2);
+        int unaffected = book(POOL, start, 3);
+        request(affected, 1, start.minusDays(1));
+        int orderId = repair(PADEL, start.plusMinutes(30), "1");
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", unaffected));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id=? AND refunded_at IS NOT NULL", affected));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation "
+                + "WHERE reservation_id=? AND repair_order_id=? AND reason='MAINTENANCE' AND status='COMPLETED'",
+                affected, orderId));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_compensation vc "
+                + "JOIN reservation_cancellation rc ON rc.id=vc.cancellation_id WHERE rc.repair_order_id=?", orderId));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation "
+                + "WHERE reservation_id=? AND reason='VOLUNTARY' AND status='EXPIRED'", affected));
+    }
+
+    @Test
+    void issuingRepairCancelsOnlyTheAffectedCourseSession() throws Exception {
+        new CreateCourse(course()).execute(conn);
+        int orderId = repair(PADEL, start.plusMinutes(30), "1");
+        assertEquals(1, count("SELECT COUNT(*) FROM course_session_exception WHERE session_date=? AND repair_order_id=?",
+                start.toLocalDate(), orderId));
+        assertEquals(0, count("SELECT COUNT(*) FROM course_session_exception WHERE session_date=?",
+                start.plusWeeks(1).toLocalDate()));
+        sql("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=?", orderId);
+        assertTrue(new IsTimeSlotFree(PADEL, start, 1).execute(conn));
+        assertFalse(new IsTimeSlotFree(PADEL, start.plusWeeks(1), 1).execute(conn));
+    }
+
+    @Test
+    void cancelledSessionDoesNotOccupyFacilityOrTrainerForAnotherCourse() throws Exception {
+        Course original = course();
+        new CreateCourse(original).execute(conn);
+        int orderId = repair(PADEL, start.plusMinutes(30), "1");
+        sql("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=?", orderId);
+        original.setName("Nuevo cursillo");
+        original.setEndDate(start.toLocalDate());
+        new CreateCourse(original).execute(conn);
+        assertEquals(2, count("SELECT COUNT(*) FROM course"));
+        assertEquals(1, count("SELECT COUNT(*) FROM course_session_exception"));
+    }
+
+    @Test
+    void cancelledSessionDoesNotCauseAConflictWhenEnrollingInAnotherCourse() throws Exception {
+        Course original = course();
+        original.setEndDate(start.toLocalDate());
+        new CreateCourse(original).execute(conn);
+        int orderId = repair(PADEL, start.plusMinutes(30), "1");
+        sql("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=?", orderId);
+        Facility other = new Facility();
+        other.setId(POOL);
+        original.setFacility(other);
+        original.setName("Otro cursillo");
+        new CreateCourse(original).execute(conn);
+        new AddMemberToCourse(1, 1).execute(conn);
+        new AddMemberToCourse(2, 1).execute(conn);
+        assertEquals(2, count("SELECT COUNT(*) FROM inscriptions WHERE member_id=1 AND active=TRUE"));
+    }
+
+    @Test
+    void overlappingRepairsKeepTheOriginalSessionCancellation() throws Exception {
+        new CreateCourse(course()).execute(conn);
+        int firstOrder = repair(PADEL, start.plusMinutes(30), "1");
+        sql("INSERT INTO incident(id, facility_id, creator_id, assignee_id, type, status, description, created_at) "
+                + "VALUES (2, ?, 2, 2, 'OTHER', 'ASSIGNED', 'Otra reparación', CURRENT_TIMESTAMP)", PADEL);
+        new IssueRepairOrder(2, 2, start.plusMinutes(45), BigDecimal.ONE).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM course_session_exception WHERE session_date=?", start.toLocalDate()));
+        assertEquals(1, count("SELECT COUNT(*) FROM course_session_exception WHERE repair_order_id=?", firstOrder));
+    }
+
+    @Test
+    void issuingRepairCancelsAnOngoingReservation() throws Exception {
+        int affected = book(POOL, start, 1);
+        LocalDateTime now = LocalDateTime.now();
+        sql("UPDATE reservation SET start_datetime=? WHERE id=?", now.minusMinutes(10), affected);
+        int orderId = repair(POOL, now.minusMinutes(5), "1");
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation WHERE repair_order_id=?", orderId));
+        assertEquals(1, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id=? AND refunded_at IS NOT NULL", affected));
+    }
+
+    @Test
+    void issuingRepairRollsBackWhenARefundCannotBeCompleted() throws Exception {
+        int affected = book(PADEL, start, 1, 2);
+        sql("DELETE FROM voucher_use WHERE reservation_id=? AND member_id=2", affected);
+        sql("INSERT INTO employee(id, name, role) VALUES (2, 'Empleado', 'EMPLOYEE')");
+        sql("INSERT INTO incident(id, facility_id, creator_id, assignee_id, type, status, description, created_at) "
+                + "VALUES (1, ?, 2, 2, 'FACILITIES', 'ASSIGNED', 'Reparación', CURRENT_TIMESTAMP)", PADEL);
+        conn.commit();
+        try (var mocked = mockConstruction(AppDatabase.class, (database, context) -> {
+            Connection transaction = DriverManager.getConnection(url);
+            transaction.setAutoCommit(false);
+            when(database.getConnection()).thenReturn(transaction);
+        })) {
+            assertThrows(BusinessException.class, () -> Factories.service.forIncident()
+                    .issueRepairOrder(1, 2, start.plusMinutes(30), BigDecimal.ONE));
+        }
+        assertEquals(0, count("SELECT COUNT(*) FROM repair_order"));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation_cancellation WHERE reservation_id=?", affected));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_compensation"));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id=? AND refunded_at IS NOT NULL", affected));
     }
 
     @Test

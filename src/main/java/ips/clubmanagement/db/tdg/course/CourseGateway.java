@@ -16,7 +16,7 @@ public interface CourseGateway {
                      Integer trainerId, Integer facilityId, Boolean monday, Boolean tuesday,
                      Boolean wednesday, Boolean thursday, Boolean friday, Boolean saturday) {}
 
-    record CourseCapacityDto(LocalDate startDate, LocalDate endDate,
+    record CourseCapacityDto(Integer id, LocalDate startDate, LocalDate endDate,
                              LocalTime startTime, LocalTime endTime, Integer maxPlaces,
                              Boolean monday, Boolean tuesday, Boolean wednesday,
                              Boolean thursday, Boolean friday, Boolean saturday) {
@@ -53,5 +53,9 @@ public interface CourseGateway {
 
     List<CourseSummaryDto> findAll(Connection conn) throws PersistenceException;
     List<CourseDto> findByFacilityOn(int facilityId, LocalDate date, Connection conn) throws PersistenceException;
+    List<CourseDto> findByFacilityInDates(int facilityId, LocalDate start, LocalDate end, Connection conn)
+            throws PersistenceException;
+    boolean isSessionCancelled(int courseId, LocalDate date, Connection conn) throws PersistenceException;
+    void cancelSession(int courseId, LocalDate date, int repairOrderId, Connection conn) throws PersistenceException;
     List<CourseDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn) throws PersistenceException;
 }
