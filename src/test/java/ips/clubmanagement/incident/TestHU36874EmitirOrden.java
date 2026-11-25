@@ -2,6 +2,7 @@ package ips.clubmanagement.incident;
 
 import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.FindOpenRepairOrders;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.exception.PersistenceException;
 import org.h2.tools.RunScript;
@@ -102,6 +103,12 @@ class TestHU36874EmitirOrden {
         int first = new ExtendRepairOrder(orderId, 1, new BigDecimal("1.50")).execute(conn);
         int second = new ExtendRepairOrder(orderId, 2, new BigDecimal("0.25")).execute(conn);
         assertNotEquals(first, second);
+        var orders = new FindOpenRepairOrders(1, 1).execute(conn);
+        assertEquals(1, orders.size());
+        assertEquals(orderId, orders.get(0).id());
+        assertEquals(0, new BigDecimal("4.50").compareTo(orders.get(0).estimatedPersonHours()));
+        assertTrue(new FindOpenRepairOrders(2, 1).execute(conn).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> new FindOpenRepairOrders(1, 2).execute(conn));
         try (var sql = conn.prepareStatement("""
                 SELECT ro.estimated_person_hours, COUNT(e.id), SUM(e.additional_person_hours)
                 FROM repair_order ro JOIN repair_order_extension e ON e.repair_order_id=ro.id
