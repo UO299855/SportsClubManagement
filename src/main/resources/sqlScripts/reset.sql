@@ -474,15 +474,15 @@ CREATE TABLE bank_files (
 -- ==========================================
 
 CREATE TABLE reservation (
-                             id INT AUTO_INCREMENT PRIMARY KEY,
-                             facility_id INT NOT NULL,
-                             start_datetime DATETIME NOT NULL,
-                             duration_hours INT NOT NULL,
-                             organizer_member_id INT,
+     id INT AUTO_INCREMENT PRIMARY KEY,
+     facility_id INT NOT NULL,
+     start_datetime DATETIME NOT NULL,
+     duration_hours INT NOT NULL,
+     organizer_member_id INT,
 
-                             FOREIGN KEY (facility_id) REFERENCES facility(id),
-                             CONSTRAINT fk_reservation_organizer
-                                 FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
+     FOREIGN KEY (facility_id) REFERENCES facility(id),
+     CONSTRAINT fk_reservation_organizer
+         FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
 );
 
 
