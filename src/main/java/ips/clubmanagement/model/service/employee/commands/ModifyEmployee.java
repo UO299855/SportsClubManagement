@@ -32,6 +32,7 @@ public class ModifyEmployee implements Command<Void> {
         EmployeeDto storedEmployee = employees.findById(employee.getId(), conn)
                 .orElseThrow(() -> new BusinessException("El empleado no existe."));
         EmployeeValidator.validateNonAdminRole(storedEmployee.role());
+        EmployeeValidator.validateUniqueDataManager(employee, employees, conn);
         if (!storedEmployee.role().equals(employee.getRole().name())) {
             TrainerCoursesValidator.validateNoCourses(employee.getId(), "cambiar el rol del empleado", conn);
         }

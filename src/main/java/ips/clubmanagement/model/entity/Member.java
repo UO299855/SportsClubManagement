@@ -10,6 +10,15 @@ public class Member {
     private boolean largeFamily;
     private String iban;
     private String nif;
+    private boolean dataTermsAccepted;
+
+    public boolean isDataTermsAccepted() {
+        return dataTermsAccepted;
+    }
+
+    public void setDataTermsAccepted(boolean dataTermsAccepted) {
+        this.dataTermsAccepted = dataTermsAccepted;
+    }
 
     public Member() {
     }

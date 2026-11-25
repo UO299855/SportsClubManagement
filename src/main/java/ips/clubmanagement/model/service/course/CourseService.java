@@ -12,6 +12,7 @@ public interface CourseService {
     record WaitingMember(int position, int memberId, String memberName, LocalDateTime requestedAt) {}
     record WaitingList(int availablePlaces, List<WaitingMember> members) {}
     record MemberCourse(Course course, int availablePlaces, MemberCourseStatus status, Integer waitingPosition) {}
+    record MemberCourseHistory(Course course, boolean active, Integer waitingPosition) {}
     record PendingAssignment(int id, String courseName) {}
 
     int getAvailablePlaces(Course course);
@@ -24,6 +25,7 @@ public interface CourseService {
     List<Course> findAllCourses();
     List<MemberCourse> findCoursesForMember(int memberId);
     List<MemberCourse> findCoursesForMember(int memberId, String sport);
+    List<MemberCourseHistory> findMemberCourseHistory(int memberId);
     List<PendingAssignment> findPendingAssignments(int memberId);
     void acknowledgeAssignment(int memberId, int assignmentId);
     List<Course> findInTimeInterval(LocalDate start, LocalDate end);

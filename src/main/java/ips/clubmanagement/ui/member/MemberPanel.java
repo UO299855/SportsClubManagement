@@ -3,12 +3,16 @@ package ips.clubmanagement.ui.member;
 import java.util.List;
 
 import ips.clubmanagement.model.entity.Member;
+import ips.clubmanagement.model.service.member.RectificationService;
 import ips.clubmanagement.ui.ClubMemberWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
 import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.ui.member.reservation.MakeReservationPanel;
 import ips.clubmanagement.ui.member.course.MemberCoursesPanel;
+import ips.clubmanagement.ui.member.data.MemberDataPanel;
+import ips.clubmanagement.ui.member.data.RectificationNotificationsPanel;
+import javax.swing.JOptionPane;
 import ips.clubmanagement.ui.member.reservation.MyReservationsPanel;
 import ips.clubmanagement.ui.member.voucher.PurchaseVouchersPanel;
 import ips.clubmanagement.ui.member.voucher.MyVouchersPanel;
@@ -30,8 +34,26 @@ public class MemberPanel extends AbstractSectionPanel<Member> {
                 new MyVouchersPanel(this),
                 new MakeReservationPanel(this),
                 new MyReservationsPanel(this),
-                new MemberCoursesPanel(this)
+                new MemberCoursesPanel(this),
+                new MemberDataPanel(this),
+                new RectificationNotificationsPanel(this)
         );
+    }
+
+    @Override
+    public void notifySelection(Member member) {
+        super.notifySelection(member);
+        if (member == null || member.getId() == null) return;
+        try {
+            long unread = new RectificationService().findResolutions(member.getId()).stream()
+                    .filter(resolution -> !resolution.read()).count();
+            if (unread > 0) JOptionPane.showMessageDialog(getParentWindow(),
+                    "Tienes " + unread + " notificaciones de solicitudes sin leer. Puedes consultarlas en Notificaciones.",
+                    "Notificaciones", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(getParentWindow(), "No se han podido consultar las notificaciones.\n" + e.getMessage(),
+                    "Error al consultar notificaciones", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     @Override
