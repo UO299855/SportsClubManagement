@@ -23,11 +23,15 @@ public class ReservationGatewayImpl implements ReservationGateway {
     @Override
     public java.util.Optional<CancellationReservationDto> findForCancellation(
             int reservationId, Connection conn) throws PersistenceException {
-        return AppDatabase.executeQueryPojo(
+        var reservation = AppDatabase.executeQueryPojo(
                 CancellationReservationDto.class,
                 QUERIES.getProperty("reservation.findForCancellation"),
                 conn, reservationId
         ).stream().findFirst();
+        // Tanto el plazo voluntario como el inicio de la actividad se evalúan con los bloqueos adquiridos.
+        reservation.ifPresent(target -> lockForBooking(target.facilityId(),
+                findParticipants(reservationId, conn).stream().map(ParticipantDto::memberId).toList(), conn));
+        return reservation;
     }
 
     @Override

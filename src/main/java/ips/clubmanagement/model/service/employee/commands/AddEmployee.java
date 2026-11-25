@@ -30,6 +30,7 @@ public class AddEmployee implements Command<Void> {
         validateEmployee(employee, schedule);
 
         EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
+        EmployeeValidator.validateUniqueDataManager(employee, employeeGateway, conn);
         ScheduleGateway scheduleGateway = Factories.persistence.createScheduleGateway();
         EmployeeDto dto = new EmployeeDtoBuilder()
                 .withName(employee.getName().trim())

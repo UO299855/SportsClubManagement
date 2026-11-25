@@ -18,6 +18,9 @@ public class MemberServiceImpl implements MemberService {
         if (member == null || member.getName() == null || member.getName().isBlank()) {
             throw new BusinessException("El nombre del socio es obligatorio.");
         }
+        if (!member.isDataTermsAccepted()) {
+            throw new BusinessException("El socio debe aceptar los términos de uso de sus datos.");
+        }
         String name = member.getName().trim();
         if (name.length() > 100) {
             throw new BusinessException("El nombre del socio no puede superar los 100 caracteres.");

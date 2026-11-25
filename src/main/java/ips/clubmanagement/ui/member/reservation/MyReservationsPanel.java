@@ -3,6 +3,7 @@ package ips.clubmanagement.ui.member.reservation;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import javax.swing.Timer;
 import javax.swing.table.DefaultTableModel;
 
 import ips.clubmanagement.factory.Factories;
@@ -59,9 +61,11 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
     private static final CancellationOverview EMPTY_OVERVIEW =
             new CancellationOverview(java.util.Set.of(), java.util.Set.of(), null);
     private CancellationOverview cancellationOverview = EMPTY_OVERVIEW;
+    private final Timer statusTimer = new Timer(0, event -> refreshSelection());
 
     public MyReservationsPanel(MemberPanel parent) {
         super(parent);
+        statusTimer.setRepeats(false);
     }
 
     @Override
@@ -188,10 +192,42 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
 
     @Override
     public void onLeave() {
+        statusTimer.stop();
         member = null;
     }
 
+    private void refreshSelection() {
+        int row = table.getSelectedRow();
+        int id = row < 0 ? -1 : displayed.get(table.convertRowIndexToModel(row)).id();
+        loadReservations();
+        for (int index = 0; index < displayed.size(); index++) {
+            if (displayed.get(index).id() == id) {
+                int viewRow = table.convertRowIndexToView(index);
+                table.setRowSelectionInterval(viewRow, viewRow);
+                break;
+            }
+        }
+    }
+
+    private void scheduleStatusRefresh(LocalDateTime now) {
+        LocalDateTime next = cancellationOverview.isBlocked(now) ? cancellationOverview.blockedUntil() : null;
+        for (var reservation : reservations) {
+            for (var change : List.of(CancellationStatus.deadline(reservation.start()).plusNanos(1),
+                    reservation.start(), reservation.start().plusHours(reservation.durationHours()))) {
+                if (change.isAfter(now) && (next == null || change.isBefore(next))) {
+                    next = change;
+                }
+            }
+        }
+        if (next != null) {
+            long delay = Duration.between(now, next).toMillis() + 1;
+            statusTimer.setInitialDelay((int) Math.min(delay, Integer.MAX_VALUE));
+            statusTimer.restart();
+        }
+    }
+
     private void loadReservations() {
+        statusTimer.stop();
         if (member == null || member.getId() == null) {
             reservations = List.of();
             cancellationOverview = EMPTY_OVERVIEW;
@@ -203,12 +239,13 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
             reservations = service.findMemberReservationSummaries(member.getId());
             cancellationOverview = service.findCancellationOverview(member.getId());
             applyFilters();
+            scheduleStatusRefresh(LocalDateTime.now());
         } catch (RuntimeException ex) {
             reservations = List.of();
             cancellationOverview = EMPTY_OVERVIEW;
             applyFilters();
             JOptionPane.showMessageDialog(
-                    hostPanel.getParentWindow(),
+                    mainPanel,
                     "No se han podido consultar las reservas.\n" + ex.getMessage(),
                     TITLE,
                     JOptionPane.ERROR_MESSAGE
@@ -408,13 +445,14 @@ public class MyReservationsPanel extends AbstractTerminalScreen<Member> {
             String message;
             if (result.status() == CancellationStatus.REQUESTED) {
                 message = "Tu solicitud está pendiente. Si el grupo no acepta la cancelación "
-                        + "a tiempo, la reserva se mantendrá y el uso del bono seguirá consumido.";
+                        + "a tiempo, los demás podrán jugar. Tú dejarás de participar y perderás el uso del bono.";
             } else {
                 message = result.cancelledParticipants() == 1
                         ? "Tu participación se ha cancelado correctamente."
                         : "Se han cancelado " + result.cancelledParticipants()
                         + " participaciones del grupo.";
-                message += "\nUsos de bono devueltos: " + result.refundedUses() + ".";
+                message += "\nUsos de bono devueltos en total: " + result.refundedUses()
+                        + ". Cada socio recupera su uso si lo solicitó con más de 12 horas de antelación.";
             }
             loadReservations();
             JOptionPane.showMessageDialog(mainPanel, message, TITLE,

@@ -29,6 +29,7 @@ public class ReservationsForFacility
     public List<Reservation> execute(Connection conn)
             throws PersistenceException, BusinessException {
 
+        new ResolvePendingCancellations().execute(conn);
         List<Reservation> reservations =
                 ReservationCreator.fromDtos(
                         reservationGateway.findByFacilityId(
