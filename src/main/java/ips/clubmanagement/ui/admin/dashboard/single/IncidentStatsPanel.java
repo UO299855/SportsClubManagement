@@ -4,7 +4,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentRecord;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentSnapshotDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.incident.IncidentService;
-import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.model.periodicity.PeriodicityMember;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Side;

@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.admin.dashboard.periodicity;
+package ips.clubmanagement.model.periodicity;
 
 import java.time.DayOfWeek;
 import java.time.Month;

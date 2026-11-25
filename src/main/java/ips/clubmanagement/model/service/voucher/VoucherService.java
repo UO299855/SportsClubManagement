@@ -1,6 +1,7 @@
 package ips.clubmanagement.model.service.voucher;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -52,5 +53,5 @@ public interface VoucherService {
             Map<Integer, Integer> quantities
     );
 
-    List<VoucherUse> findAllUsages();
+    List<VoucherUse> findDuring(LocalDate start, LocalDate end);
 }

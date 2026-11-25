@@ -1,4 +1,4 @@
-package ips.clubmanagement.ui.admin.dashboard.periodicity;
+package ips.clubmanagement.model.periodicity;
 
 import java.time.LocalDate;
 import java.util.List;

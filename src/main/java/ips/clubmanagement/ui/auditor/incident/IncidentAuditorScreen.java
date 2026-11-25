@@ -4,24 +4,22 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Auditor;
 import ips.clubmanagement.model.entity.incident.Incident;
 import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.ui.auditor.AuditableScreen;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalDate;
 import java.util.List;
 
-public class IncidentAuditorScreen extends AbstractTerminalScreen<Auditor> {
+public class IncidentAuditorScreen implements AuditableScreen {
     public static final String SCREEN_NAME = "Auditoría de incidencias";
     private final IncidentService incidentService = Factories.service.forIncident();
 
     private JPanel centerPanel;
     private IncidentListPanel listPanel;
     private IncidentDetailPanel detailPanel;
-
-    public IncidentAuditorScreen(HostPanel<Auditor> hostPanel) {
-        super(hostPanel);
-    }
 
     @Override
     public String getScreenTitle() {
@@ -60,14 +58,10 @@ public class IncidentAuditorScreen extends AbstractTerminalScreen<Auditor> {
     }
 
     @Override
-    public void onShow(Auditor auditor) {
+    public void updateInfo(LocalDate start, LocalDate end) {
         getCenterPanel(); // Ensure components are initialized
         detailPanel.clearSelection();
-        var incidents = this.incidentService.findAllIncidents();
-        updateInfo(incidents);
-    }
-
-    private void updateInfo(List<Incident> incidentList) {
-        listPanel.setIncidents(incidentList);
+        var incidents = this.incidentService.findIncidentsDuring(start, end);
+        listPanel.setIncidents(incidents);
     }
 }

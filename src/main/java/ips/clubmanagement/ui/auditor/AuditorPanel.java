@@ -21,8 +21,9 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
     protected List<NavMenuElement<Auditor>> getMenuElements() {
         if(this.screens != null) return this.screens;
         this.screens = List.of(
-                new IncidentAuditorScreen(this),
-                new FacilityUseScreen(this)
+                // new IncidentAuditorScreen(this),
+                // new FacilityUseScreen(this)
+                // TODO wrap in actual screen
         );
         return this.screens;
     }
