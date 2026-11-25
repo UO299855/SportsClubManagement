@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.DatabaseWarmUp;
 import ips.clubmanagement.factory.Factories;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
@@ -42,6 +43,7 @@ public class AppSwingMain {
         applyTheme(DEFAULT_THEME);
         startCancellationProcessing();
 
+        DatabaseWarmUp.startSync();
         EventQueue.invokeLater(() -> {
             try {
                 AppSwingMain window = new AppSwingMain();
