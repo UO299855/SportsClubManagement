@@ -248,7 +248,7 @@ public class SectionSidebar<T> extends JPanel {
         return false;
     }
 
-    /** FlatLaf.updateUI() invoca este método al cambiar de tema. */
+    /** FlatLaf.updateUI() invokes this method when switching theme */
     @Override
     public void updateUI() {
         super.updateUI();

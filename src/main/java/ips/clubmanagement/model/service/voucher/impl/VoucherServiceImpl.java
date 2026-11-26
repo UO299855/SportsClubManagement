@@ -1,5 +1,6 @@
 package ips.clubmanagement.model.service.voucher.impl;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -7,7 +8,6 @@ import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway.VoucherBalanceDto;
 import ips.clubmanagement.model.entity.VoucherUse;
-import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.voucher.VoucherService;
 import ips.clubmanagement.model.service.voucher.commands.FindAllMembers;
@@ -15,7 +15,7 @@ import ips.clubmanagement.model.service.voucher.commands.FindAllVoucherTypes;
 import ips.clubmanagement.model.service.voucher.commands.FindMemberVoucherBalances;
 import ips.clubmanagement.model.service.voucher.commands.PreviewVoucherPurchase;
 import ips.clubmanagement.model.service.voucher.commands.PurchaseVouchers;
-import ips.clubmanagement.model.service.voucher.impl.commands.FindAllUsages;
+import ips.clubmanagement.model.service.voucher.impl.commands.FindUsagesDuring;
 
 public class VoucherServiceImpl implements VoucherService {
 
@@ -67,7 +67,7 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
-    public List<VoucherUse> findAllUsages() {
-        return CommandExecutor.execute(new FindAllUsages());
+    public List<VoucherUse> findDuring(LocalDate start, LocalDate end) {
+        return CommandExecutor.execute(new FindUsagesDuring(start, end));
     }
 }

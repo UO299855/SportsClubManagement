@@ -1,6 +1,6 @@
 package ips.clubmanagement.ui.admin.dashboard.single;
 
-import ips.clubmanagement.ui.admin.dashboard.periodicity.PeriodicityMember;
+import ips.clubmanagement.model.periodicity.PeriodicityMember;
 import javafx.embed.swing.JFXPanel;
 
 import java.time.LocalDate;

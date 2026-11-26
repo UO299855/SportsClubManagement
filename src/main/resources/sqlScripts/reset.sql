@@ -36,6 +36,8 @@ DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
 DROP TABLE IF EXISTS client;
+DROP TABLE IF EXISTS MADE_INCOME;
+DROP TABLE IF EXISTS FORESEEN_INCOME;
 
 
 -- ==========================================
@@ -484,15 +486,15 @@ CREATE TABLE bank_files (
 -- ==========================================
 
 CREATE TABLE reservation (
-                             id INT AUTO_INCREMENT PRIMARY KEY,
-                             facility_id INT NOT NULL,
-                             start_datetime DATETIME NOT NULL,
-                             duration_hours INT NOT NULL,
-                             organizer_member_id INT,
+     id INT AUTO_INCREMENT PRIMARY KEY,
+     facility_id INT NOT NULL,
+     start_datetime DATETIME NOT NULL,
+     duration_hours INT NOT NULL,
+     organizer_member_id INT,
 
-                             FOREIGN KEY (facility_id) REFERENCES facility(id),
-                             CONSTRAINT fk_reservation_organizer
-                                 FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
+     FOREIGN KEY (facility_id) REFERENCES facility(id),
+     CONSTRAINT fk_reservation_organizer
+         FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
 );
 
 
@@ -568,6 +570,23 @@ CREATE TABLE voucher_compensation (
                                       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                       FOREIGN KEY (cancellation_id) REFERENCES reservation_cancellation(id),
                                       FOREIGN KEY (voucher_id) REFERENCES voucher(id)
+);
+
+CREATE TABLE FORESEEN_INCOME(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(30) NOT NULL,
+    entity_id INT NOT NULL,
+    amount DECIMAL(19,2) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE MADE_INCOME(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    foreseen_income_id INT NOT NULL,
+    description VARCHAR,
+    made_income DECIMAL(19,2),
+    made_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(foreseen_income_id) REFERENCES FORESEEN_INCOME(id)
 );
 
 CREATE INDEX idx_reservation_cancellation_reservation
