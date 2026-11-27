@@ -16,6 +16,8 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
 
+import ips.clubmanagement.model.entity.rental.RentalCancellationReason;
+import ips.clubmanagement.model.service.rental.commands.CancelRentalsForFacilityPeriod;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
 import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
 
@@ -51,6 +53,14 @@ public class CreateCourse implements Command<Void> {
         }
 
         int available = new GetAvailablePlaces(course).execute(conn);
+        for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
+            if (course.getDaysOfWeek().contains(date.getDayOfWeek())
+                    && Factories.persistence.createRepairOrderGateway().hasOverlappingForFacility(
+                            course.getFacility().getId(), date.atTime(course.getStartTime()),
+                            date.atTime(course.getEndTime()), conn)) {
+                throw new BusinessException("La instalación está cerrada por una reparación el día " + date + ".");
+            }
+        }
         if (course.getMaxPlaces() > available) {
             throw new InsufficientCourseCapacityException(course.getMaxPlaces(), available);
         }
@@ -58,13 +68,13 @@ public class CreateCourse implements Command<Void> {
         List<CourseCapacityDto> overlapping = gateway.findTrainerOverlapping(trainer.id(), course.getStartDate(),
                 course.getEndDate(), course.getStartTime(), course.getEndTime(), conn);
         for (CourseCapacityDto other : overlapping) {
-            if (sharesSession(other)) {
+            if (sharesSession(other, conn)) {
                 throw new BusinessException("El entrenador ya tiene otro cursillo en ese horario.");
             }
         }
 
         Set<DayOfWeek> days = course.getDaysOfWeek();
-        gateway.insert(new CourseDto(course.getId(),
+        int courseId = gateway.insert(new CourseDto(course.getId(),
                 course.getName().trim(), course.getSport().trim(), course.getDescription(),
                 course.getStartDate(), course.getEndDate(), course.getStartTime(), course.getEndTime(),
                 course.getMaxPlaces(), trainer.id(), course.getFacility().getId(),
@@ -75,6 +85,9 @@ public class CreateCourse implements Command<Void> {
             if (days.contains(date.getDayOfWeek())) {
                 new ForceCancelReservations(course.getFacility().getId(), date.atTime(course.getStartTime()),
                         date.atTime(course.getEndTime()), ForcedCancellationReason.COURSE).execute(conn);
+                new CancelRentalsForFacilityPeriod(course.getFacility().getId(),
+                        date.atStartOfDay(), date.plusDays(1).atStartOfDay(),
+                        RentalCancellationReason.CURSO, courseId).execute(conn);
             }
         }
         return null;
@@ -139,7 +152,7 @@ public class CreateCourse implements Command<Void> {
         }
     }
 
-    private boolean sharesSession(CourseCapacityDto other) {
+    private boolean sharesSession(CourseCapacityDto other, Connection conn) {
         LocalDate start = course.getStartDate().isAfter(other.startDate())
                 ? course.getStartDate() : other.startDate();
         LocalDate end = course.getEndDate().isBefore(other.endDate())
@@ -147,7 +160,8 @@ public class CreateCourse implements Command<Void> {
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             DayOfWeek day = date.getDayOfWeek();
             if (!course.getDaysOfWeek().contains(day)) continue;
-            if (other.runsOn(day)) return true;
+            if (other.runsOn(day)
+                    && !Factories.persistence.createCourseGateway().isSessionCancelled(other.id(), date, conn)) return true;
         }
         return false;
     }

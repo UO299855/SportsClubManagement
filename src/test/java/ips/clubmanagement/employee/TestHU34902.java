@@ -121,6 +121,7 @@ class TestHU34902 extends EmployeeTestDatabase {
                 "datasource.driver=org.h2.Driver\n"
                         + "datasource.url=jdbc:h2:mem:hu34902;MODE=MySQL;DB_CLOSE_DELAY=-1\n");
         Files.copy(Path.of("src/main/resources/sqlScripts/reset.sql"), resources.resolve("sqlScripts/reset.sql"));
+        Files.copy(Path.of("src/main/resources/sqlScripts/triggers.sql"), resources.resolve("sqlScripts/triggers.sql"));
         try (var files = Files.list(Path.of("src/main/resources/queries"))) {
             for (Path source : files.filter(p -> p.toString().endsWith(".properties")).toList()) {
                 Files.copy(source, resources.resolve("queries").resolve(source.getFileName()));

@@ -20,9 +20,11 @@ import ips.clubmanagement.db.tdg.facility.impl.FacilityGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentCommentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentGatewayImpl;
 import ips.clubmanagement.db.tdg.incident.impl.IncidentHistoryGatewayImpl;
+import ips.clubmanagement.db.tdg.incident.impl.RepairOrderGatewayImpl;
 
 import ips.clubmanagement.db.tdg.income.IncomeGateway;
 import ips.clubmanagement.db.tdg.income.impl.IncomeGatewayImpl;
@@ -46,6 +48,11 @@ import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
 
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
+
+import ips.clubmanagement.db.tdg.rental.ExternalCustomerGateway;
+import ips.clubmanagement.db.tdg.rental.FacilityRentalGateway;
+import ips.clubmanagement.db.tdg.rental.impl.ExternalCustomerGatewayImpl;
+import ips.clubmanagement.db.tdg.rental.impl.FacilityRentalGatewayImpl;
 
 import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
 import ips.clubmanagement.db.tdg.retroactive_fee.impl.RetroactiveFeeGatewayImpl;
@@ -85,6 +92,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final FacilityGateway facilityGateway;
 
     private final IncidentGateway incidentGateway;
+    private final RepairOrderGateway repairOrderGateway;
     private final IncidentCommentGateway incidentCommentGateway;
     private final IncidentHistoryGateway incidentHistoryGateway;
 
@@ -105,6 +113,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final CourseWaitingListGateway courseWaitingListGateway;
     private final ReservationGateway reservationGateway;
     private final ReservationCancellationGateway reservationCancellationGateway;
+    private final ExternalCustomerGateway externalCustomerGateway;
+    private final FacilityRentalGateway facilityRentalGateway;
     private final VoucherUseGateway voucherUseGateway;
     private final IncomeGateway incomeGateway = new IncomeGatewayImpl();
 
@@ -117,6 +127,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.facilityGateway = new FacilityGatewayImpl();
 
         this.incidentGateway = new IncidentGatewayImpl();
+        this.repairOrderGateway = new RepairOrderGatewayImpl();
         this.incidentCommentGateway = new IncidentCommentGatewayImpl();
         this.incidentHistoryGateway = new IncidentHistoryGatewayImpl();
 
@@ -140,6 +151,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.courseWaitingListGateway = new CourseWaitingListGatewayImpl();
         this.reservationGateway = new ReservationGatewayImpl();
         this.reservationCancellationGateway = new ReservationCancellationGatewayImpl();
+        this.externalCustomerGateway = new ExternalCustomerGatewayImpl();
+        this.facilityRentalGateway = new FacilityRentalGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -174,6 +187,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public IncidentGateway createIncidentGateway() {
         return incidentGateway;
+    }
+
+    @Override
+    public RepairOrderGateway createRepairOrderGateway() {
+        return repairOrderGateway;
     }
 
     @Override
@@ -269,6 +287,16 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public ReservationCancellationGateway createReservationCancellationGateway() {
         return reservationCancellationGateway;
+    }
+
+    @Override
+    public ExternalCustomerGateway createExternalCustomerGateway() {
+        return externalCustomerGateway;
+    }
+
+    @Override
+    public FacilityRentalGateway createFacilityRentalGateway() {
+        return facilityRentalGateway;
     }
 
     @Override

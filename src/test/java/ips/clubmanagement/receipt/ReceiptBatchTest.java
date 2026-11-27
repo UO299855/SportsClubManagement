@@ -428,19 +428,19 @@ class ReceiptBatchTest {
                 RunScript.execute(populateConn, populate);
             }
 
-            assertEquals(2L, countOn(populateConn, "SELECT COUNT(*) FROM receipt"));
-            assertEquals(3L, countOn(populateConn, "SELECT COUNT(*) FROM receipt_course"));
-            assertEquals(0L, countOn(populateConn,
+            assertEquals(11L, countOn(populateConn, "SELECT COUNT(*) FROM receipt"));
+            assertEquals(15L, countOn(populateConn, "SELECT COUNT(*) FROM receipt_course"));
+            assertEquals(4L, countOn(populateConn,
                     "SELECT COUNT(*) FROM receipt WHERE status = 'GENERATED'"));
-            assertEquals(2L, countOn(populateConn,
+            assertEquals(3L, countOn(populateConn,
                     "SELECT COUNT(*) FROM receipt WHERE status = 'RETURNED'"));
             assertEquals(0L, countOn(populateConn,
                     "SELECT COUNT(*) FROM club_member WHERE iban IS NULL OR iban = ''"));
 
             List<PendingReceipt> pending = new FindPendingReceipts(null, null, null)
                     .execute(populateConn);
-            assertEquals(22, pending.size());
-            assertEquals(2, new FindReturnedReceipts().execute(populateConn).size());
+            assertEquals(13, pending.size());
+            assertEquals(3, new FindReturnedReceipts().execute(populateConn).size());
 
             int newReceiptId = Factories.persistence.createReceiptGateway().insert(
                     new ReceiptDto(
@@ -454,7 +454,7 @@ class ReceiptBatchTest {
                     ),
                     populateConn
             );
-            assertTrue(newReceiptId > 2);
+            assertTrue(newReceiptId > 11);
         }
     }
 

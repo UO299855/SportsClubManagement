@@ -42,6 +42,21 @@ public class ReservationCancellationGatewayImpl
     }
 
     @Override
+    public int addCompletedForRepair(int reservationId, int memberId, int repairOrderId, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeInsert(QUERIES.getProperty("reservationCancellation.insertForRepair"),
+                conn, reservationId, memberId, repairOrderId);
+    }
+
+    @Override
+    public int addCompletedForThirdPartyRental(int reservationId, int memberId, int facilityRentalId,
+                                               Connection conn) throws PersistenceException {
+        return AppDatabase.executeInsert(
+                QUERIES.getProperty("reservationCancellation.insertForThirdPartyRental"),
+                conn, reservationId, memberId, facilityRentalId);
+    }
+
+    @Override
     public List<CancellationDto> findByReservation(int reservationId,
                                                    Connection conn)
             throws PersistenceException {
