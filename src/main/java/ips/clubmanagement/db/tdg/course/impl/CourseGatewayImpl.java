@@ -8,6 +8,7 @@ import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ScalarHandler;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -97,8 +98,34 @@ public class CourseGatewayImpl implements CourseGateway {
                 conn,
                 facilityId,
                 date,
+                date,
                 date
         );
+    }
+
+    @Override
+    public List<CourseDto> findByFacilityInDates(int facilityId, LocalDate start, LocalDate end, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeQueryPojo(CourseDto.class, QUERIES.getProperty("course.findByFacilityInDates"),
+                conn, facilityId, end, start);
+    }
+
+    @Override
+    public boolean isSessionCancelled(int courseId, LocalDate date, Connection conn) throws PersistenceException {
+        try {
+            Number count = new QueryRunner().query(conn, QUERIES.getProperty("course.isSessionCancelled"),
+                    new ScalarHandler<Number>(), courseId, Date.valueOf(date));
+            return count.longValue() > 0;
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public void cancelSession(int courseId, LocalDate date, int repairOrderId, Connection conn)
+            throws PersistenceException {
+        AppDatabase.executeUpdate(QUERIES.getProperty("course.cancelSession"), conn,
+                courseId, Date.valueOf(date), repairOrderId, courseId, Date.valueOf(date));
     }
 
     @Override

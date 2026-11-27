@@ -21,6 +21,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
     private final LocalDateTime from;
     private final LocalDateTime to;
     private final ForcedCancellationReason reason;
+    private final Integer repairOrderId;
 
     private final ReservationGateway reservations =
             Factories.persistence.createReservationGateway();
@@ -38,6 +39,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
         this.from = null;
         this.to = null;
         this.reason = reason;
+        this.repairOrderId = null;
     }
 
     public ForceCancelReservations(int facilityId, LocalDateTime from,
@@ -51,6 +53,19 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
         this.from = from;
         this.to = to;
         this.reason = reason;
+        this.repairOrderId = null;
+    }
+
+    public ForceCancelReservations(int facilityId, LocalDateTime from, LocalDateTime to, int repairOrderId) {
+        if (facilityId <= 0 || from == null || to == null || !from.isBefore(to) || repairOrderId <= 0) {
+            throw new IllegalArgumentException("Invalid cancellation parameters");
+        }
+        this.reservationId = null;
+        this.facilityId = facilityId;
+        this.from = from;
+        this.to = to;
+        this.reason = ForcedCancellationReason.MAINTENANCE;
+        this.repairOrderId = repairOrderId;
     }
 
     @Override
@@ -75,7 +90,11 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
             if (facilityId != null && target.facilityId() != facilityId) {
                 throw new BusinessException("La reserva pertenece a otra instalacion");
             }
-            if (!target.start().isAfter(LocalDateTime.now())) {
+            LocalDateTime now = LocalDateTime.now();
+            if (repairOrderId != null && !target.start().plusHours(target.durationHours()).isAfter(now)) {
+                continue;
+            }
+            if (repairOrderId == null && !target.start().isAfter(now)) {
                 if (reservationId != null) {
                     throw new BusinessException("La reserva ya ha comenzado");
                 }
@@ -108,8 +127,9 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
                     }
                 });
 
-                int cancellationId = cancellations.addCompletedForced(
-                        id, member, reason.name(), conn);
+                int cancellationId = repairOrderId == null
+                        ? cancellations.addCompletedForced(id, member, reason.name(), conn)
+                        : cancellations.addCompletedForRepair(id, member, repairOrderId, conn);
                 if (vouchers.addCompensation(cancellationId, source.voucherId(), conn) != 1) {
                     throw new BusinessException("No se pudo registrar la compensacion");
                 }
