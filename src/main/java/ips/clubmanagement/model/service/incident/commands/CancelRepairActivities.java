@@ -2,7 +2,9 @@ package ips.clubmanagement.model.service.incident.commands;
 
 import ips.clubmanagement.db.tdg.course.CourseGateway.CourseDto;
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.entity.rental.RentalCancellationReason;
 import ips.clubmanagement.model.service.command.Command;
+import ips.clubmanagement.model.service.rental.commands.CancelRentalsForFacilityPeriod;
 import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
 
 import java.sql.Connection;
@@ -16,6 +18,8 @@ public record CancelRepairActivities(int repairOrderId, int facilityId, LocalDat
     @Override
     public Void execute(Connection conn) {
         new ForceCancelReservations(facilityId, start, end, repairOrderId).execute(conn);
+        new CancelRentalsForFacilityPeriod(facilityId, start, end,
+                RentalCancellationReason.OBRA, repairOrderId).execute(conn);
         var courses = Factories.persistence.createCourseGateway();
         LocalDateTime now = LocalDateTime.now();
         LocalDate firstDate = start.toLocalDate().isAfter(now.toLocalDate()) ? start.toLocalDate() : now.toLocalDate();

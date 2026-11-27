@@ -50,6 +50,10 @@ public class IsTimeSlotFree implements Command<Boolean> {
                 .hasOverlappingForFacility(facilityId, start, end, conn)) {
             return false;
         }
+        if (Factories.persistence.createFacilityRentalGateway()
+                .hasActiveOverlap(facilityId, start, end, conn)) {
+            return false;
+        }
         boolean group = "PADEL".equals(facility.type())
                 || "FOOTBALL".equals(facility.type());
 

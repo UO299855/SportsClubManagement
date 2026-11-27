@@ -2,6 +2,12 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS idx_facility_rental_status;
+DROP TABLE IF EXISTS idx_facility_rental_facility_dates;
+DROP TABLE IF EXISTS voucher_compensation;
+DROP TABLE IF EXISTS reservation_cancellation;
+DROP TABLE IF EXISTS facility_rental;
+DROP TABLE IF EXISTS external_customer;
 DROP TABLE IF EXISTS data_deletion_request;
 DROP TABLE IF EXISTS data_rectification_change;
 DROP TABLE IF EXISTS data_rectification_request;
@@ -576,6 +582,76 @@ CREATE TABLE voucher_use (
 
 
 -- ==========================================
+-- ALQUILER DE INSTALACIONES A TERCEROS
+--
+-- Contrato de estados para los triggers de auditoria:
+--   INSERT con status = 'CONFIRMED'      -> cobrar usage_price
+--   UPDATE a status = 'CANCELLED'        -> devolver usage_price
+--   UPDATE a deposit_status = 'CHARGED'  -> cobrar deposit_amount
+-- ==========================================
+
+CREATE TABLE external_customer (
+                                   id INT AUTO_INCREMENT PRIMARY KEY,
+                                   legal_name VARCHAR(150) NOT NULL,
+                                   tax_id VARCHAR(30) NOT NULL UNIQUE,
+                                   contact_email VARCHAR(150) NOT NULL,
+                                   contact_phone VARCHAR(30) NOT NULL,
+                                   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE facility_rental (
+                                 id INT AUTO_INCREMENT PRIMARY KEY,
+                                 facility_id INT NOT NULL,
+                                 external_customer_id INT NOT NULL,
+                                 created_by_employee_id INT NOT NULL,
+                                 start_datetime DATETIME NOT NULL,
+                                 end_datetime DATETIME NOT NULL,
+                                 usage_price DECIMAL(10,2) NOT NULL,
+                                 compensation_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+                                 single_use_price DECIMAL(10,2) NOT NULL,
+                                 deposit_amount DECIMAL(10,2) NOT NULL,
+                                 status VARCHAR(30) NOT NULL DEFAULT 'CONFIRMED',
+                                 deposit_status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+                                 inspection_result VARCHAR(20),
+                                 inspected_by_employee_id INT,
+                                 closed_at DATETIME,
+                                 cancelled_at DATETIME,
+                                 cancellation_reason VARCHAR(20),
+                                 cancellation_reference_id INT,
+                                 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                                 FOREIGN KEY (facility_id) REFERENCES facility(id),
+                                 FOREIGN KEY (external_customer_id) REFERENCES external_customer(id),
+                                 FOREIGN KEY (created_by_employee_id) REFERENCES employee(id),
+                                 FOREIGN KEY (inspected_by_employee_id) REFERENCES employee(id),
+
+                                 CONSTRAINT ck_facility_rental_dates
+                                     CHECK (start_datetime < end_datetime),
+                                 CONSTRAINT ck_facility_rental_amounts
+                                     CHECK (usage_price >= 0 AND compensation_amount >= 0
+                                         AND single_use_price >= 0 AND deposit_amount >= 0),
+                                 CONSTRAINT ck_facility_rental_status
+                                     CHECK (status IN ('CONFIRMED', 'CANCELLED', 'PENDING_INSPECTION', 'COMPLETED')),
+                                 CONSTRAINT ck_facility_rental_deposit
+                                     CHECK (deposit_status IN ('PENDING', 'NOT_CHARGED', 'CHARGED')),
+                                 CONSTRAINT ck_facility_rental_inspection
+                                     CHECK (inspection_result IS NULL OR inspection_result IN ('GOOD', 'BAD')),
+                                 CONSTRAINT ck_facility_rental_cancellation
+                                     CHECK ((status = 'CANCELLED' AND cancelled_at IS NOT NULL
+                                         AND cancellation_reason IN ('OBRA', 'CURSO')
+                                         AND cancellation_reference_id IS NOT NULL)
+                                         OR (status <> 'CANCELLED' AND cancelled_at IS NULL
+                                         AND cancellation_reason IS NULL AND cancellation_reference_id IS NULL))
+);
+
+CREATE INDEX idx_facility_rental_facility_dates
+    ON facility_rental (facility_id, start_datetime, end_datetime);
+
+CREATE INDEX idx_facility_rental_status
+    ON facility_rental (status);
+
+
+-- ==========================================
 -- SOLICITUDES E HISTORIAL DE CANCELACION (HU 36870)
 -- El hecho de solicitar NO elimina la participacion de la reserva.
 -- ==========================================
@@ -589,11 +665,15 @@ CREATE TABLE reservation_cancellation (
                                           requested_at TIMESTAMP(9) NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                           resolved_at DATETIME,
                                           repair_order_id INT REFERENCES repair_order(id),
+                                          facility_rental_id INT REFERENCES facility_rental(id),
 
                                           UNIQUE (reservation_id, member_id, reason),
                                           CONSTRAINT ck_reservation_cancellation_repair_order
                                               CHECK (repair_order_id IS NULL OR
                                                   (reason = 'MAINTENANCE' AND status = 'COMPLETED')),
+                                          CONSTRAINT ck_reservation_cancellation_facility_rental
+                                              CHECK (facility_rental_id IS NULL OR
+                                                  (reason = 'THIRD_PARTY' AND status = 'COMPLETED')),
                                           CONSTRAINT fk_reservation_cancellation_reservation
                                               FOREIGN KEY (reservation_id) REFERENCES reservation(id),
                                           CONSTRAINT fk_reservation_cancellation_member

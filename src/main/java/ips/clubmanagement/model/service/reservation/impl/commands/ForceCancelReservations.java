@@ -22,6 +22,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
     private final LocalDateTime to;
     private final ForcedCancellationReason reason;
     private final Integer repairOrderId;
+    private final Integer facilityRentalId;
 
     private final ReservationGateway reservations =
             Factories.persistence.createReservationGateway();
@@ -40,6 +41,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
         this.to = null;
         this.reason = reason;
         this.repairOrderId = null;
+        this.facilityRentalId = null;
     }
 
     public ForceCancelReservations(int facilityId, LocalDateTime from,
@@ -54,6 +56,7 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
         this.to = to;
         this.reason = reason;
         this.repairOrderId = null;
+        this.facilityRentalId = null;
     }
 
     public ForceCancelReservations(int facilityId, LocalDateTime from, LocalDateTime to, int repairOrderId) {
@@ -66,6 +69,26 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
         this.to = to;
         this.reason = ForcedCancellationReason.MAINTENANCE;
         this.repairOrderId = repairOrderId;
+        this.facilityRentalId = null;
+    }
+
+    /**
+     * Cancela las reservas de socios afectadas por un alquiler a terceros y
+     * enlaza cada compensación con el alquiler que la origina.
+     */
+    public ForceCancelReservations(int facilityId, LocalDateTime from, LocalDateTime to,
+                                   ForcedCancellationReason reason, int facilityRentalId) {
+        if (facilityId <= 0 || from == null || to == null || !from.isBefore(to)
+                || reason != ForcedCancellationReason.THIRD_PARTY || facilityRentalId <= 0) {
+            throw new IllegalArgumentException("Invalid cancellation parameters");
+        }
+        this.reservationId = null;
+        this.facilityId = facilityId;
+        this.from = from;
+        this.to = to;
+        this.reason = reason;
+        this.repairOrderId = null;
+        this.facilityRentalId = facilityRentalId;
     }
 
     @Override
@@ -127,9 +150,15 @@ public class ForceCancelReservations implements Command<ForcedCancellationResult
                     }
                 });
 
-                int cancellationId = repairOrderId == null
-                        ? cancellations.addCompletedForced(id, member, reason.name(), conn)
-                        : cancellations.addCompletedForRepair(id, member, repairOrderId, conn);
+                int cancellationId;
+                if (repairOrderId != null) {
+                    cancellationId = cancellations.addCompletedForRepair(id, member, repairOrderId, conn);
+                } else if (facilityRentalId != null) {
+                    cancellationId = cancellations.addCompletedForThirdPartyRental(
+                            id, member, facilityRentalId, conn);
+                } else {
+                    cancellationId = cancellations.addCompletedForced(id, member, reason.name(), conn);
+                }
                 if (vouchers.addCompensation(cancellationId, source.voucherId(), conn) != 1) {
                     throw new BusinessException("No se pudo registrar la compensacion");
                 }
