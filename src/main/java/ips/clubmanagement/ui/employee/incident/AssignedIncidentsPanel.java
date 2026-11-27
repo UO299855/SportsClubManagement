@@ -4,6 +4,7 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway.OpenOrderDto;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.RepairSchedule;
@@ -594,7 +595,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
                 return;
             }
             String[] choices = orders.stream()
-                    .map(order -> "Orden #" + order.id() + " · " + order.estimatedPersonHours() + " horas-hombre")
+                    .map(this::describeRepairOrder)
                     .toArray(String[]::new);
             String selected = (String) JOptionPane.showInputDialog(hostPanel.getParentWindow(),
                     "Selecciona una orden:", "Ampliar orden", JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
@@ -636,7 +637,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
                 return;
             }
             String[] choices = orders.stream()
-                    .map(order -> "Orden #" + order.id() + " · " + order.estimatedPersonHours() + " horas-hombre")
+                    .map(this::describeRepairOrder)
                     .toArray(String[]::new);
             String selected = (String) JOptionPane.showInputDialog(hostPanel.getParentWindow(),
                     "Selecciona una orden:", "Cerrar orden", JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
@@ -651,6 +652,14 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
         } catch (RuntimeException e) {
             showError(e.getMessage());
         }
+    }
+
+    private String describeRepairOrder(OpenOrderDto order) {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss");
+        String start = order.startsAt() == null ? "sin fecha" : order.startsAt().format(format);
+        String end = order.estimatedEndAt() == null ? "sin calcular" : order.estimatedEndAt().format(format);
+        return "Orden #" + order.id() + " · " + order.estimatedPersonHours()
+                + " horas-hombre · " + start + " - " + end;
     }
 
     private void closeIncident() {

@@ -8,7 +8,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface RepairOrderGateway {
-    record OpenOrderDto(Integer id, BigDecimal estimatedPersonHours) {}
+    record OpenOrderDto(Integer id, BigDecimal estimatedPersonHours, LocalDateTime startsAt, LocalDateTime estimatedEndAt) {
+        public OpenOrderDto(Integer id, BigDecimal estimatedPersonHours) {
+            this(id, estimatedPersonHours, null, null);
+        }
+    }
     record EstimateDto(LocalDateTime startsAt, LocalDateTime estimatedEndAt, BigDecimal estimatedPersonHours) {}
     record DueOrderDto(Integer id, Integer facilityId) {}
 

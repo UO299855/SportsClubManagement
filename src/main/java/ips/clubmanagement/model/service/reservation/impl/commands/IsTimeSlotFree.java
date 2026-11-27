@@ -46,6 +46,10 @@ public class IsTimeSlotFree implements Command<Boolean> {
                         "Facility does not exist"));
 
         LocalDateTime end = start.plusHours(durationHours);
+        if (Factories.persistence.createRepairOrderGateway()
+                .hasOverlappingForFacility(facilityId, start, end, conn)) {
+            return false;
+        }
         boolean group = "PADEL".equals(facility.type())
                 || "FOOTBALL".equals(facility.type());
 

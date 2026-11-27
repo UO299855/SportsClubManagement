@@ -240,6 +240,8 @@ class TestHU36874EmitirOrden {
         assertEquals(1, orders.size());
         assertEquals(orderId, orders.get(0).id());
         assertEquals(0, new BigDecimal("4.50").compareTo(orders.get(0).estimatedPersonHours()));
+        assertNotNull(orders.get(0).startsAt());
+        assertNotNull(orders.get(0).estimatedEndAt());
         assertTrue(new FindOpenRepairOrders(2, 1).execute(conn).isEmpty());
         assertThrows(IllegalArgumentException.class, () -> new FindOpenRepairOrders(1, 2).execute(conn));
         try (var sql = conn.prepareStatement("""

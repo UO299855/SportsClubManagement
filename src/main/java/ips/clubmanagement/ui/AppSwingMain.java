@@ -19,6 +19,7 @@ import java.net.URL;
 import java.sql.SQLException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.LoggerFactory;
 
 public class AppSwingMain {
@@ -60,12 +61,16 @@ public class AppSwingMain {
             return thread;
         });
         var service = Factories.service.forIncident();
+        var failureReported = new AtomicBoolean();
         worker.scheduleWithFixedDelay(() -> {
             try {
                 service.resolveDueRepairOrders();
+                failureReported.set(false);
             } catch (RuntimeException ex) {
-                LoggerFactory.getLogger(AppSwingMain.class)
-                        .warn("No se han podido cerrar las órdenes de reparación vencidas", ex);
+                if (failureReported.compareAndSet(false, true)) {
+                    LoggerFactory.getLogger(AppSwingMain.class)
+                            .warn("No se han podido cerrar las órdenes de reparación vencidas", ex);
+                }
             }
         }, 0, 1, TimeUnit.SECONDS);
     }

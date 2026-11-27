@@ -9,9 +9,11 @@ import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.course.commands.CreateCourse;
+import ips.clubmanagement.model.service.course.commands.GetAvailablePlaces;
 import ips.clubmanagement.model.service.course.commands.AddMemberToCourse;
 import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.ResolveDueRepairOrders;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.reservation.ReservationService.CancellationResult;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
@@ -93,6 +95,10 @@ class TestHU36870CancelarReservas {
     @Test
     void repairBlocksOnlyReservationsThatOverlapItsPeriod() throws Exception {
         repair(POOL, start, "2");
+        assertFalse(new IsTimeSlotFree(POOL, start, 1).execute(conn));
+        assertTrue(new IsTimeSlotFree(POOL, start.minusHours(1), 1).execute(conn));
+        assertTrue(new IsTimeSlotFree(POOL, start.plusHours(2), 1).execute(conn));
+        assertTrue(new IsTimeSlotFree(PADEL, start, 1).execute(conn));
         assertThrows(BusinessException.class, () -> book(POOL, start, 1));
         assertEquals(0, count("SELECT COUNT(*) FROM reservation"));
         assertEquals(0, count("SELECT COUNT(*) FROM voucher_use"));
@@ -267,9 +273,21 @@ class TestHU36870CancelarReservas {
     @Test
     void closedRepairDoesNotBlockReservation() throws Exception {
         int orderId = repair(POOL, start, "2");
+        assertFalse(new IsTimeSlotFree(POOL, start, 1).execute(conn));
         sql("UPDATE repair_order SET completed_at=CURRENT_TIMESTAMP WHERE id=?", orderId);
+        assertTrue(new IsTimeSlotFree(POOL, start, 1).execute(conn));
         book(POOL, start, 1);
         assertEquals(1, count("SELECT COUNT(*) FROM reservation"));
+    }
+
+    @Test
+    void overdueOrderKeepsFacilityUnavailableUntilItIsClosed() throws Exception {
+        repair(POOL, LocalDateTime.now().minusWeeks(5), "1");
+        assertFalse(new IsTimeSlotFree(POOL, start, 1).execute(conn));
+        assertThrows(BusinessException.class, () -> book(POOL, start, 1));
+        assertEquals(1, new ResolveDueRepairOrders().execute(conn));
+        assertTrue(new IsTimeSlotFree(POOL, start, 1).execute(conn));
+        book(POOL, start, 1);
     }
 
     @Test
@@ -285,6 +303,7 @@ class TestHU36870CancelarReservas {
         int reservationId = book(PADEL, start, 1, 2);
         Course course = course();
         repair(PADEL, start.plusWeeks(1).plusMinutes(30), "1");
+        assertEquals(0, new GetAvailablePlaces(course).execute(conn));
         assertThrows(BusinessException.class, () -> new CreateCourse(course).execute(conn));
         assertEquals(0, count("SELECT COUNT(*) FROM course"));
         assertEquals(2, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id = ?", reservationId));
@@ -296,6 +315,7 @@ class TestHU36870CancelarReservas {
     void courseCanUseFacilityWhenNoSessionOverlapsRepair() throws Exception {
         Course course = course();
         repair(PADEL, start.plusDays(1), "1");
+        assertEquals(4, new GetAvailablePlaces(course).execute(conn));
         new CreateCourse(course).execute(conn);
         assertEquals(1, count("SELECT COUNT(*) FROM course"));
     }
