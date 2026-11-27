@@ -75,6 +75,16 @@ public class IncidentServiceImpl implements IncidentService {
     }
 
     @Override
+    public void closeRepairOrder(int repairOrderId, int employeeId) {
+        CommandExecutor.execute(new CloseRepairOrder(repairOrderId, employeeId));
+    }
+
+    @Override
+    public int resolveDueRepairOrders() {
+        return CommandExecutor.execute(new ResolveDueRepairOrders());
+    }
+
+    @Override
     public List<OpenOrderDto> findOpenRepairOrders(int incidentId, int employeeId) {
         return CommandExecutor.execute(new FindOpenRepairOrders(incidentId, employeeId));
     }

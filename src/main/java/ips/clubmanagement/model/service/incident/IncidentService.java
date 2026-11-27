@@ -32,6 +32,8 @@ public interface IncidentService {
     int issueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours);
     int issueRepairOrder(int incidentId, int employeeId, LocalDateTime startsAt, BigDecimal estimatedPersonHours);
     int extendRepairOrder(int repairOrderId, int employeeId, BigDecimal additionalPersonHours);
+    void closeRepairOrder(int repairOrderId, int employeeId);
+    int resolveDueRepairOrders();
     List<OpenOrderDto> findOpenRepairOrders(int incidentId, int employeeId);
     void requestIncidentDetails(int incidentId, int employeeId, String message);
     List<IncidentHistoryDto> findIncidentHistory(int incidentId, int employeeId);

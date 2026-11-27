@@ -95,4 +95,20 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
         AppDatabase.executeUpdate(QUERIES.getProperty("repairOrder.updateEstimatedEnd"), conn,
                 Timestamp.valueOf(estimatedEndAt), repairOrderId);
     }
+
+    @Override
+    public int closeByEmployee(int repairOrderId, int employeeId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("repairOrder.closeByEmployee"),
+                conn, repairOrderId, employeeId);
+    }
+
+    @Override
+    public List<DueOrderDto> findDue(Connection conn) throws PersistenceException {
+        return AppDatabase.executeQueryPojo(DueOrderDto.class, QUERIES.getProperty("repairOrder.findDue"), conn);
+    }
+
+    @Override
+    public int closeIfDue(int repairOrderId, Connection conn) throws PersistenceException {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("repairOrder.closeIfDue"), conn, repairOrderId);
+    }
 }

@@ -4,6 +4,8 @@ import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.FindOpenRepairOrders;
 import ips.clubmanagement.model.service.incident.commands.RepairSchedule;
+import ips.clubmanagement.model.service.incident.commands.CloseRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.ResolveDueRepairOrders;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.exception.PersistenceException;
 import org.h2.tools.RunScript;
@@ -85,6 +87,101 @@ class TestHU36874EmitirOrden {
                 assertTrue(row.next());
                 assertEquals(LocalDateTime.parse("2026-11-30T10:30"), row.getTimestamp(2).toLocalDateTime());
             }
+        }
+    }
+
+    @Test
+    void closingOneOrderKeepsAnotherOrderOnTheSameFacilityOpen() throws Exception {
+        LocalDateTime start = LocalDateTime.now().plusDays(7);
+        int first = new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(conn);
+        int second = new IssueRepairOrder(2, 1, start, BigDecimal.ONE).execute(conn);
+        new CloseRepairOrder(first, 2).execute(conn);
+        var orders = Factories.persistence.createRepairOrderGateway();
+        assertTrue(orders.hasOverlappingForFacility(1, start, start.plusMinutes(1), conn));
+        assertEquals("CLOSED", orders.lockStatus(first, conn));
+        assertThrows(IllegalStateException.class, () -> new CloseRepairOrder(first, 2).execute(conn));
+        new CloseRepairOrder(second, 1).execute(conn);
+        assertFalse(orders.hasOverlappingForFacility(1, start, start.plusMinutes(1), conn));
+    }
+
+    @Test
+    void rejectsClosingForUnknownEmployeeOrOrder() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        assertThrows(IllegalStateException.class, () -> new CloseRepairOrder(orderId, 99).execute(conn));
+        assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(99, 1).execute(conn));
+        assertEquals("OPEN", Factories.persistence.createRepairOrderGateway().lockStatus(orderId, conn));
+    }
+
+    @Test
+    void automaticallyClosesOnlyDueOrdersAndIsIdempotent() throws Exception {
+        LocalDateTime future = LocalDateTime.now().plusDays(7);
+        int due = new IssueRepairOrder(1, 1, future, BigDecimal.ONE).execute(conn);
+        int notDue = new IssueRepairOrder(2, 1, future, BigDecimal.ONE).execute(conn);
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE repair_order SET estimated_end_at=DATEADD('SECOND', -1, CURRENT_TIMESTAMP) WHERE id=" + due);
+        }
+        assertEquals(1, new ResolveDueRepairOrders().execute(conn));
+        assertEquals(0, new ResolveDueRepairOrders().execute(conn));
+        var orders = Factories.persistence.createRepairOrderGateway();
+        assertEquals("CLOSED", orders.lockStatus(due, conn));
+        assertEquals("OPEN", orders.lockStatus(notDue, conn));
+        try (var sql = conn.prepareStatement("SELECT completed_at FROM repair_order WHERE id=?")) {
+            sql.setInt(1, due);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertNotNull(row.getTimestamp(1));
+            }
+        }
+    }
+
+    @Test
+    void automaticClosureRecalculatesMissingLegacyDeadline() throws Exception {
+        LocalDateTime oldStart = LocalDateTime.now().minusWeeks(5);
+        int orderId = new IssueRepairOrder(1, 1, oldStart, BigDecimal.ONE).execute(conn);
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE repair_order SET estimated_end_at=NULL WHERE id=" + orderId);
+        }
+        assertEquals(1, new ResolveDueRepairOrders().execute(conn));
+        try (var sql = conn.prepareStatement("SELECT estimated_end_at, status FROM repair_order WHERE id=?")) {
+            sql.setInt(1, orderId);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertNotNull(row.getTimestamp(1));
+                assertEquals("CLOSED", row.getString(2));
+            }
+        }
+    }
+
+    @Test
+    void aDeadlineExtendedAfterBeingSelectedIsNotClosed() throws Exception {
+        LocalDateTime future = LocalDateTime.now().plusDays(7);
+        int orderId = new IssueRepairOrder(1, 1, future, BigDecimal.ONE).execute(conn);
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE repair_order SET estimated_end_at=DATEADD('SECOND', -1, CURRENT_TIMESTAMP) WHERE id=" + orderId);
+        }
+        var orders = Factories.persistence.createRepairOrderGateway();
+        assertTrue(orders.findDue(conn).stream().anyMatch(order -> order.id() == orderId));
+        new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn);
+        assertEquals(0, orders.closeIfDue(orderId, conn));
+        assertEquals("OPEN", orders.lockStatus(orderId, conn));
+    }
+
+    @Test
+    void automaticClosureWaitsForFacilityLock() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE repair_order SET estimated_end_at=DATEADD('SECOND', -1, CURRENT_TIMESTAMP) WHERE id=" + orderId);
+        }
+        conn.commit();
+        assertTrue(Factories.persistence.createCourseGateway().lockFacility(1, conn));
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
+            sql.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(PersistenceException.class, () -> new ResolveDueRepairOrders().execute(other));
+            other.rollback();
+            conn.commit();
+            assertEquals(1, new ResolveDueRepairOrders().execute(other));
+            other.commit();
         }
     }
 

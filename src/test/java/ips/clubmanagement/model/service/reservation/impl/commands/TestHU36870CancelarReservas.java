@@ -111,6 +111,54 @@ class TestHU36870CancelarReservas {
     }
 
     @Test
+    void extensionCancelsAffectedReservationsAndRecordsCompensation() throws Exception {
+        int affected = book(PADEL, start, 1, 2);
+        int unrelated = book(POOL, start, 3);
+        int orderId = repair(PADEL, start.minusHours(1), "1");
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
+        new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn);
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", unrelated));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id=? AND refunded_at IS NOT NULL", affected));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation WHERE repair_order_id=?", orderId));
+        assertEquals(2, count("SELECT COUNT(*) FROM voucher_compensation vc JOIN reservation_cancellation rc "
+                + "ON rc.id=vc.cancellation_id WHERE rc.repair_order_id=?", orderId));
+    }
+
+    @Test
+    void extensionCancelsOnlyNewlyAffectedCourseSessions() throws Exception {
+        new CreateCourse(course()).execute(conn);
+        int orderId = repair(PADEL, start.minusHours(1), "1");
+        assertEquals(0, count("SELECT COUNT(*) FROM course_session_exception"));
+        new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM course_session_exception WHERE session_date=? AND repair_order_id=?",
+                start.toLocalDate(), orderId));
+        assertEquals(0, count("SELECT COUNT(*) FROM course_session_exception WHERE session_date=?",
+                start.plusWeeks(1).toLocalDate()));
+    }
+
+    @Test
+    void extensionRollsBackWhenRefundFails() throws Exception {
+        int affected = book(PADEL, start, 1, 2);
+        int orderId = repair(PADEL, start.minusHours(1), "1");
+        sql("DELETE FROM voucher_use WHERE reservation_id=? AND member_id=2", affected);
+        conn.commit();
+        try (var mocked = mockConstruction(AppDatabase.class, (database, context) -> {
+            Connection transaction = DriverManager.getConnection(url);
+            transaction.setAutoCommit(false);
+            when(database.getConnection()).thenReturn(transaction);
+        })) {
+            assertThrows(BusinessException.class,
+                    () -> Factories.service.forIncident().extendRepairOrder(orderId, 2, BigDecimal.ONE));
+        }
+        assertEquals(0, count("SELECT COUNT(*) FROM repair_order_extension WHERE repair_order_id=?", orderId));
+        assertEquals(1, count("SELECT COUNT(*) FROM repair_order WHERE id=? AND estimated_end_at=?", orderId, start));
+        assertEquals(2, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation_cancellation WHERE repair_order_id=?", orderId));
+        assertEquals(0, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id=? AND refunded_at IS NOT NULL", affected));
+    }
+
+    @Test
     void issuingRepairCancelsParticipantsAndLinksCompensationToOrder() throws Exception {
         int affected = book(PADEL, start, 1, 2);
         int unaffected = book(POOL, start, 3);

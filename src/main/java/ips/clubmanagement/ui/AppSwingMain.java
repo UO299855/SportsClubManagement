@@ -41,6 +41,7 @@ public class AppSwingMain {
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
         startCancellationProcessing();
+        startRepairOrderProcessing();
 
         EventQueue.invokeLater(() -> {
             try {
@@ -50,6 +51,23 @@ public class AppSwingMain {
                 e.printStackTrace();
             }
         });
+    }
+
+    private static void startRepairOrderProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "ordenes-reparacion");
+            thread.setDaemon(true);
+            return thread;
+        });
+        var service = Factories.service.forIncident();
+        worker.scheduleWithFixedDelay(() -> {
+            try {
+                service.resolveDueRepairOrders();
+            } catch (RuntimeException ex) {
+                LoggerFactory.getLogger(AppSwingMain.class)
+                        .warn("No se han podido cerrar las órdenes de reparación vencidas", ex);
+            }
+        }, 0, 1, TimeUnit.SECONDS);
     }
 
     private static void startCancellationProcessing() {

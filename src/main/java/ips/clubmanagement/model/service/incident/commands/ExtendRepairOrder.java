@@ -6,6 +6,7 @@ import ips.clubmanagement.model.service.command.Command;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDateTime;
 
 public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal additionalPersonHours)
         implements Command<Integer> {
@@ -41,10 +42,17 @@ public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal ad
         if (!facilityId.equals(orders.findFacilityId(repairOrderId, conn))) {
             throw new IllegalStateException("La instalación de la incidencia ha cambiado.");
         }
+        var previous = orders.findEstimate(repairOrderId, conn);
+        LocalDateTime previousEnd = previous.estimatedEndAt() == null
+                ? RepairSchedule.estimatedEnd(previous.startsAt(), previous.estimatedPersonHours())
+                : previous.estimatedEndAt();
         int extensionId = orders.addExtension(repairOrderId, employeeId, additionalPersonHours, conn);
         var estimate = orders.findEstimate(repairOrderId, conn);
-        orders.updateEstimatedEnd(repairOrderId,
-                RepairSchedule.estimatedEnd(estimate.startsAt(), estimate.estimatedPersonHours()), conn);
+        LocalDateTime newEnd = RepairSchedule.estimatedEnd(estimate.startsAt(), estimate.estimatedPersonHours());
+        orders.updateEstimatedEnd(repairOrderId, newEnd, conn);
+        if (newEnd.isAfter(previousEnd)) {
+            new CancelRepairActivities(repairOrderId, facilityId, previousEnd, newEnd).execute(conn);
+        }
         return extensionId;
     }
 }

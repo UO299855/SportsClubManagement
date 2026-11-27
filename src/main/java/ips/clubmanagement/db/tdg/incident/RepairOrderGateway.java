@@ -9,7 +9,8 @@ import java.util.List;
 
 public interface RepairOrderGateway {
     record OpenOrderDto(Integer id, BigDecimal estimatedPersonHours) {}
-    record EstimateDto(LocalDateTime startsAt, BigDecimal estimatedPersonHours) {}
+    record EstimateDto(LocalDateTime startsAt, LocalDateTime estimatedEndAt, BigDecimal estimatedPersonHours) {}
+    record DueOrderDto(Integer id, Integer facilityId) {}
 
     int add(int incidentId, int employeeId, LocalDateTime startsAt, LocalDateTime estimatedEndAt,
             BigDecimal estimatedPersonHours, Connection conn)
@@ -31,4 +32,8 @@ public interface RepairOrderGateway {
 
     EstimateDto findEstimate(int repairOrderId, Connection conn) throws PersistenceException;
     void updateEstimatedEnd(int repairOrderId, LocalDateTime estimatedEndAt, Connection conn) throws PersistenceException;
+
+    int closeByEmployee(int repairOrderId, int employeeId, Connection conn) throws PersistenceException;
+    List<DueOrderDto> findDue(Connection conn) throws PersistenceException;
+    int closeIfDue(int repairOrderId, Connection conn) throws PersistenceException;
 }

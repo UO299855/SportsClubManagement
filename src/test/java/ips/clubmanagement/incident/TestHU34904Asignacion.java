@@ -66,6 +66,10 @@ public class TestHU34904Asignacion {
                 Path.of("src/main/resources/sqlScripts/reset.sql"),
                 resources.resolve("sqlScripts/reset.sql")
         );
+        Files.copy(
+                Path.of("src/main/resources/sqlScripts/triggers.sql"),
+                resources.resolve("sqlScripts/triggers.sql")
+        );
 
         try (var files = Files.list(Path.of("src/main/resources/queries"))) {
             for (Path source : files.filter(p -> p.toString().endsWith(".properties")).toList()) {
