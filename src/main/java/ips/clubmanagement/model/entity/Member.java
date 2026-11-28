@@ -10,7 +10,16 @@ public class Member {
     private boolean largeFamily;
     private String iban;
     private String nif;
+    private boolean active = true;
     private boolean dataTermsAccepted;
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 
     public boolean isDataTermsAccepted() {
         return dataTermsAccepted;

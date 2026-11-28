@@ -120,7 +120,8 @@ public class RectificationService {
                 List<Request> result = new ArrayList<>();
                 String sql = "SELECT r.id, r.member_id, m.name, m.nif, r.status, r.requested_at, r.review_reason "
                         + "FROM data_rectification_request r JOIN club_member m ON m.id = r.member_id "
-                        + (memberId == null ? "" : "WHERE r.member_id = ? ") + "ORDER BY r.id DESC";
+                        + "WHERE m.is_active = TRUE "
+                        + (memberId == null ? "" : "AND r.member_id = ? ") + "ORDER BY r.id DESC";
                 try (PreparedStatement statement = conn.prepareStatement(sql)) {
                     if (memberId != null) statement.setInt(1, memberId);
                     try (ResultSet rows = statement.executeQuery()) {

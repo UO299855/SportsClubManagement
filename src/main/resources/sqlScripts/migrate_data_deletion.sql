@@ -12,3 +12,8 @@ CREATE TABLE IF NOT EXISTS data_deletion_request (
 
 ALTER TABLE data_deletion_request ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMP;
 ALTER TABLE data_deletion_request ADD COLUMN IF NOT EXISTS reviewed_by_employee_id INT REFERENCES employee(id);
+
+ALTER TABLE club_member ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+UPDATE club_member SET is_active = FALSE WHERE id IN (
+    SELECT member_id FROM data_deletion_request WHERE resolved_at IS NOT NULL
+);

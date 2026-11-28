@@ -92,6 +92,7 @@ CREATE TABLE club_member (
                              large_family BOOLEAN NOT NULL DEFAULT FALSE,
                              iban VARCHAR(34),
                              nif VARCHAR(20),
+                             is_active BOOLEAN NOT NULL DEFAULT TRUE,
                              data_terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
                              created_at TIMESTAMP DEFAULT NOW()
 );

@@ -42,7 +42,7 @@ public class DataDeletionService {
         return CommandExecutor.execute(conn -> {
             try (PreparedStatement statement = conn.prepareStatement(
                     "SELECT r.id, m.name, m.nif, r.requested_at, r.resolved_at FROM data_deletion_request r "
-                    + "JOIN club_member m ON m.id = r.member_id ORDER BY r.requested_at, r.id");
+                    + "JOIN club_member m ON m.id = r.member_id WHERE m.is_active = TRUE ORDER BY r.requested_at, r.id");
                  ResultSet rows = statement.executeQuery()) {
                 List<Request> requests = new ArrayList<>();
                 while (rows.next()) requests.add(new Request(rows.getInt(1), rows.getString(2), rows.getString(3),
@@ -55,7 +55,7 @@ public class DataDeletionService {
     public List<Integer> findAnonymizedMemberIds() {
         return CommandExecutor.execute(conn -> {
             try (PreparedStatement statement = conn.prepareStatement(
-                    "SELECT member_id FROM data_deletion_request WHERE resolved_at IS NOT NULL");
+                    "SELECT id FROM club_member WHERE is_active = FALSE");
                  ResultSet rows = statement.executeQuery()) {
                 List<Integer> ids = new ArrayList<>();
                 while (rows.next()) ids.add(rows.getInt(1));
@@ -125,7 +125,7 @@ public class DataDeletionService {
                 }
                 try (PreparedStatement member = conn.prepareStatement(
                         "UPDATE club_member SET name = ?, nif = ?, birth_date = ?, iban = ?, "
-                        + "large_family = FALSE, data_terms_accepted = FALSE WHERE id = ?")) {
+                        + "large_family = FALSE, data_terms_accepted = FALSE, is_active = FALSE WHERE id = ?")) {
                     member.setString(1, maskValue(name));
                     member.setString(2, maskValue(nif));
                     member.setDate(3, birthDate == null ? null
