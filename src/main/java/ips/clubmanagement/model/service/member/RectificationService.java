@@ -27,6 +27,18 @@ public class RectificationService {
     public record Resolution(int id, String status, String requestedAt, String reviewedAt,
                              String reason, boolean read, List<Change> changes) { }
 
+    public void rejectExpiredRequests() {
+        CommandExecutor.execute(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
+                    "UPDATE data_rectification_request SET status = 'REJECTED', reviewed_at = CURRENT_TIMESTAMP, "
+                    + "review_reason = 'Plazo de siete días agotado' WHERE status = 'PENDING' "
+                    + "AND requested_at <= DATEADD('DAY', -7, CURRENT_TIMESTAMP)")) {
+                statement.executeUpdate();
+                return null;
+            } catch (SQLException e) { throw new PersistenceException(e); }
+        });
+    }
+
     public List<Resolution> findResolutions(int memberId) {
         return CommandExecutor.execute(conn -> {
             try {
@@ -135,10 +147,11 @@ public class RectificationService {
                     }
                 }
                 int memberId;
-                try (PreparedStatement request = conn.prepareStatement("SELECT member_id, status FROM data_rectification_request WHERE id = ? FOR UPDATE")) {
+                try (PreparedStatement request = conn.prepareStatement("SELECT member_id, status, requested_at <= DATEADD('DAY', -7, CURRENT_TIMESTAMP) FROM data_rectification_request WHERE id = ? FOR UPDATE")) {
                     request.setInt(1, requestId);
                     try (ResultSet row = request.executeQuery()) {
                         if (!row.next() || !"PENDING".equals(row.getString(2))) throw new BusinessException("La solicitud ya no está pendiente.");
+                        if (row.getBoolean(3)) throw new BusinessException("El plazo ha vencido; la solicitud se rechazará automáticamente.");
                         memberId = row.getInt(1);
                     }
                 }

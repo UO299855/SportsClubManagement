@@ -65,9 +65,27 @@ public class DataDeletionService {
     }
 
     public void accept(int requestId, int employeeId) {
+        accept(requestId, employeeId, false);
+    }
+
+    public void acceptExpiredRequests() {
+        List<Integer> expired = CommandExecutor.execute(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
+                    "SELECT id FROM data_deletion_request WHERE resolved_at IS NULL "
+                    + "AND requested_at <= DATEADD('DAY', -7, CURRENT_TIMESTAMP)");
+                 ResultSet rows = statement.executeQuery()) {
+                List<Integer> ids = new ArrayList<>();
+                while (rows.next()) ids.add(rows.getInt(1));
+                return ids;
+            } catch (SQLException e) { throw new PersistenceException(e); }
+        });
+        for (int id : expired) accept(id, null, true);
+    }
+
+    private void accept(int requestId, Integer employeeId, boolean automatic) {
         CommandExecutor.execute(conn -> {
             try {
-                try (PreparedStatement role = conn.prepareStatement("SELECT role, is_active FROM employee WHERE id = ?")) {
+                if (!automatic) try (PreparedStatement role = conn.prepareStatement("SELECT role, is_active FROM employee WHERE id = ?")) {
                     role.setInt(1, employeeId);
                     try (ResultSet row = role.executeQuery()) {
                         if (!row.next() || !"DATA_MANAGER".equals(row.getString(1)) || !row.getBoolean(2))
@@ -76,11 +94,17 @@ public class DataDeletionService {
                 }
                 int memberId;
                 try (PreparedStatement request = conn.prepareStatement(
-                        "SELECT member_id, resolved_at FROM data_deletion_request WHERE id = ? FOR UPDATE")) {
+                        "SELECT member_id, resolved_at, requested_at <= DATEADD('DAY', -7, CURRENT_TIMESTAMP) "
+                        + "FROM data_deletion_request WHERE id = ? FOR UPDATE")) {
                     request.setInt(1, requestId);
                     try (ResultSet row = request.executeQuery()) {
-                        if (!row.next() || row.getTimestamp(2) != null)
+                        if (!row.next() || row.getTimestamp(2) != null) {
+                            if (automatic) return null;
                             throw new BusinessException("La solicitud ya no está pendiente.");
+                        }
+                        if (automatic && !row.getBoolean(3)) return null;
+                        if (!automatic && row.getBoolean(3))
+                            throw new BusinessException("El plazo ha vencido; la solicitud se aceptará automáticamente.");
                         memberId = row.getInt(1);
                     }
                 }
@@ -126,7 +150,8 @@ public class DataDeletionService {
                 }
                 try (PreparedStatement update = conn.prepareStatement(
                         "UPDATE data_deletion_request SET resolved_at = CURRENT_TIMESTAMP, reviewed_by_employee_id = ? WHERE id = ?")) {
-                    update.setInt(1, employeeId);
+                    if (employeeId == null) update.setNull(1, java.sql.Types.INTEGER);
+                    else update.setInt(1, employeeId);
                     update.setInt(2, requestId);
                     update.executeUpdate();
                 }

@@ -3,6 +3,8 @@ package ips.clubmanagement.ui;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.DatabaseWarmUp;
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.member.DataDeletionService;
+import ips.clubmanagement.model.service.member.RectificationService;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
@@ -44,6 +46,7 @@ public class AppSwingMain {
         startCancellationProcessing();
 
         DatabaseWarmUp.startSync();
+        startDataRequestProcessing();
         EventQueue.invokeLater(() -> {
             try {
                 AppSwingMain window = new AppSwingMain();
@@ -52,6 +55,28 @@ public class AppSwingMain {
                 e.printStackTrace();
             }
         });
+    }
+
+    private static void startDataRequestProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "solicitudes-datos");
+            thread.setDaemon(true);
+            return thread;
+        });
+        worker.scheduleWithFixedDelay(() -> {
+            try {
+                new RectificationService().rejectExpiredRequests();
+            } catch (RuntimeException ex) {
+                LoggerFactory.getLogger(AppSwingMain.class)
+                        .warn("No se han podido rechazar las solicitudes de rectificación vencidas", ex);
+            }
+            try {
+                new DataDeletionService().acceptExpiredRequests();
+            } catch (RuntimeException ex) {
+                LoggerFactory.getLogger(AppSwingMain.class)
+                        .warn("No se han podido aceptar las solicitudes de eliminación vencidas", ex);
+            }
+        }, 0, 1, TimeUnit.MINUTES);
     }
 
     private static void startCancellationProcessing() {
