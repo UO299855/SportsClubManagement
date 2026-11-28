@@ -14,7 +14,19 @@ public interface CourseGateway {
             String name, String sport, String description, LocalDate startDate, LocalDate endDate,
                      LocalTime startTime, LocalTime endTime, Integer maxPlaces,
                      Integer trainerId, Integer facilityId, Boolean monday, Boolean tuesday,
-                     Boolean wednesday, Boolean thursday, Boolean friday, Boolean saturday) {}
+                     Boolean wednesday, Boolean thursday, Boolean friday, Boolean saturday) {
+        public boolean runsOn(DayOfWeek day) {
+            return switch (day) {
+                case MONDAY -> Boolean.TRUE.equals(monday);
+                case TUESDAY -> Boolean.TRUE.equals(tuesday);
+                case WEDNESDAY -> Boolean.TRUE.equals(wednesday);
+                case THURSDAY -> Boolean.TRUE.equals(thursday);
+                case FRIDAY -> Boolean.TRUE.equals(friday);
+                case SATURDAY -> Boolean.TRUE.equals(saturday);
+                case SUNDAY -> false;
+            };
+        }
+    }
 
     record CourseCapacityDto(Integer id, LocalDate startDate, LocalDate endDate,
                              LocalTime startTime, LocalTime endTime, Integer maxPlaces,

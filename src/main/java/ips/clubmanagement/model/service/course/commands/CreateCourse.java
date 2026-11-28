@@ -16,6 +16,8 @@ import ips.clubmanagement.model.entity.creation.ScheduleCreator;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.course.InsufficientCourseCapacityException;
 
+import ips.clubmanagement.model.entity.rental.RentalCancellationReason;
+import ips.clubmanagement.model.service.rental.commands.CancelRentalsForFacilityPeriod;
 import ips.clubmanagement.model.service.reservation.ReservationService.ForcedCancellationReason;
 import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
 
@@ -72,7 +74,7 @@ public class CreateCourse implements Command<Void> {
         }
 
         Set<DayOfWeek> days = course.getDaysOfWeek();
-        gateway.insert(new CourseDto(course.getId(),
+        int courseId = gateway.insert(new CourseDto(course.getId(),
                 course.getName().trim(), course.getSport().trim(), course.getDescription(),
                 course.getStartDate(), course.getEndDate(), course.getStartTime(), course.getEndTime(),
                 course.getMaxPlaces(), trainer.id(), course.getFacility().getId(),
@@ -83,6 +85,9 @@ public class CreateCourse implements Command<Void> {
             if (days.contains(date.getDayOfWeek())) {
                 new ForceCancelReservations(course.getFacility().getId(), date.atTime(course.getStartTime()),
                         date.atTime(course.getEndTime()), ForcedCancellationReason.COURSE).execute(conn);
+                new CancelRentalsForFacilityPeriod(course.getFacility().getId(),
+                        date.atStartOfDay(), date.plusDays(1).atStartOfDay(),
+                        RentalCancellationReason.CURSO, courseId).execute(conn);
             }
         }
         return null;

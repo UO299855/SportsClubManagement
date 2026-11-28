@@ -49,6 +49,11 @@ import ips.clubmanagement.db.tdg.receipt_batch.impl.ReceiptBatchGatewayImpl;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
 import ips.clubmanagement.db.tdg.receipt_course.impl.ReceiptCourseGatewayImpl;
 
+import ips.clubmanagement.db.tdg.rental.ExternalCustomerGateway;
+import ips.clubmanagement.db.tdg.rental.FacilityRentalGateway;
+import ips.clubmanagement.db.tdg.rental.impl.ExternalCustomerGatewayImpl;
+import ips.clubmanagement.db.tdg.rental.impl.FacilityRentalGatewayImpl;
+
 import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
 import ips.clubmanagement.db.tdg.retroactive_fee.impl.RetroactiveFeeGatewayImpl;
 
@@ -108,6 +113,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private final CourseWaitingListGateway courseWaitingListGateway;
     private final ReservationGateway reservationGateway;
     private final ReservationCancellationGateway reservationCancellationGateway;
+    private final ExternalCustomerGateway externalCustomerGateway;
+    private final FacilityRentalGateway facilityRentalGateway;
     private final VoucherUseGateway voucherUseGateway;
     private final IncomeGateway incomeGateway = new IncomeGatewayImpl();
 
@@ -144,6 +151,8 @@ public class GatewayFactoryImpl implements GatewayFactory {
         this.courseWaitingListGateway = new CourseWaitingListGatewayImpl();
         this.reservationGateway = new ReservationGatewayImpl();
         this.reservationCancellationGateway = new ReservationCancellationGatewayImpl();
+        this.externalCustomerGateway = new ExternalCustomerGatewayImpl();
+        this.facilityRentalGateway = new FacilityRentalGatewayImpl();
     }
 
     public static GatewayFactory getInstance() {
@@ -278,6 +287,16 @@ public class GatewayFactoryImpl implements GatewayFactory {
     @Override
     public ReservationCancellationGateway createReservationCancellationGateway() {
         return reservationCancellationGateway;
+    }
+
+    @Override
+    public ExternalCustomerGateway createExternalCustomerGateway() {
+        return externalCustomerGateway;
+    }
+
+    @Override
+    public FacilityRentalGateway createFacilityRentalGateway() {
+        return facilityRentalGateway;
     }
 
     @Override

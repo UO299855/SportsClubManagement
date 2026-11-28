@@ -65,6 +65,13 @@ public class RectificationService {
         CommandExecutor.execute(conn -> {
             try {
                 Map<String, String> current = readMember(conn, memberId);
+                try (PreparedStatement anonymized = conn.prepareStatement(
+                        "SELECT id FROM data_deletion_request WHERE member_id = ? AND resolved_at IS NOT NULL")) {
+                    anonymized.setInt(1, memberId);
+                    try (ResultSet rows = anonymized.executeQuery()) {
+                        if (rows.next()) throw new BusinessException("La cuenta ha sido anonimizada.");
+                    }
+                }
                 Map<String, String> changes = new LinkedHashMap<>();
                 for (var entry : proposed.entrySet()) {
                     if (!FIELDS.containsKey(entry.getKey())) throw new BusinessException("Campo no modificable.");

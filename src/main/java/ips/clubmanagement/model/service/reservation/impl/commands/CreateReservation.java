@@ -108,6 +108,11 @@ public class CreateReservation implements Command<Integer> {
             throw new BusinessException("La instalación está cerrada por una reparación en ese horario.");
         }
 
+        if (Factories.persistence.createFacilityRentalGateway()
+                .hasActiveOverlap(facilityId, start, end, conn)) {
+            throw new BusinessException("La instalación está alquilada a un tercero en ese horario.");
+        }
+
         if (!new CheckReservationParticipants(facilityId, memberIds)
                 .execute(conn)) {
             throw new BusinessException(

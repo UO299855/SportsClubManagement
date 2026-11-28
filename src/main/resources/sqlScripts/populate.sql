@@ -2021,4 +2021,13 @@ SELECT id, assignee_id, DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)),
        DATEADD('HOUR', -17, CAST(CURRENT_DATE AS TIMESTAMP))
 FROM incident WHERE id = 1;
 
+-- =========================================================
+-- 18. TERCEROS PARA ALQUILER DE INSTALACIONES
+-- =========================================================
+
+INSERT INTO external_customer (legal_name, tax_id, contact_email, contact_phone) VALUES
+    ('Empresa de eventos Alfa', 'B12345678', 'contacto@alfa.es', '600111222'),
+    ('Club Deportivo Beta', 'B87654321', 'info@beta.es', '600333444'),
+    ('Asociación Gamma', 'G12345678', 'gamma@example.com', '600555666');
+
 COMMIT;
