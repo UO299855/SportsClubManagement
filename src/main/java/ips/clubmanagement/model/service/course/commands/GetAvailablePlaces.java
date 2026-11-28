@@ -39,10 +39,15 @@ public class GetAvailablePlaces implements Command<Integer> {
         for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
             if (!course.getDaysOfWeek().contains(date.getDayOfWeek())) continue;
             hasSession = true;
+            if (Factories.persistence.createRepairOrderGateway().hasOverlappingForFacility(
+                    facility.id(), date.atTime(course.getStartTime()), date.atTime(course.getEndTime()), conn)) {
+                return 0;
+            }
             Map<LocalTime, Long> events = new TreeMap<>();
             for (CourseCapacityDto other : overlapping) {
                 if (date.isBefore(other.startDate()) || date.isAfter(other.endDate())
                         || !other.runsOn(date.getDayOfWeek())) continue;
+                if (Factories.persistence.createCourseGateway().isSessionCancelled(other.id(), date, conn)) continue;
                 LocalTime start = other.startTime().isBefore(course.getStartTime())
                         ? course.getStartTime() : other.startTime();
                 LocalTime end = other.endTime().isAfter(course.getEndTime())

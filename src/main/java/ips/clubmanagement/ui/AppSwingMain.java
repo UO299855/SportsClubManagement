@@ -22,6 +22,7 @@ import java.net.URL;
 import java.sql.SQLException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.LoggerFactory;
 
 public class AppSwingMain {
@@ -44,6 +45,7 @@ public class AppSwingMain {
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
         startCancellationProcessing();
+        startRepairOrderProcessing();
 
         DatabaseWarmUp.startSync();
         startDataRequestProcessing();
@@ -55,6 +57,27 @@ public class AppSwingMain {
                 e.printStackTrace();
             }
         });
+    }
+
+    private static void startRepairOrderProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "ordenes-reparacion");
+            thread.setDaemon(true);
+            return thread;
+        });
+        var service = Factories.service.forIncident();
+        var failureReported = new AtomicBoolean();
+        worker.scheduleWithFixedDelay(() -> {
+            try {
+                service.resolveDueRepairOrders();
+                failureReported.set(false);
+            } catch (RuntimeException ex) {
+                if (failureReported.compareAndSet(false, true)) {
+                    LoggerFactory.getLogger(AppSwingMain.class)
+                            .warn("No se han podido cerrar las órdenes de reparación vencidas", ex);
+                }
+            }
+        }, 0, 1, TimeUnit.SECONDS);
     }
 
     private static void startDataRequestProcessing() {

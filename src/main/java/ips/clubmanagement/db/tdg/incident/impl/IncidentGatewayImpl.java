@@ -8,6 +8,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ArrayListHandler;
+import org.apache.commons.dbutils.handlers.ScalarHandler;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -210,6 +211,16 @@ public class IncidentGatewayImpl implements IncidentGateway {
 
             return (String) result.get(0)[0];
         } catch (SQLException e){
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public String lockStatusIfAssignee(int incidentId, int employeeId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findStatusIfAssignee") + " FOR UPDATE";
+        try {
+            return new QueryRunner().query(conn, sql, new ScalarHandler<String>(), incidentId, employeeId);
+        } catch (SQLException e) {
             throw new PersistenceException(e);
         }
     }

@@ -105,6 +105,8 @@ public class TestHU34905 {
 
         Files.copy(Path.of("src/main/resources/sqlScripts/reset.sql"),
                 resources.resolve("sqlScripts/reset.sql"));
+        Files.copy(Path.of("src/main/resources/sqlScripts/triggers.sql"),
+                resources.resolve("sqlScripts/triggers.sql"));
 
         try (var stream = Files.list(Path.of("src/main/resources/queries"))) {
             for (Path source : stream

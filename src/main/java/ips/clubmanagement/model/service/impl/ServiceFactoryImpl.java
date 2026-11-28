@@ -21,6 +21,8 @@ import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.impl.ReceiptBatchServiceImpl;
 import ips.clubmanagement.model.service.receipt.impl.ReceiptServiceImpl;
+import ips.clubmanagement.model.service.rental.RentalService;
+import ips.clubmanagement.model.service.rental.impl.RentalServiceImpl;
 import ips.clubmanagement.model.service.reservation.ReservationService;
 import ips.clubmanagement.model.service.reservation.auditing.ReservationAuditingService;
 import ips.clubmanagement.model.service.reservation.auditing.impl.ReservationAuditingServiceImpl;
@@ -92,6 +94,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
     private final ReservationAuditingService reservationAuditingService=
             new ReservationAuditingServiceImpl();
+
+    private final RentalService rentalService =
+            new RentalServiceImpl();
 
     private ServiceFactoryImpl() {
     }
@@ -183,5 +188,10 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public ReservationAuditingService createReservationAuditingService() {
         return this.reservationAuditingService;
+    }
+
+    @Override
+    public RentalService createRentalService() {
+        return this.rentalService;
     }
 }
