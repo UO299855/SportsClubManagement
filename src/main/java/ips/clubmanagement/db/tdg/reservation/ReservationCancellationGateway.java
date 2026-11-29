@@ -25,6 +25,12 @@ public interface ReservationCancellationGateway {
     int addCompletedForced(int reservationId, int memberId, String reason,
                            Connection conn) throws PersistenceException;
 
+    int addCompletedForRepair(int reservationId, int memberId, int repairOrderId,
+                              Connection conn) throws PersistenceException;
+
+    int addCompletedForThirdPartyRental(int reservationId, int memberId, int facilityRentalId,
+                                        Connection conn) throws PersistenceException;
+
     List<CancellationDto> findByReservation(int reservationId,
                                             Connection conn) throws PersistenceException;
 

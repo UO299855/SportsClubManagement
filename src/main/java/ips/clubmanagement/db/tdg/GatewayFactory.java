@@ -8,6 +8,7 @@ import ips.clubmanagement.db.tdg.facility.FacilityGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway;
 import ips.clubmanagement.db.tdg.income.IncomeGateway;
 import ips.clubmanagement.db.tdg.inscription.InscriptionGateway;
 import ips.clubmanagement.db.tdg.leave_request.LeaveRequestGateway;
@@ -16,6 +17,8 @@ import ips.clubmanagement.db.tdg.notification.NotificationGateway;
 import ips.clubmanagement.db.tdg.receipt.ReceiptGateway;
 import ips.clubmanagement.db.tdg.receipt_batch.ReceiptBatchGateway;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway;
+import ips.clubmanagement.db.tdg.rental.ExternalCustomerGateway;
+import ips.clubmanagement.db.tdg.rental.FacilityRentalGateway;
 import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationGateway;
 import ips.clubmanagement.db.tdg.reservation.ReservationCancellationGateway;
@@ -40,6 +43,8 @@ public interface GatewayFactory {
     FacilityGateway createFacilityGateway();
 
     IncidentGateway createIncidentGateway();
+
+    RepairOrderGateway createRepairOrderGateway();
 
     IncidentCommentGateway createIncidentCommentGateway();
 
@@ -78,6 +83,10 @@ public interface GatewayFactory {
     ReservationGateway createReservationGateway();
 
     ReservationCancellationGateway createReservationCancellationGateway();
+
+    ExternalCustomerGateway createExternalCustomerGateway();
+
+    FacilityRentalGateway createFacilityRentalGateway();
 
     IncomeGateway createIncomeGateway();
 }

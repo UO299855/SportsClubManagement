@@ -27,6 +27,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.service.member.RectificationService;
+import ips.clubmanagement.model.service.member.DataDeletionService;
 import ips.clubmanagement.model.service.member.MemberDataExport;
 import ips.clubmanagement.ui.component.VoucherBalanceTable;
 import ips.clubmanagement.ui.component.DataTermsDialog;
@@ -81,18 +82,25 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
         largeFamily.setEnabled(false);
         fields.add(largeFamily);
         data.add(fields, BorderLayout.CENTER);
-        JPanel dataActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel dataActions = new JPanel(new BorderLayout());
+        JPanel leftActions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         if (memberView) {
             JButton request = new JButton("Solicitar modificación");
             request.addActionListener(event -> requestModification());
-            dataActions.add(request);
+            rightActions.add(request);
             JButton history = new JButton("Mis solicitudes");
             history.addActionListener(event -> showRequests());
-            dataActions.add(history);
+            leftActions.add(history);
+            JButton deletion = new JButton("Solicitar eliminación de mis datos");
+            deletion.addActionListener(event -> requestDeletion());
+            rightActions.add(deletion);
         }
         JButton terms = new JButton("Ver términos y condiciones");
         terms.addActionListener(event -> DataTermsDialog.show(centerPanel));
-        dataActions.add(terms);
+        leftActions.add(terms);
+        dataActions.add(leftActions, BorderLayout.WEST);
+        dataActions.add(rightActions, BorderLayout.EAST);
         data.add(dataActions, BorderLayout.SOUTH);
         centerPanel.add(data, BorderLayout.NORTH);
 
@@ -182,6 +190,21 @@ public class MemberDataPanel extends AbstractTerminalScreen<Member> {
                                 reservation.start().format(RESERVATION_DATE), reservation.durationHours() + " h",
                                 reservation.organizerMemberId() == null ? "Sin identificar"
                                         : reservation.organizedBy(memberId) ? "Organizador" : "Participante"})));
+    }
+
+    private void requestDeletion() {
+        if (currentMember == null || currentMember.getId() == null) return;
+        if (JOptionPane.showConfirmDialog(centerPanel,
+                "Si se acepta tu solicitud, tu cuenta se eliminará y no podrás volver a usarla.\n"
+                + "Tus datos se anonimizarán. ¿Quieres enviar la solicitud?",
+                "Solicitar eliminación de datos", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
+        try {
+            new DataDeletionService().create(currentMember.getId());
+            JOptionPane.showMessageDialog(centerPanel, "La solicitud se ha enviado al responsable de datos.");
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al solicitar eliminación", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void requestModification() {

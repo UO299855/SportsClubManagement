@@ -46,6 +46,14 @@ public class IsTimeSlotFree implements Command<Boolean> {
                         "Facility does not exist"));
 
         LocalDateTime end = start.plusHours(durationHours);
+        if (Factories.persistence.createRepairOrderGateway()
+                .hasOverlappingForFacility(facilityId, start, end, conn)) {
+            return false;
+        }
+        if (Factories.persistence.createFacilityRentalGateway()
+                .hasActiveOverlap(facilityId, start, end, conn)) {
+            return false;
+        }
         boolean group = "PADEL".equals(facility.type())
                 || "FOOTBALL".equals(facility.type());
 
@@ -53,10 +61,12 @@ public class IsTimeSlotFree implements Command<Boolean> {
             return false;
         }
 
-        var courses = Factories.persistence.createCourseGateway().findOverlapping(
+        var courseGateway = Factories.persistence.createCourseGateway();
+        var courses = courseGateway.findOverlapping(
                 facilityId, start.toLocalDate(), end.toLocalDate(),
                 start.toLocalTime(), end.toLocalTime(), conn);
-        if (courses.stream().anyMatch(course -> course.runsOn(start.getDayOfWeek()))) {
+        if (courses.stream().anyMatch(course -> course.runsOn(start.getDayOfWeek())
+                && !courseGateway.isSessionCancelled(course.id(), start.toLocalDate(), conn))) {
             return false;
         }
 

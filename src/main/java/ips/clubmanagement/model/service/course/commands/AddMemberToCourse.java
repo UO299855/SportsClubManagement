@@ -59,21 +59,24 @@ public class AddMemberToCourse implements Command<Void> {
                     .anyMatch(entry -> entry.memberId() == memberId);
             if (!enrolled && !waiting) continue;
             CourseDto other = courses.findById(summary.id(), conn).orElseThrow();
-            if (overlaps(course, other)) {
+            if (overlaps(course, other, conn)) {
                 throw new BusinessException("El horario coincide con el cursillo " + other.name()
                         + ", en el que ya estás inscrito o en lista de espera.");
             }
         }
     }
 
-    private boolean overlaps(CourseDto course, CourseDto other) {
+    private boolean overlaps(CourseDto course, CourseDto other, Connection conn) {
         if (!course.startTime().isBefore(other.endTime()) || !other.startTime().isBefore(course.endTime())) {
             return false;
         }
         LocalDate start = course.startDate().isAfter(other.startDate()) ? course.startDate() : other.startDate();
         LocalDate end = course.endDate().isBefore(other.endDate()) ? course.endDate() : other.endDate();
-        for (int i = 0; i < 7 && !start.isAfter(end); i++, start = start.plusDays(1)) {
-            if (runsOn(course, start.getDayOfWeek()) && runsOn(other, start.getDayOfWeek())) return true;
+        CourseGateway gateway = Factories.persistence.createCourseGateway();
+        for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
+            if (runsOn(course, date.getDayOfWeek()) && runsOn(other, date.getDayOfWeek())
+                    && !gateway.isSessionCancelled(course.id(), date, conn)
+                    && !gateway.isSessionCancelled(other.id(), date, conn)) return true;
         }
         return false;
     }
