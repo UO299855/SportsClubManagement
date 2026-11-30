@@ -1,7 +1,6 @@
 package ips.clubmanagement.db.tdg.income;
 
-import ips.clubmanagement.model.entity.income.ForeseenIncome;
-
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
