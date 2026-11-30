@@ -28,8 +28,8 @@ public class FacilityUseScreen implements AuditableScreen {
     }
 
     @Override
-    public String getResultsFileName() {
-        return "usage.json";
+    public String getResultsFolderName() {
+        return "usage";
     }
 
     @Override

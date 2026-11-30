@@ -7,6 +7,9 @@ target/
 # Generated SEPA files
 exports/
 
+# Generated auditing JSON files
+auditing/
+
 # Node.js dependencies
 node_modules/
 

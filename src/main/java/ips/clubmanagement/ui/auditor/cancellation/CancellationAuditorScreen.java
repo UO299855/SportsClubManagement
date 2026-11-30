@@ -27,8 +27,8 @@ public class CancellationAuditorScreen implements AuditableScreen {
     }
 
     @Override
-    public String getResultsFileName() {
-        return "reservations.json";
+    public String getResultsFolderName() {
+        return "reservations";
     }
 
     @Override

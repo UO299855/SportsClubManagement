@@ -25,8 +25,8 @@ public class IncomeAuditingPanel implements AuditableScreen {
     }
 
     @Override
-    public String getResultsFileName() {
-        return "income.json";
+    public String getResultsFolderName() {
+        return "income";
     }
 
     @Override

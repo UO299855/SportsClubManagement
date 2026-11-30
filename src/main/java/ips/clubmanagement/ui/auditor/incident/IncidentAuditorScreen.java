@@ -28,8 +28,8 @@ public class IncidentAuditorScreen implements AuditableScreen {
     }
 
     @Override
-    public String getResultsFileName() {
-        return "incidents.json";
+    public String getResultsFolderName() {
+        return "incidents";
     }
 
     @Override
