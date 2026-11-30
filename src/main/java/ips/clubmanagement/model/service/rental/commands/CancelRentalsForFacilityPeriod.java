@@ -32,7 +32,7 @@ public record CancelRentalsForFacilityPeriod(
         var rentals = Factories.persistence.createFacilityRentalGateway();
         int cancelled = 0;
         for (var rental : rentals.findOverlappingActive(facilityId, from, to, conn)) {
-            if (rentals.cancel(rental.id(), reason.name(), referenceId, LocalDateTime.now(), conn) == 1) {
+            if (new CancelRental(rental.id(), reason, referenceId).cancelIfActive(conn)) {
                 cancelled++;
             }
         }

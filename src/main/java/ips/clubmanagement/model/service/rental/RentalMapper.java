@@ -34,7 +34,9 @@ public final class RentalMapper {
                 dto.cancelledAt(),
                 dto.cancellationReason() == null
                         ? null : RentalCancellationReason.valueOf(dto.cancellationReason()),
-                dto.cancellationReferenceId()
+                dto.cancellationReferenceId(),
+                dto.refundRequestedAt(),
+                dto.refundApprovedAt()
         );
     }
 }

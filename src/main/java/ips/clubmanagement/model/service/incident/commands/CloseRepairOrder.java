@@ -19,10 +19,16 @@ public record CloseRepairOrder(int repairOrderId, int employeeId) implements Com
         if (!Factories.persistence.createCourseGateway().lockFacility(facilityId, conn)) {
             throw new IllegalStateException("La instalación de la incidencia no existe.");
         }
+        Integer incidentId = orders.findIncidentId(repairOrderId, conn);
+        if (incidentId == null || Factories.persistence.createIncidentGateway()
+                .lockStatusIfAssignee(incidentId, employeeId, conn) == null) {
+            throw new IllegalArgumentException("La incidencia no está asignada a este empleado.");
+        }
         if (orders.closeByEmployee(repairOrderId, employeeId, conn) != 1) {
             throw new IllegalStateException("La orden está cerrada o el empleado no existe.");
         }
-        if (!facilityId.equals(orders.findFacilityId(repairOrderId, conn))) {
+        if (!facilityId.equals(orders.findFacilityId(repairOrderId, conn))
+                || !incidentId.equals(orders.findIncidentId(repairOrderId, conn))) {
             throw new IllegalStateException("La instalación de la incidencia ha cambiado.");
         }
         return null;

@@ -26,6 +26,8 @@ public record FacilityRental(
         LocalDateTime closedAt,
         LocalDateTime cancelledAt,
         RentalCancellationReason cancellationReason,
-        Integer cancellationReferenceId
+        Integer cancellationReferenceId,
+        LocalDateTime refundRequestedAt,
+        LocalDateTime refundApprovedAt
 ) {
 }

@@ -32,6 +32,11 @@ public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal ad
         if (!Factories.persistence.createCourseGateway().lockFacility(facilityId, conn)) {
             throw new IllegalStateException("La instalación de la incidencia no existe.");
         }
+        Integer incidentId = orders.findIncidentId(repairOrderId, conn);
+        if (incidentId == null || Factories.persistence.createIncidentGateway()
+                .lockStatusIfAssignee(incidentId, employeeId, conn) == null) {
+            throw new IllegalArgumentException("La incidencia no está asignada a este empleado.");
+        }
         String status = orders.lockStatus(repairOrderId, conn);
         if (status == null) {
             throw new IllegalArgumentException("La orden de reparación no existe.");
@@ -39,7 +44,8 @@ public record ExtendRepairOrder(int repairOrderId, int employeeId, BigDecimal ad
         if (!"OPEN".equals(status)) {
             throw new IllegalStateException("La orden de reparación debe estar abierta.");
         }
-        if (!facilityId.equals(orders.findFacilityId(repairOrderId, conn))) {
+        if (!facilityId.equals(orders.findFacilityId(repairOrderId, conn))
+                || !incidentId.equals(orders.findIncidentId(repairOrderId, conn))) {
             throw new IllegalStateException("La instalación de la incidencia ha cambiado.");
         }
         var previous = orders.findEstimate(repairOrderId, conn);

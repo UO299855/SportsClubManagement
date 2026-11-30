@@ -1,15 +1,24 @@
 package ips.clubmanagement.rental;
 
 import ips.clubmanagement.model.BusinessException;
+import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.service.course.commands.CreateCourse;
 import ips.clubmanagement.model.service.incident.commands.IssueRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.CloseRepairOrder;
+import ips.clubmanagement.model.service.incident.commands.ExtendRepairOrder;
+import ips.clubmanagement.model.service.income.impl.commands.FindInInterval;
+import ips.clubmanagement.model.entity.income.IncomeType;
+import ips.clubmanagement.model.entity.rental.RentalCancellationReason;
 import ips.clubmanagement.model.service.rental.RentalService.ExternalCustomerData;
 import ips.clubmanagement.model.service.rental.RentalService.RentalRequest;
 import ips.clubmanagement.model.service.rental.commands.CreateExternalCustomer;
 import ips.clubmanagement.model.service.rental.commands.CreateRental;
+import ips.clubmanagement.model.service.rental.commands.CancelRental;
+import ips.clubmanagement.model.service.rental.commands.ApproveRentalRefund;
 import ips.clubmanagement.model.service.rental.commands.InspectRental;
 import ips.clubmanagement.model.service.rental.commands.MarkPendingInspections;
 import ips.clubmanagement.model.service.rental.commands.PreviewRental;
@@ -20,6 +29,8 @@ import org.h2.tools.RunScript;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -35,6 +46,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.when;
 
 class RentalTest {
 
@@ -86,17 +99,18 @@ class RentalTest {
 
     @Test
     void creatingRentalCancelsAndCompensatesAllAffectedParticipants() throws Exception {
-        int reservationId = book(rentalDate.atTime(10, 0), 1, 2);
+        int firstReservationId = book(rentalDate.atTime(10, 0), 1);
+        int secondReservationId = book(rentalDate.atTime(10, 0), 2);
 
         int rentalId = createRental(rentalDate);
 
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? "
                 + "AND status = 'CONFIRMED' AND usage_price = 608.00 "
-                + "AND compensation_amount = 8.00", rentalId));
-        assertEquals(0, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id = ?",
-                reservationId));
+                + "AND compensation_amount = 8.00 AND deposit_status = 'CHARGED'", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id IN (?, ?)",
+                firstReservationId, secondReservationId));
         assertEquals(2, count("SELECT COUNT(*) FROM voucher_use "
-                + "WHERE reservation_id = ? AND refunded_at IS NOT NULL", reservationId));
+                + "WHERE reservation_id IN (?, ?) AND refunded_at IS NOT NULL", firstReservationId, secondReservationId));
         assertEquals(2, count("SELECT COUNT(*) FROM reservation_cancellation "
                         + "WHERE facility_rental_id = ? AND reason = 'THIRD_PARTY' AND status = 'COMPLETED'",
                 rentalId));
@@ -143,6 +157,11 @@ class RentalTest {
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? "
                 + "AND status = 'CANCELLED' AND cancellation_reason = 'CURSO' "
                 + "AND cancellation_reference_id IS NOT NULL", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? "
+                + "AND usage_amount = 600 AND deposit_amount = 300 AND approved_at IS NULL", rentalId));
+        new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'RENTAL_REFUND' AND entity_id = ?", rentalId));
     }
 
     @Test
@@ -154,12 +173,287 @@ class RentalTest {
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? "
                 + "AND status = 'CANCELLED' AND cancellation_reason = 'OBRA' "
                 + "AND cancellation_reference_id IS NOT NULL", rentalId));
-        assertEquals(0, count("SELECT COUNT(*) FROM facility_rental "
-                + "WHERE id = ? AND deposit_status <> 'NOT_CHARGED'", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund "
+                + "WHERE rental_id = ? AND deposit_amount = 300 AND approved_at IS NULL", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
     }
 
     @Test
-    void inspectionChargesDepositOnlyWhenConditionIsBad() throws Exception {
+    void extendingRepairCancelsOnlyNewlyAffectedRental() throws Exception {
+        int rentalId = createRental(rentalDate);
+        int laterRentalId = createRental(rentalDate.plusWeeks(1));
+        int repairId = issueRepair(rentalDate.minusDays(2));
+
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CONFIRMED'", rentalId));
+        new ExtendRepairOrder(repairId, ADMIN_ID, new BigDecimal("10.00")).execute(conn);
+
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CANCELLED' "
+                + "AND cancellation_reason = 'OBRA' AND cancellation_reference_id = ?", rentalId, repairId));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CONFIRMED'", laterRentalId));
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", laterRentalId));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PENDING", "NOT_CHARGED"})
+    void repairRefundsRentalAndCompensationWithoutRefundingUnchargedDeposit(String depositStatus) throws Exception {
+        book(rentalDate.atTime(10, 0), 1);
+        book(rentalDate.atTime(10, 0), 2);
+        int rentalId = createRental(rentalDate);
+        sql("UPDATE facility_rental SET deposit_status = ? WHERE id = ?", depositStatus, rentalId);
+
+        int repairId = issueRepair(rentalDate);
+
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CANCELLED' "
+                + "AND deposit_status = 'NOT_CHARGED' AND cancellation_reference_id = ?", rentalId, repairId));
+        assertRentalMovements(rentalId, new BigDecimal("608.00"), BigDecimal.ZERO);
+        var audited = new FindInInterval(LocalDate.now(), LocalDate.now()).execute(conn).stream()
+                .filter(income -> income.type() == IncomeType.REPAIR_RENTAL && income.entityId() == rentalId)
+                .findFirst().orElseThrow();
+        assertEquals(0, audited.amount().compareTo(BigDecimal.ZERO));
+        assertEquals(2, audited.incomeMade().size());
+        assertEquals(0, audited.incomeMade().stream().map(movement -> movement.madeIncome())
+                .reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(BigDecimal.ZERO));
+        new CancelRental(rentalId, RentalCancellationReason.OBRA, repairId).execute(conn);
+        assertRentalMovements(rentalId, new BigDecimal("608.00"), BigDecimal.ZERO);
+        assertThrows(BusinessException.class, () -> new InspectRental(rentalId, false, ADMIN_ID).execute(conn));
+    }
+
+    @Test
+    void repairRefundsChargedDepositExactlyOnce() throws Exception {
+        int rentalId = createRental(rentalDate);
+        sql("UPDATE facility_rental SET deposit_status = 'CHARGED' WHERE id = ?", rentalId);
+
+        int repairId = issueRepair(rentalDate);
+
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CANCELLED' "
+                + "AND deposit_status = 'CHARGED'", rentalId));
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+        new CancelRental(rentalId, RentalCancellationReason.OBRA, repairId).execute(conn);
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+    }
+
+    @Test
+    void refundRequiresAnActiveAdministratorAndCannotBeApprovedTwice() throws Exception {
+        int rentalId = createRental(rentalDate);
+        int repairId = issueRepair(rentalDate);
+        var pending = new ips.clubmanagement.model.service.rental.commands.FindPendingRentalRefunds().execute(conn);
+        assertEquals(1, pending.size());
+        assertEquals(rentalId, pending.get(0).rentalId());
+        assertEquals(RentalCancellationReason.OBRA, pending.get(0).cancellationReason());
+        assertEquals(repairId, pending.get(0).cancellationReferenceId());
+        assertThrows(BusinessException.class, () -> new ApproveRentalRefund(rentalId, TRAINER_ID).execute(conn));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? AND approved_at IS NULL", rentalId));
+        var beforeApproval = Factories.persistence.createFacilityRentalGateway().findById(rentalId, conn).orElseThrow();
+        assertNotNull(beforeApproval.refundRequestedAt());
+        assertNull(beforeApproval.refundApprovedAt());
+        sql("UPDATE employee SET is_active = FALSE WHERE id = ?", ADMIN_ID);
+        assertThrows(BusinessException.class, () -> new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn));
+        sql("UPDATE employee SET is_active = TRUE WHERE id = ?", ADMIN_ID);
+        new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? "
+                + "AND approved_at IS NOT NULL AND approved_by_employee_id = ?", rentalId, ADMIN_ID));
+        assertNotNull(Factories.persistence.createFacilityRentalGateway().findById(rentalId, conn)
+                .orElseThrow().refundApprovedAt());
+        assertThrows(BusinessException.class, () -> new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn));
+        new CancelRental(rentalId, RentalCancellationReason.OBRA, repairId).execute(conn);
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+    }
+
+    @Test
+    void failedApprovalLeavesRefundPendingAndDoesNotCreateMovements() throws Exception {
+        int rentalId = createRental(rentalDate);
+        issueRepair(rentalDate);
+        sql("ALTER TABLE MADE_INCOME ADD CONSTRAINT test_approval_failure CHECK (made_income >= 0)");
+        conn.commit();
+        assertThrows(ips.clubmanagement.db.exception.PersistenceException.class,
+                () -> new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn));
+        conn.rollback();
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? "
+                + "AND approved_at IS NULL AND approved_by_employee_id IS NULL", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+    }
+
+    @Test
+    void simultaneousApprovalsCannotDuplicateMovements() throws Exception {
+        int rentalId = createRental(rentalDate);
+        issueRepair(rentalDate);
+        conn.commit();
+        new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
+        try (Connection other = DriverManager.getConnection(url); var statement = other.createStatement()) {
+            other.setAutoCommit(false);
+            statement.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(ips.clubmanagement.db.exception.PersistenceException.class,
+                    () -> new ApproveRentalRefund(rentalId, ADMIN_ID).execute(other));
+            other.rollback();
+            conn.commit();
+            assertThrows(BusinessException.class, () -> new ApproveRentalRefund(rentalId, ADMIN_ID).execute(other));
+        }
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+    }
+
+    @Test
+    void serviceRollsBackApprovalWhenMovementFails() throws Exception {
+        int rentalId = createRental(rentalDate);
+        issueRepair(rentalDate);
+        sql("ALTER TABLE MADE_INCOME ADD CONSTRAINT test_approval_failure CHECK (made_income >= 0)");
+        conn.commit();
+        try (var mocked = mockConstruction(AppDatabase.class, (database, context) -> {
+            Connection transaction = DriverManager.getConnection(url);
+            transaction.setAutoCommit(false);
+            when(database.getConnection()).thenReturn(transaction);
+        })) {
+            assertThrows(BusinessException.class,
+                    () -> Factories.service.createRentalService().approveRefund(rentalId, ADMIN_ID));
+        }
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? AND approved_at IS NULL", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+    }
+
+    @Test
+    void extensionRefundsRentalWithChargedDeposit() throws Exception {
+        int rentalId = createRental(rentalDate);
+        sql("UPDATE facility_rental SET deposit_status = 'CHARGED' WHERE id = ?", rentalId);
+        int repairId = issueRepair(rentalDate.minusDays(2));
+
+        new ExtendRepairOrder(repairId, ADMIN_ID, new BigDecimal("10.00")).execute(conn);
+        new ExtendRepairOrder(repairId, ADMIN_ID, BigDecimal.ONE).execute(conn);
+
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CANCELLED' "
+                + "AND cancellation_reference_id = ?", rentalId, repairId));
+    }
+
+    @Test
+    void concurrentCancellationsCannotDuplicateRefund() throws Exception {
+        int rentalId = createRental(rentalDate);
+        conn.commit();
+        new CancelRental(rentalId, RentalCancellationReason.OBRA, 1).execute(conn);
+        try (Connection other = DriverManager.getConnection(url); var statement = other.createStatement()) {
+            other.setAutoCommit(false);
+            statement.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(ips.clubmanagement.db.exception.PersistenceException.class,
+                    () -> new CancelRental(rentalId, RentalCancellationReason.OBRA, 1).execute(other));
+            other.rollback();
+            conn.commit();
+            new CancelRental(rentalId, RentalCancellationReason.OBRA, 1).execute(other);
+            other.commit();
+        }
+        assertRentalMovements(rentalId, new BigDecimal("600.00"), new BigDecimal("300.00"));
+    }
+
+    @Test
+    void issuingRepairRollsBackWhenRentalRefundFails() throws Exception {
+        int rentalId = createRental(rentalDate);
+        sql("ALTER TABLE facility_rental_refund ADD CONSTRAINT test_refund_failure CHECK (usage_amount = 0)");
+        conn.commit();
+
+        assertThrows(ips.clubmanagement.db.exception.PersistenceException.class, () -> issueRepair(rentalDate));
+        conn.rollback();
+
+        assertEquals(0, count("SELECT COUNT(*) FROM repair_order"));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CONFIRMED' "
+                + "AND deposit_status = 'CHARGED'", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+    }
+
+    @Test
+    void extendingRepairRollsBackWhenRentalRefundFails() throws Exception {
+        int rentalId = createRental(rentalDate);
+        int repairId = issueRepair(rentalDate.minusDays(2));
+        sql("ALTER TABLE facility_rental_refund ADD CONSTRAINT test_refund_failure CHECK (usage_amount = 0)");
+        conn.commit();
+
+        assertThrows(ips.clubmanagement.db.exception.PersistenceException.class,
+                () -> new ExtendRepairOrder(repairId, ADMIN_ID, new BigDecimal("10.00")).execute(conn));
+        conn.rollback();
+
+        assertEquals(0, count("SELECT COUNT(*) FROM repair_order_extension WHERE repair_order_id = ?", repairId));
+        assertEquals(1, count("SELECT COUNT(*) FROM repair_order WHERE id = ? AND estimated_end_at = ?",
+                repairId, rentalDate.minusDays(2).atTime(11, 0)));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CONFIRMED'", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+    }
+
+    @Test
+    void extendingRepairRollsBackEarlierRefundWhenLaterRefundFails() throws Exception {
+        int firstRental = createRental(rentalDate);
+        book(rentalDate.plusDays(1).atTime(10, 0), 1);
+        int secondRental = createRental(rentalDate.plusDays(1));
+        int repairId = issueRepair(rentalDate.minusDays(2));
+        sql("ALTER TABLE facility_rental_refund ADD CONSTRAINT test_later_refund_failure CHECK (usage_amount <> 604)");
+        conn.commit();
+
+        assertThrows(ips.clubmanagement.db.exception.PersistenceException.class,
+                () -> new ExtendRepairOrder(repairId, ADMIN_ID, new BigDecimal("22.00")).execute(conn));
+        conn.rollback();
+
+        assertEquals(0, count("SELECT COUNT(*) FROM repair_order_extension WHERE repair_order_id = ?", repairId));
+        assertEquals(2, count("SELECT COUNT(*) FROM facility_rental WHERE id IN (?, ?) AND status = 'CONFIRMED'",
+                firstRental, secondRental));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' "
+                + "AND entity_id IN (?, ?)", firstRental, secondRental));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void serviceRollsBackOrderAndRentalWhenRefundFails(boolean extension) throws Exception {
+        int rentalId = createRental(rentalDate);
+        int repairId;
+        if (extension) {
+            repairId = issueRepair(rentalDate.minusDays(2));
+        } else {
+            sql("INSERT INTO incident(id, facility_id, creator_id, assignee_id, type, status, description, created_at) "
+                            + "VALUES (1, ?, ?, ?, 'FACILITIES', 'ASSIGNED', 'Reparación', CURRENT_TIMESTAMP)",
+                    FACILITY_ID, ADMIN_ID, ADMIN_ID);
+            repairId = 0;
+        }
+        sql("ALTER TABLE facility_rental_refund ADD CONSTRAINT test_refund_failure CHECK (usage_amount = 0)");
+        conn.commit();
+
+        try (var mocked = mockConstruction(AppDatabase.class, (database, context) -> {
+            Connection transaction = DriverManager.getConnection(url);
+            transaction.setAutoCommit(false);
+            when(database.getConnection()).thenReturn(transaction);
+        })) {
+            var service = Factories.service.forIncident();
+            if (extension) {
+                assertThrows(BusinessException.class,
+                        () -> service.extendRepairOrder(repairId, ADMIN_ID, new BigDecimal("10.00")));
+            } else {
+                assertThrows(BusinessException.class,
+                        () -> service.issueRepairOrder(1, ADMIN_ID, rentalDate.atTime(10, 0), BigDecimal.ONE));
+            }
+        }
+
+        assertEquals(extension ? 1 : 0, count("SELECT COUNT(*) FROM repair_order"));
+        assertEquals(0, count("SELECT COUNT(*) FROM repair_order_extension"));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'CONFIRMED'", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+    }
+
+    @Test
+    void reservationsAreAllowedBetweenRepairsOfDifferentIncidents() throws Exception {
+        int firstOrder = issueRepair(rentalDate);
+        sql("INSERT INTO incident(id, facility_id, creator_id, assignee_id, type, status, description, created_at) "
+                        + "VALUES (2, ?, ?, ?, 'FACILITIES', 'ASSIGNED', 'Segunda reparación', CURRENT_TIMESTAMP)",
+                FACILITY_ID, ADMIN_ID, ADMIN_ID);
+        new IssueRepairOrder(2, ADMIN_ID, rentalDate.atTime(13, 0), BigDecimal.ONE).execute(conn);
+
+        assertFalse(new IsTimeSlotFree(FACILITY_ID, rentalDate.atTime(10, 0), 1).execute(conn));
+        assertTrue(new IsTimeSlotFree(FACILITY_ID, rentalDate.atTime(11, 0), 1).execute(conn));
+        assertFalse(new IsTimeSlotFree(FACILITY_ID, rentalDate.atTime(13, 0), 1).execute(conn));
+        assertTrue(book(rentalDate.atTime(11, 0), 1) > 0);
+        assertThrows(BusinessException.class, () -> book(rentalDate.atTime(13, 0), 2));
+
+        new CloseRepairOrder(firstOrder, ADMIN_ID).execute(conn);
+        assertTrue(new IsTimeSlotFree(FACILITY_ID, rentalDate.atTime(10, 0), 1).execute(conn));
+        assertFalse(new IsTimeSlotFree(FACILITY_ID, rentalDate.atTime(13, 0), 1).execute(conn));
+    }
+
+    @Test
+    void inspectionKeepsOrReturnsTheAlreadyChargedDeposit() throws Exception {
         int goodRental = createRental(rentalDate);
         int badRental = createRental(rentalDate.plusWeeks(1));
 
@@ -176,10 +470,39 @@ class RentalTest {
 
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? "
                 + "AND status = 'COMPLETED' AND inspection_result = 'GOOD' "
-                + "AND deposit_status = 'NOT_CHARGED'", goodRental));
+                + "AND deposit_status = 'CHARGED'", goodRental));
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? "
                 + "AND status = 'COMPLETED' AND inspection_result = 'BAD' "
                 + "AND deposit_status = 'CHARGED'", badRental));
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? "
+                + "AND usage_amount = 0 AND deposit_amount = 300 AND approved_at IS NULL", goodRental));
+        assertEquals(0, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ?", badRental));
+        new ApproveRentalRefund(goodRental, ADMIN_ID).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
+                + "WHERE f.type = 'RENTAL_REFUND' AND f.entity_id = ? AND m.made_income = -300", goodRental));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void inspectionPreservesLegacyRentalWithUnchargedDeposit(boolean goodCondition) throws Exception {
+        int rentalId = createRental(rentalDate);
+        LocalDateTime yesterday = LocalDate.now().minusDays(1).atStartOfDay();
+        sql("UPDATE facility_rental SET deposit_status = 'PENDING', start_datetime = ?, end_datetime = ? WHERE id = ?",
+                yesterday, yesterday.plusHours(23), rentalId);
+        new InspectRental(rentalId, goodCondition, ADMIN_ID).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND status = 'COMPLETED' "
+                + "AND deposit_status = ?", rentalId, goodCondition ? "NOT_CHARGED" : "CHARGED"));
+        assertEquals(0, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ?", rentalId));
+    }
+
+    @Test
+    void refundSchemaCanBeAddedToExistingDatabaseWithoutLosingRentals() throws Exception {
+        int rentalId = createRental(rentalDate);
+        sql("DROP TABLE facility_rental_refund");
+        script("create_rental_refund");
+        script("create_rental_refund");
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental WHERE id = ? AND deposit_status = 'CHARGED'", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM facility_rental_refund"));
     }
 
     private int createRental(LocalDate date) {
@@ -245,5 +568,26 @@ class RentalTest {
                 return results.getInt(1);
             }
         }
+    }
+
+    private void assertRentalMovements(int rentalId, BigDecimal usage, BigDecimal deposit) throws Exception {
+        if (count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? AND approved_at IS NULL", rentalId) == 1) {
+            assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+            new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
+        }
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' "
+                + "AND entity_id = ? AND amount = 0", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
+                + "WHERE f.type = 'REPAIR_RENTAL' AND f.entity_id = ? AND m.made_income = ? "
+                + "AND m.description LIKE 'Devolución del alquiler%'", rentalId, usage.negate()));
+        assertEquals(deposit.signum() == 0 ? 0 : 1,
+                count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
+                        + "WHERE f.type = 'REPAIR_RENTAL' AND f.entity_id = ? AND m.description LIKE 'Devolución de la fianza%' "
+                        + "AND m.made_income = ?", rentalId, deposit.negate()));
+        assertEquals(deposit.signum() == 0 ? 2 : 4,
+                count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
+                        + "WHERE f.type = 'REPAIR_RENTAL' AND f.entity_id = ?", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME f WHERE f.type = 'REPAIR_RENTAL' "
+                + "AND f.entity_id = ? AND (SELECT SUM(m.made_income) FROM MADE_INCOME m WHERE m.foreseen_income_id = f.id) = 0", rentalId));
     }
 }

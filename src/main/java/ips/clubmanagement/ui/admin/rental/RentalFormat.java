@@ -1,6 +1,7 @@
 package ips.clubmanagement.ui.admin.rental;
 
 import ips.clubmanagement.model.entity.rental.DepositStatus;
+import ips.clubmanagement.model.entity.rental.FacilityRental;
 import ips.clubmanagement.model.entity.rental.InspectionResult;
 import ips.clubmanagement.model.entity.rental.RentalCancellationReason;
 import ips.clubmanagement.model.entity.rental.RentalStatus;
@@ -34,6 +35,16 @@ final class RentalFormat {
 
     static String deposit(DepositStatus value) {
         return value == null ? "-" : value.label;
+    }
+
+    static String deposit(FacilityRental rental) {
+        if (rental.depositStatus() == DepositStatus.CHARGED && rental.refundRequestedAt() != null) {
+            return rental.refundApprovedAt() == null ? "Pendiente de devolución" : "Devuelta";
+        }
+        if (rental.depositStatus() == DepositStatus.CHARGED && rental.inspectionResult() == InspectionResult.BAD) {
+            return "Retenida";
+        }
+        return deposit(rental.depositStatus());
     }
 
     static String inspection(InspectionResult value) {

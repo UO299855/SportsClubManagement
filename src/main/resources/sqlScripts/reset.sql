@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS idx_facility_rental_status;
 DROP TABLE IF EXISTS idx_facility_rental_facility_dates;
 DROP TABLE IF EXISTS voucher_compensation;
 DROP TABLE IF EXISTS reservation_cancellation;
+DROP TABLE IF EXISTS facility_rental_refund;
 DROP TABLE IF EXISTS facility_rental;
 DROP TABLE IF EXISTS external_customer;
 DROP TABLE IF EXISTS data_deletion_request;
@@ -327,8 +328,10 @@ CREATE TABLE repair_order (
     estimated_end_at DATETIME,
     estimated_person_hours DECIMAL(10,2) NOT NULL CHECK (estimated_person_hours > 0),
     completed_at DATETIME,
+    open_incident_id INT GENERATED ALWAYS AS (CASE WHEN completed_at IS NULL THEN incident_id ELSE NULL END),
     status VARCHAR(20) GENERATED ALWAYS AS
         (CASE WHEN completed_at IS NULL THEN 'OPEN' ELSE 'CLOSED' END),
+    CONSTRAINT uq_repair_order_open_incident UNIQUE (open_incident_id),
     CHECK (completed_at >= created_at)
 );
 
@@ -584,10 +587,6 @@ CREATE TABLE voucher_use (
 -- ==========================================
 -- ALQUILER DE INSTALACIONES A TERCEROS
 --
--- Contrato de estados para los triggers de auditoria:
---   INSERT con status = 'CONFIRMED'      -> cobrar usage_price
---   UPDATE a status = 'CANCELLED'        -> devolver usage_price
---   UPDATE a deposit_status = 'CHARGED'  -> cobrar deposit_amount
 -- ==========================================
 
 CREATE TABLE external_customer (
@@ -649,6 +648,18 @@ CREATE INDEX idx_facility_rental_facility_dates
 
 CREATE INDEX idx_facility_rental_status
     ON facility_rental (status);
+
+CREATE TABLE facility_rental_refund (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    rental_id INT NOT NULL UNIQUE REFERENCES facility_rental(id),
+    usage_amount DECIMAL(10,2) NOT NULL CHECK (usage_amount >= 0),
+    deposit_amount DECIMAL(10,2) NOT NULL CHECK (deposit_amount >= 0),
+    requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_at DATETIME,
+    approved_by_employee_id INT REFERENCES employee(id),
+    CHECK ((approved_at IS NULL AND approved_by_employee_id IS NULL)
+        OR (approved_at IS NOT NULL AND approved_by_employee_id IS NOT NULL))
+);
 
 
 -- ==========================================
