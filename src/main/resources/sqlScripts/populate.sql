@@ -2031,3 +2031,245 @@ INSERT INTO external_customer (legal_name, tax_id, contact_email, contact_phone)
     ('Asociación Gamma', 'G12345678', 'gamma@example.com', '600555666');
 
 COMMIT;
+
+-- Escenarios adicionales de cancelación HU 36870.
+INSERT INTO facility (name, type, team_id, capacity) VALUES
+    ('HU70 Piscina general', 'POOL', 1, 30),
+    ('HU70 Piscina 12 horas', 'POOL', 1, 30),
+    ('HU70 Piscina 1 hora', 'POOL', 1, 30),
+    ('HU70 Piscina en curso', 'POOL', 1, 30),
+    ('HU70 Padel grupos', 'PADEL', 2, 4),
+    ('HU70 Padel plazos', 'PADEL', 2, 4),
+    ('HU70 Padel caduca', 'PADEL', 2, 4),
+    ('HU70 Padel pendiente forzosa', 'PADEL', 2, 4),
+    ('HU70 Futbol 16', 'FOOTBALL', 2, 32),
+    ('HU70 Gimnasio reparacion', 'GYM', 2, 30),
+    ('HU70 Gimnasio cursillo', 'GYM', 2, 30),
+    ('HU70 Gimnasio terceros', 'GYM', 2, 30);
+
+CREATE LOCAL TEMPORARY TABLE hu70_members (nif VARCHAR(20), name VARCHAR(100), facility_type VARCHAR(50));
+INSERT INTO hu70_members VALUES
+    ('HU70-LARGO', 'HU70 Individual mas 12 horas', 'POOL'),
+    ('HU70-MEDIO', 'HU70 Individual entre 1 y 12 horas', 'POOL'),
+    ('HU70-BREVE', 'HU70 Individual menos de 1 hora', 'POOL'),
+    ('HU70-CURSO', 'HU70 Individual ya comenzada', 'POOL'),
+    ('HU70-DOS', 'HU70 Dos cancelaciones', 'POOL'),
+    ('HU70-VENCIDO', 'HU70 Bloqueo finalizado', 'POOL'),
+    ('HU70-REPARA', 'HU70 Forzosa reparacion', 'GYM'),
+    ('HU70-CURSILLO', 'HU70 Forzosa cursillo', 'GYM'),
+    ('HU70-TERCERO', 'HU70 Forzosa terceros', 'GYM'),
+    ('HU70-SOLA', 'HU70 Grupo solicitud A', 'PADEL'),
+    ('HU70-SOLB', 'HU70 Grupo solicitud B', 'PADEL'),
+    ('HU70-TODA', 'HU70 Grupo completo A', 'PADEL'),
+    ('HU70-TODB', 'HU70 Grupo completo B', 'PADEL'),
+    ('HU70-DIFA', 'HU70 Grupo plazos A', 'PADEL'),
+    ('HU70-DIFB', 'HU70 Grupo plazos B', 'PADEL'),
+    ('HU70-EXPA', 'HU70 Grupo caduca A', 'PADEL'),
+    ('HU70-EXPB', 'HU70 Grupo caduca B', 'PADEL'),
+    ('HU70-MIX', 'HU70 Dos solicitudes pendientes', 'PADEL'),
+    ('HU70-MIX1', 'HU70 Acompanante pendiente 1', 'PADEL'),
+    ('HU70-MIX2', 'HU70 Acompanante pendiente 2', 'PADEL'),
+    ('HU70-MIX3', 'HU70 Acompanante pendiente 3', 'PADEL'),
+    ('HU70-BLOQA', 'HU70 Bloqueado pendiente A', 'PADEL'),
+    ('HU70-BLOQB', 'HU70 Bloqueado pendiente B', 'PADEL'),
+    ('HU70-FORZA', 'HU70 Forzosa grupo A', 'PADEL'),
+    ('HU70-FORZB', 'HU70 Forzosa grupo B', 'PADEL'),
+    ('HU70-F01', 'HU70 Futbol 01', 'FOOTBALL'),
+    ('HU70-F02', 'HU70 Futbol 02', 'FOOTBALL'),
+    ('HU70-F03', 'HU70 Futbol 03', 'FOOTBALL'),
+    ('HU70-F04', 'HU70 Futbol 04', 'FOOTBALL'),
+    ('HU70-F05', 'HU70 Futbol 05', 'FOOTBALL'),
+    ('HU70-F06', 'HU70 Futbol 06', 'FOOTBALL'),
+    ('HU70-F07', 'HU70 Futbol 07', 'FOOTBALL'),
+    ('HU70-F08', 'HU70 Futbol 08', 'FOOTBALL'),
+    ('HU70-F09', 'HU70 Futbol 09', 'FOOTBALL'),
+    ('HU70-F10', 'HU70 Futbol 10', 'FOOTBALL'),
+    ('HU70-F11', 'HU70 Futbol 11', 'FOOTBALL'),
+    ('HU70-F12', 'HU70 Futbol 12', 'FOOTBALL'),
+    ('HU70-F13', 'HU70 Futbol 13', 'FOOTBALL'),
+    ('HU70-F14', 'HU70 Futbol 14', 'FOOTBALL'),
+    ('HU70-F15', 'HU70 Futbol 15', 'FOOTBALL'),
+    ('HU70-F16', 'HU70 Futbol 16', 'FOOTBALL');
+
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
+SELECT name, DATE '1995-01-15', FALSE, 'ES9121000418450200051332', nif, TRUE,
+       DATEADD('DAY', -45, CURRENT_TIMESTAMP) FROM hu70_members;
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -30, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM hu70_members hm JOIN club_member m ON m.nif = hm.nif
+JOIN voucher_type vt ON vt.facility_type = hm.facility_type AND vt.included_uses = 5;
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM hu70_members hm
+JOIN club_member m ON m.nif = hm.nif JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher_type vt ON vt.facility_type = hm.facility_type AND vt.included_uses = 5;
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -30, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM club_member m JOIN voucher_type vt ON vt.facility_type = 'POOL' AND vt.included_uses = 5
+WHERE m.nif = 'HU70-BLOQA';
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM voucher_purchase vp
+JOIN club_member m ON m.id = vp.member_id AND m.nif = 'HU70-BLOQA'
+JOIN voucher_type vt ON vt.facility_type = 'POOL' AND vt.included_uses = 5
+WHERE NOT EXISTS (SELECT 1 FROM voucher v WHERE v.purchase_id = vp.id);
+
+CREATE LOCAL TEMPORARY TABLE hu70_clock AS
+SELECT
+    DATEADD('DAY', 15 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP)) AS base_monday,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7 AND CAST(LOCALTIMESTAMP AS TIME) < TIME '18:00'
+         THEN CASE WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '06:00'
+                   THEN DATEADD('HOUR', 8, CAST(CURRENT_DATE AS TIMESTAMP))
+                   ELSE DATEADD('HOUR', 2, DATE_TRUNC('HOUR', LOCALTIMESTAMP)) END
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE)
+                    WHEN 6 THEN 2 ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS middle_start,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '19:00'
+         THEN DATEADD('HOUR', 1, DATE_TRUNC('HOUR', LOCALTIMESTAMP))
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 6
+                         AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '19:00' THEN 2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN 1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN 0
+                    ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS soon_start,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '20:00'
+         THEN DATE_TRUNC('HOUR', LOCALTIMESTAMP)
+         ELSE DATEADD('HOUR', 19, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 1
+                         AND CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN -2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN -1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) >= TIME '20:00' THEN 0
+                    ELSE -1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS running_start;
+
+CREATE LOCAL TEMPORARY TABLE hu70_cases (case_id VARCHAR(20), owner_nif VARCHAR(20), facility_name VARCHAR(100), start_at TIMESTAMP);
+INSERT INTO hu70_cases
+SELECT t.case_id, t.owner_nif, t.facility_name,
+       DATEADD('HOUR', t.start_hour, DATEADD('DAY', t.day_offset, c.base_monday))
+FROM hu70_clock c CROSS JOIN (VALUES
+    ('LONG', 'HU70-LARGO', 'HU70 Piscina general', 0, 8),
+    ('TWO', 'HU70-DOS', 'HU70 Piscina general', 0, 10),
+    ('EXPIRED', 'HU70-VENCIDO', 'HU70 Piscina general', 0, 12),
+    ('REQ', 'HU70-SOLA', 'HU70 Padel grupos', 0, 8),
+    ('ALL', 'HU70-TODA', 'HU70 Padel grupos', 0, 10),
+    ('MIX1', 'HU70-MIX', 'HU70 Padel grupos', 0, 12),
+    ('BLOCKGROUP', 'HU70-BLOQA', 'HU70 Padel grupos', 0, 14),
+    ('MIX2', 'HU70-MIX', 'HU70 Padel grupos', 2, 10),
+    ('MIX3', 'HU70-MIX', 'HU70 Padel grupos', 4, 10),
+    ('REPAIR', 'HU70-REPARA', 'HU70 Gimnasio reparacion', 2, 10),
+    ('COURSE', 'HU70-CURSILLO', 'HU70 Gimnasio cursillo', 1, 10),
+    ('RENT', 'HU70-TERCERO', 'HU70 Gimnasio terceros', 3, 10),
+    ('FOOT', 'HU70-F01', 'HU70 Futbol 16', 3, 10),
+    ('FORCEGROUP', 'HU70-FORZA', 'HU70 Padel pendiente forzosa', 3, 10)
+) t(case_id, owner_nif, facility_name, day_offset, start_hour);
+INSERT INTO hu70_cases SELECT 'MID', 'HU70-MEDIO', 'HU70 Piscina 12 horas', middle_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'SOON', 'HU70-BREVE', 'HU70 Piscina 1 hora', soon_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'RUN', 'HU70-CURSO', 'HU70 Piscina en curso', running_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'DIFF', 'HU70-DIFA', 'HU70 Padel plazos', middle_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'EXP', 'HU70-EXPA', 'HU70 Padel caduca', soon_start FROM hu70_clock;
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id, c.start_at, 1, m.id FROM hu70_cases c
+JOIN club_member m ON m.nif = c.owner_nif JOIN facility f ON f.name = c.facility_name;
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM hu70_cases c JOIN club_member m ON m.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = m.id AND r.facility_id = f.id AND r.start_datetime = c.start_at;
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM (VALUES
+    ('REQ', 'HU70-SOLB'), ('ALL', 'HU70-TODB'), ('DIFF', 'HU70-DIFB'),
+    ('EXP', 'HU70-EXPB'), ('MIX1', 'HU70-MIX1'), ('MIX2', 'HU70-MIX2'),
+    ('MIX3', 'HU70-MIX3'), ('BLOCKGROUP', 'HU70-BLOQB'), ('FORCEGROUP', 'HU70-FORZB'),
+    ('FOOT', 'HU70-F02'), ('FOOT', 'HU70-F03'), ('FOOT', 'HU70-F04'),
+    ('FOOT', 'HU70-F05'), ('FOOT', 'HU70-F06'), ('FOOT', 'HU70-F07'),
+    ('FOOT', 'HU70-F08'), ('FOOT', 'HU70-F09'), ('FOOT', 'HU70-F10'),
+    ('FOOT', 'HU70-F11'), ('FOOT', 'HU70-F12'), ('FOOT', 'HU70-F13'),
+    ('FOOT', 'HU70-F14'), ('FOOT', 'HU70-F15'), ('FOOT', 'HU70-F16')
+) p(case_id, member_nif)
+JOIN hu70_cases c ON c.case_id = p.case_id JOIN club_member owner ON owner.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = owner.id AND r.facility_id = f.id AND r.start_datetime = c.start_at
+JOIN club_member m ON m.nif = p.member_nif;
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, m.id,
+       LEAST(DATEADD('DAY', -7, CURRENT_TIMESTAMP), DATEADD('HOUR', -1, r.start_datetime))
+FROM hu70_cases c JOIN club_member owner ON owner.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = owner.id AND r.facility_id = f.id AND r.start_datetime = c.start_at
+JOIN reservation_member rm ON rm.reservation_id = r.id JOIN club_member m ON m.id = rm.member_id
+JOIN voucher_purchase vp ON vp.member_id = m.id JOIN voucher v ON v.purchase_id = vp.id
+JOIN voucher_type vt ON vt.id = v.voucher_type_id AND vt.facility_type = f.type;
+
+INSERT INTO reservation_cancellation (reservation_id, member_id, reason, status, requested_at)
+SELECT r.id, owner.id, 'VOLUNTARY', 'REQUESTED',
+       CASE c.case_id
+           WHEN 'DIFF' THEN LEAST(DATEADD('HOUR', -13, c.start_at), DATEADD('SECOND', -1, CURRENT_TIMESTAMP))
+           WHEN 'EXP' THEN LEAST(DATEADD('HOUR', -2, c.start_at), DATEADD('SECOND', -1, CURRENT_TIMESTAMP))
+           WHEN 'BLOCKGROUP' THEN DATEADD('DAY', -4, CURRENT_TIMESTAMP)
+           WHEN 'MIX1' THEN DATEADD('DAY', -2, CURRENT_TIMESTAMP)
+           WHEN 'MIX2' THEN DATEADD('DAY', -1, CURRENT_TIMESTAMP)
+           ELSE DATEADD('MINUTE', -10, CURRENT_TIMESTAMP) END
+FROM hu70_cases c JOIN club_member owner ON owner.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = owner.id AND r.facility_id = f.id AND r.start_datetime = c.start_at
+WHERE c.case_id IN ('ALL', 'DIFF', 'EXP', 'MIX1', 'MIX2', 'BLOCKGROUP', 'FORCEGROUP');
+
+CREATE LOCAL TEMPORARY TABLE hu70_history (nif VARCHAR(20), days_ago INT, start_hour INT);
+INSERT INTO hu70_history VALUES
+    ('HU70-DOS', 3, 10), ('HU70-DOS', 2, 12),
+    ('HU70-VENCIDO', 14, 10), ('HU70-VENCIDO', 13, 12), ('HU70-VENCIDO', 12, 14),
+    ('HU70-BLOQA', 3, 14), ('HU70-BLOQA', 2, 16);
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id, DATEADD('HOUR', h.start_hour, DATEADD('DAY',
+       -h.days_ago - CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -h.days_ago, CURRENT_DATE)) = 7
+                          THEN 1 ELSE 0 END, CAST(CURRENT_DATE AS TIMESTAMP))), 1, m.id
+FROM hu70_history h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = 'HU70 Piscina general';
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, m.id, DATEADD('HOUR', -6, r.start_datetime)
+FROM hu70_history h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = 'HU70 Piscina general'
+JOIN reservation r ON r.organizer_member_id = m.id AND r.facility_id = f.id AND r.start_datetime =
+    DATEADD('HOUR', h.start_hour, DATEADD('DAY', -h.days_ago - CASE
+        WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -h.days_ago, CURRENT_DATE)) = 7 THEN 1 ELSE 0 END,
+        CAST(CURRENT_DATE AS TIMESTAMP)))
+JOIN voucher_purchase vp ON vp.member_id = m.id JOIN voucher v ON v.purchase_id = vp.id
+JOIN voucher_type vt ON vt.id = v.voucher_type_id AND vt.facility_type = 'POOL';
+
+INSERT INTO reservation_cancellation (reservation_id, member_id, reason, status, requested_at, resolved_at)
+SELECT r.id, m.id, 'VOLUNTARY', 'COMPLETED', DATEADD('HOUR', -4, r.start_datetime), DATEADD('HOUR', -3, r.start_datetime)
+FROM hu70_history h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = 'HU70 Piscina general'
+JOIN reservation r ON r.organizer_member_id = m.id AND r.facility_id = f.id AND r.start_datetime =
+    DATEADD('HOUR', h.start_hour, DATEADD('DAY', -h.days_ago - CASE
+        WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -h.days_ago, CURRENT_DATE)) = 7 THEN 1 ELSE 0 END,
+        CAST(CURRENT_DATE AS TIMESTAMP)));
+
+INSERT INTO incident (facility_id, creator_id, assignee_id, type, status, description, created_at)
+SELECT f.id, e.id, e.id, 'FACILITIES', 'ASSIGNED', 'HU70 incidencia para cancelacion forzosa', CURRENT_TIMESTAMP
+FROM facility f JOIN employee e ON e.name = 'Ana' AND e.role = 'EMPLOYEE'
+WHERE f.name IN ('HU70 Gimnasio reparacion', 'HU70 Padel pendiente forzosa');
+
+INSERT INTO employee (name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES ('Entrenadora HU70', 'TRAINER', TRUE, 22, 11, NULL);
+
+INSERT INTO schedule (employee_id, start_date, end_date, shift_type, monday_start, tuesday_start,
+                      wednesday_start, thursday_start, friday_start, saturday_start, sunday_start)
+SELECT id, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+       TIME '08:00', TIME '08:00', TIME '08:00', TIME '08:00', TIME '08:00', NULL, NULL
+FROM employee WHERE name = 'Entrenadora HU70' AND role = 'TRAINER';
+
+DROP TABLE hu70_history;
+DROP TABLE hu70_cases;
+DROP TABLE hu70_clock;
+DROP TABLE hu70_members;
+COMMIT;
