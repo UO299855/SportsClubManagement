@@ -32,6 +32,7 @@ public class RentalManagementPanel extends AbstractIntermediateMenu<Employee> {
         menuScreens.add(new CreateRentalPanel(panel, managePanel));
         menuScreens.add(managePanel);
         menuScreens.add(new InspectRentalsPanel(panel, managePanel));
+        menuScreens.add(new RentalRefundsPanel(panel));
 
         return menuScreens;
     }

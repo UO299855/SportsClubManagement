@@ -61,6 +61,16 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
     }
 
     @Override
+    public Integer findIncidentId(int repairOrderId, Connection conn) throws PersistenceException {
+        try {
+            return new QueryRunner().query(conn, QUERIES.getProperty("repairOrder.findIncidentId"),
+                    new ScalarHandler<Integer>(), repairOrderId);
+        } catch (SQLException e) {
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
     public List<OpenOrderDto> findOpenByIncident(int incidentId, Connection conn) throws PersistenceException {
         return AppDatabase.executeQueryPojo(OpenOrderDto.class, QUERIES.getProperty("repairOrder.findOpenByIncident"),
                 conn, incidentId);

@@ -8,6 +8,7 @@ import ips.clubmanagement.model.service.incident.commands.CloseRepairOrder;
 import ips.clubmanagement.model.service.incident.commands.ResolveDueRepairOrders;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.AppDatabase;
 import org.h2.tools.RunScript;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,9 +26,14 @@ import java.sql.DriverManager;
 import java.sql.SQLTimeoutException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.when;
 
 class TestHU36874EmitirOrden {
     private final String url = "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL";
@@ -73,20 +79,155 @@ class TestHU36874EmitirOrden {
 
     @Test
     void savesStartAndUpdatesEstimatedEndOnExtension() throws Exception {
-        var start = LocalDateTime.parse("2026-11-28T19:00");
+        var start = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.SATURDAY)).atTime(19, 0);
         int id = new IssueRepairOrder(1, 1, start, new BigDecimal("2")).execute(conn);
         try (var sql = conn.prepareStatement("SELECT starts_at, estimated_end_at FROM repair_order WHERE id=?")) {
             sql.setInt(1, id);
             try (var row = sql.executeQuery()) {
                 assertTrue(row.next());
                 assertEquals(start, row.getTimestamp(1).toLocalDateTime());
-                assertEquals(LocalDateTime.parse("2026-11-30T09:00"), row.getTimestamp(2).toLocalDateTime());
+                assertEquals(start.toLocalDate().plusDays(2).atTime(9, 0), row.getTimestamp(2).toLocalDateTime());
             }
             new ExtendRepairOrder(id, 1, new BigDecimal("1.50")).execute(conn);
             try (var row = sql.executeQuery()) {
                 assertTrue(row.next());
-                assertEquals(LocalDateTime.parse("2026-11-30T10:30"), row.getTimestamp(2).toLocalDateTime());
+                assertEquals(start.toLocalDate().plusDays(2).atTime(10, 30), row.getTimestamp(2).toLocalDateTime());
             }
+        }
+    }
+
+    @Test
+    void rejectsPastOrCurrentStart() throws Exception {
+        assertThrows(IllegalArgumentException.class,
+                () -> new IssueRepairOrder(1, 1, LocalDateTime.now().minusSeconds(1), BigDecimal.ONE));
+        assertThrows(IllegalArgumentException.class,
+                () -> new IssueRepairOrder(1, 1, LocalDateTime.now(), BigDecimal.ONE));
+        assertNoOrders();
+    }
+
+    @Test
+    void rejectsSecondOpenOrderButAllowsAnotherAfterClosure() throws Exception {
+        LocalDateTime start = LocalDateTime.now().plusDays(7);
+        int first = new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(conn);
+        assertThrows(IllegalStateException.class,
+                () -> new IssueRepairOrder(1, 1, start.plusDays(1), BigDecimal.ONE).execute(conn));
+        new CloseRepairOrder(first, 1).execute(conn);
+        int next = new IssueRepairOrder(1, 1, start.plusDays(1), BigDecimal.ONE).execute(conn);
+        assertNotEquals(first, next);
+    }
+
+    @Test
+    void databaseAlsoRejectsTwoOpenOrdersForAnIncident() throws Exception {
+        LocalDateTime start = LocalDateTime.now().plusDays(7);
+        int first = new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(conn);
+        var orders = Factories.persistence.createRepairOrderGateway();
+        assertThrows(PersistenceException.class, () -> orders.add(1, 1, start.plusDays(1),
+                start.plusDays(1).plusHours(1), BigDecimal.ONE, conn));
+        new CloseRepairOrder(first, 1).execute(conn);
+        int second = orders.add(1, 1, start.plusDays(1), start.plusDays(1).plusHours(1), BigDecimal.ONE, conn);
+        new CloseRepairOrder(second, 1).execute(conn);
+        assertTrue(orders.add(1, 1, start.plusDays(2), start.plusDays(2).plusHours(1), BigDecimal.ONE, conn) > 0);
+    }
+
+    @Test
+    void simultaneousIssuanceCannotCreateTwoOpenOrders() throws Exception {
+        conn.commit();
+        LocalDateTime start = LocalDateTime.now().plusDays(7);
+        new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(conn);
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
+            sql.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(PersistenceException.class,
+                    () -> new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(other));
+            other.rollback();
+            conn.commit();
+            assertThrows(IllegalStateException.class,
+                    () -> new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(other));
+            try (var rows = sql.executeQuery("SELECT COUNT(*) FROM repair_order WHERE incident_id=1 AND status='OPEN'")) {
+                assertTrue(rows.next());
+                assertEquals(1, rows.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    void reassignmentTransfersPermissionToExtendAndClose() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        assertThrows(IllegalArgumentException.class, () -> new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn));
+        assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(orderId, 2).execute(conn));
+        try (var sql = conn.createStatement()) {
+            sql.executeUpdate("UPDATE incident SET assignee_id=2 WHERE id=1");
+        }
+        assertThrows(IllegalArgumentException.class, () -> new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn));
+        assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(orderId, 1).execute(conn));
+        new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn);
+        new CloseRepairOrder(orderId, 2).execute(conn);
+        try (var sql = conn.prepareStatement("SELECT created_by_employee_id, status FROM repair_order WHERE id=?")) {
+            sql.setInt(1, orderId);
+            try (var row = sql.executeQuery()) {
+                assertTrue(row.next());
+                assertEquals(1, row.getInt(1));
+                assertEquals("CLOSED", row.getString(2));
+            }
+        }
+    }
+
+    @Test
+    void extendingLocksTheCurrentAssignment() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        conn.commit();
+        new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn);
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            sql.execute("SET LOCK_TIMEOUT 150");
+            assertThrows(SQLTimeoutException.class, () -> sql.executeUpdate("UPDATE incident SET assignee_id=2 WHERE id=1"));
+            conn.commit();
+            assertEquals(1, sql.executeUpdate("UPDATE incident SET assignee_id=2 WHERE id=1"));
+        }
+        assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(orderId, 1).execute(conn));
+        new CloseRepairOrder(orderId, 2).execute(conn);
+    }
+
+    @Test
+    void waitsForConcurrentReassignmentBeforeAuthorizingExtension() throws Exception {
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        conn.commit();
+        try (Connection other = DriverManager.getConnection(url); Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
+            sql.executeUpdate("UPDATE incident SET assignee_id=2 WHERE id=1");
+            try (var local = conn.createStatement()) {
+                local.execute("SET LOCK_TIMEOUT 150");
+            }
+            assertThrows(PersistenceException.class, () -> new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn));
+            conn.rollback();
+            other.commit();
+        }
+        assertThrows(IllegalArgumentException.class, () -> new ExtendRepairOrder(orderId, 1, BigDecimal.ONE).execute(conn));
+        new ExtendRepairOrder(orderId, 2, BigDecimal.ONE).execute(conn);
+    }
+
+    @Test
+    void serviceEnforcesRulesAndCommitsTheValidLifecycle() throws Exception {
+        conn.commit();
+        LocalDateTime start = LocalDateTime.now().plusDays(7);
+        try (var mocked = mockConstruction(AppDatabase.class, (database, context) -> {
+            Connection transaction = DriverManager.getConnection(url);
+            transaction.setAutoCommit(false);
+            when(database.getConnection()).thenReturn(transaction);
+        })) {
+            var service = Factories.service.forIncident();
+            int orderId = service.issueRepairOrder(1, 1, start, BigDecimal.ONE);
+            assertThrows(IllegalStateException.class,
+                    () -> service.issueRepairOrder(1, 1, start.plusDays(1), BigDecimal.ONE));
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.extendRepairOrder(orderId, 2, BigDecimal.ONE));
+            service.extendRepairOrder(orderId, 1, BigDecimal.ONE);
+            service.closeRepairOrder(orderId, 1);
+            assertTrue(service.findOpenRepairOrders(1, 1).isEmpty());
+        }
+        try (var sql = conn.createStatement();
+             var rows = sql.executeQuery("SELECT COUNT(*) FROM repair_order_extension")) {
+            assertTrue(rows.next());
+            assertEquals(1, rows.getInt(1));
         }
     }
 
@@ -95,11 +236,12 @@ class TestHU36874EmitirOrden {
         LocalDateTime start = LocalDateTime.now().plusDays(7);
         int first = new IssueRepairOrder(1, 1, start, BigDecimal.ONE).execute(conn);
         int second = new IssueRepairOrder(2, 1, start, BigDecimal.ONE).execute(conn);
-        new CloseRepairOrder(first, 2).execute(conn);
+        assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(first, 2).execute(conn));
+        new CloseRepairOrder(first, 1).execute(conn);
         var orders = Factories.persistence.createRepairOrderGateway();
         assertTrue(orders.hasOverlappingForFacility(1, start, start.plusMinutes(1), conn));
         assertEquals("CLOSED", orders.lockStatus(first, conn));
-        assertThrows(IllegalStateException.class, () -> new CloseRepairOrder(first, 2).execute(conn));
+        assertThrows(IllegalStateException.class, () -> new CloseRepairOrder(first, 1).execute(conn));
         new CloseRepairOrder(second, 1).execute(conn);
         assertFalse(orders.hasOverlappingForFacility(1, start, start.plusMinutes(1), conn));
     }
@@ -107,7 +249,7 @@ class TestHU36874EmitirOrden {
     @Test
     void rejectsClosingForUnknownEmployeeOrOrder() throws Exception {
         int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
-        assertThrows(IllegalStateException.class, () -> new CloseRepairOrder(orderId, 99).execute(conn));
+        assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(orderId, 99).execute(conn));
         assertThrows(IllegalArgumentException.class, () -> new CloseRepairOrder(99, 1).execute(conn));
         assertEquals("OPEN", Factories.persistence.createRepairOrderGateway().lockStatus(orderId, conn));
     }
@@ -137,9 +279,11 @@ class TestHU36874EmitirOrden {
     @Test
     void automaticClosureRecalculatesMissingLegacyDeadline() throws Exception {
         LocalDateTime oldStart = LocalDateTime.now().minusWeeks(5);
-        int orderId = new IssueRepairOrder(1, 1, oldStart, BigDecimal.ONE).execute(conn);
-        try (var sql = conn.createStatement()) {
-            sql.executeUpdate("UPDATE repair_order SET estimated_end_at=NULL WHERE id=" + orderId);
+        int orderId = new IssueRepairOrder(1, 1, BigDecimal.ONE).execute(conn);
+        try (var sql = conn.prepareStatement("UPDATE repair_order SET starts_at=?, estimated_end_at=NULL WHERE id=?")) {
+            sql.setObject(1, oldStart);
+            sql.setInt(2, orderId);
+            sql.executeUpdate();
         }
         assertEquals(1, new ResolveDueRepairOrders().execute(conn));
         try (var sql = conn.prepareStatement("SELECT estimated_end_at, status FROM repair_order WHERE id=?")) {
@@ -234,7 +378,7 @@ class TestHU36874EmitirOrden {
     void recordsExtensionsAndPreservesInitialEstimate() throws Exception {
         int orderId = new IssueRepairOrder(1, 1, new BigDecimal("2.75")).execute(conn);
         int first = new ExtendRepairOrder(orderId, 1, new BigDecimal("1.50")).execute(conn);
-        int second = new ExtendRepairOrder(orderId, 2, new BigDecimal("0.25")).execute(conn);
+        int second = new ExtendRepairOrder(orderId, 1, new BigDecimal("0.25")).execute(conn);
         assertNotEquals(first, second);
         var orders = new FindOpenRepairOrders(1, 1).execute(conn);
         assertEquals(1, orders.size());
