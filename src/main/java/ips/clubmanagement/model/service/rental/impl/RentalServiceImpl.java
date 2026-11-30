@@ -15,6 +15,9 @@ import ips.clubmanagement.model.service.rental.commands.FindRentals;
 import ips.clubmanagement.model.service.rental.commands.InspectRental;
 import ips.clubmanagement.model.service.rental.commands.MarkPendingInspections;
 import ips.clubmanagement.model.service.rental.commands.PreviewRental;
+import ips.clubmanagement.model.service.rental.commands.ApproveRentalRefund;
+import ips.clubmanagement.model.service.rental.commands.FindPendingRentalRefunds;
+import ips.clubmanagement.model.entity.rental.RentalRefund;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -68,5 +71,15 @@ public class RentalServiceImpl implements RentalService {
                                               RentalCancellationReason reason, int referenceId) {
         return CommandExecutor.execute(new CancelRentalsForFacilityPeriod(
                 facilityId, from, to, reason, referenceId));
+    }
+
+    @Override
+    public List<RentalRefund> findPendingRefunds() {
+        return CommandExecutor.execute(new FindPendingRentalRefunds());
+    }
+
+    @Override
+    public void approveRefund(int rentalId, int employeeId) {
+        CommandExecutor.execute(new ApproveRentalRefund(rentalId, employeeId));
     }
 }

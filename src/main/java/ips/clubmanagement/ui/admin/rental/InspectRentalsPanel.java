@@ -3,6 +3,7 @@ package ips.clubmanagement.ui.admin.rental;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.rental.FacilityRental;
+import ips.clubmanagement.model.entity.rental.DepositStatus;
 import ips.clubmanagement.model.service.rental.RentalService;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
@@ -162,9 +163,12 @@ public class InspectRentalsPanel extends AbstractTerminalScreen<Employee> {
 
         FacilityRental rental = pending.get(row);
         boolean goodCondition = goodConditionCheck.isSelected();
+        boolean charged = rental.depositStatus() == DepositStatus.CHARGED;
         String detail = goodCondition
-                ? "No se cobrará la fianza."
-                : "Se cobrará la fianza de " + RentalFormat.money(rental.depositAmount()) + ".";
+                ? (charged ? "La devolución de la fianza quedará pendiente de autorización."
+                           : "No se cobrará la fianza.")
+                : (charged ? "Se retendrá la fianza de " : "Se cobrará la fianza de ")
+                        + RentalFormat.money(rental.depositAmount()) + ".";
         int choice = JOptionPane.showConfirmDialog(hostPanel.getParentWindow(),
                 "¿Registrar la inspección como "
                         + (goodCondition ? "BUEN ESTADO" : "MAL ESTADO") + "?\n" + detail,

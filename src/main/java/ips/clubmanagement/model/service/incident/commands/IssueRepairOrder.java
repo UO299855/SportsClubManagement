@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit;
 public record IssueRepairOrder(int incidentId, int employeeId, LocalDateTime startsAt, BigDecimal estimatedPersonHours)
         implements Command<Integer> {
     public IssueRepairOrder(int incidentId, int employeeId, BigDecimal estimatedPersonHours) {
-        this(incidentId, employeeId, LocalDateTime.now(), estimatedPersonHours);
+        this(incidentId, employeeId, LocalDateTime.now().plusMinutes(1), estimatedPersonHours);
     }
 
     public IssueRepairOrder {
@@ -24,6 +24,9 @@ public record IssueRepairOrder(int incidentId, int employeeId, LocalDateTime sta
             throw new IllegalArgumentException("La fecha y hora de inicio son obligatorias.");
         }
         startsAt = startsAt.truncatedTo(ChronoUnit.MICROS);
+        if (!startsAt.isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("El inicio de la reparación debe ser posterior al momento actual.");
+        }
         if (estimatedPersonHours == null || estimatedPersonHours.signum() <= 0
                 || estimatedPersonHours.stripTrailingZeros().scale() > 2
                 || estimatedPersonHours.compareTo(new BigDecimal("99999999.99")) > 0) {
@@ -51,9 +54,15 @@ public record IssueRepairOrder(int incidentId, int employeeId, LocalDateTime sta
         if (!IncidentStatus.ASSIGNED.name().equals(status) && !IncidentStatus.PENDING_REPLY.name().equals(status)) {
             throw new IllegalStateException("La incidencia debe estar asignada o pendiente de respuesta.");
         }
+        if (!startsAt.isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("El inicio de la reparación debe ser posterior al momento actual.");
+        }
+        var orders = Factories.persistence.createRepairOrderGateway();
+        if (!orders.findOpenByIncident(incidentId, conn).isEmpty()) {
+            throw new IllegalStateException("La incidencia ya tiene una orden de reparación abierta.");
+        }
         LocalDateTime estimatedEndAt = RepairSchedule.estimatedEnd(startsAt, estimatedPersonHours);
-        int orderId = Factories.persistence.createRepairOrderGateway()
-                .add(incidentId, employeeId, startsAt, estimatedEndAt, estimatedPersonHours, conn);
+        int orderId = orders.add(incidentId, employeeId, startsAt, estimatedEndAt, estimatedPersonHours, conn);
         new CancelRepairActivities(orderId, facilityId, startsAt, estimatedEndAt).execute(conn);
         return orderId;
     }

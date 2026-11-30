@@ -230,7 +230,7 @@ public class ManageRentalsPanel extends AbstractTerminalScreen<Employee> {
                         RentalFormat.date(rental.start()),
                         RentalFormat.money(rental.usagePrice()),
                         RentalFormat.money(rental.depositAmount())
-                                + " (" + RentalFormat.deposit(rental.depositStatus()) + ")",
+                                + " (" + RentalFormat.deposit(rental) + ")",
                         RentalFormat.status(rental.status())
                 });
             }

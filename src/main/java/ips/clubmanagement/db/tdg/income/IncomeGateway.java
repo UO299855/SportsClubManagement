@@ -28,4 +28,11 @@ public interface IncomeGateway {
 
     List<ForeseenIncomeDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn);
     List<IncomeMadeDto> findMade(int foreseenId, Connection conn);
+
+    boolean hasRepairRentalIncome(int rentalId, Connection conn);
+    int addRepairRentalIncome(int rentalId, Connection conn);
+    void addMovement(int foreseenId, String description, BigDecimal amount, Connection conn);
+
+    boolean hasRentalRefundIncome(String type, int rentalId, Connection conn);
+    int addRentalRefundIncome(String type, int rentalId, Connection conn);
 }

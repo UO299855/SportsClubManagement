@@ -4,6 +4,7 @@ import ips.clubmanagement.model.entity.rental.ExternalCustomer;
 import ips.clubmanagement.model.entity.rental.FacilityRental;
 import ips.clubmanagement.model.entity.rental.RentalCancellationReason;
 import ips.clubmanagement.model.entity.rental.RentalStatus;
+import ips.clubmanagement.model.entity.rental.RentalRefund;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -74,4 +75,8 @@ public interface RentalService {
 
     int cancelRentalsForFacilityPeriod(int facilityId, LocalDateTime from, LocalDateTime to,
                                        RentalCancellationReason reason, int referenceId);
+
+    List<RentalRefund> findPendingRefunds();
+
+    void approveRefund(int rentalId, int employeeId);
 }

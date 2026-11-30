@@ -7,6 +7,7 @@ import ips.clubmanagement.db.util.PropertiesUtil;
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ScalarHandler;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -120,5 +121,30 @@ public class FacilityRentalGatewayImpl implements FacilityRentalGateway {
             throws PersistenceException {
         return AppDatabase.executeUpdate(QUERIES.getProperty("facilityRental.cancel"), conn,
                 cancelledAt, reason, referenceId, cancelledAt, rentalId);
+    }
+
+    @Override
+    public void addRefund(int rentalId, BigDecimal usageAmount, BigDecimal depositAmount, Connection conn) {
+        AppDatabase.executeUpdate(QUERIES.getProperty("facilityRental.addRefund"), conn,
+                rentalId, usageAmount, depositAmount);
+    }
+
+    @Override
+    public List<RefundDto> findPendingRefunds(Connection conn) {
+        return AppDatabase.executeQueryPojo(RefundDto.class,
+                QUERIES.getProperty("facilityRental.findPendingRefunds") + " ORDER BY r.requested_at, r.id", conn);
+    }
+
+    @Override
+    public Optional<RefundDto> findPendingRefund(int rentalId, Connection conn) {
+        return AppDatabase.executeQueryPojo(RefundDto.class,
+                QUERIES.getProperty("facilityRental.findPendingRefunds") + " AND r.rental_id = ?",
+                conn, rentalId).stream().findFirst();
+    }
+
+    @Override
+    public int approveRefund(int rentalId, int employeeId, LocalDateTime approvedAt, Connection conn) {
+        return AppDatabase.executeUpdate(QUERIES.getProperty("facilityRental.approveRefund"), conn,
+                approvedAt, employeeId, rentalId);
     }
 }

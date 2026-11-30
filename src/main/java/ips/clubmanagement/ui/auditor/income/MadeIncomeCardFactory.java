@@ -20,7 +20,9 @@ public final class MadeIncomeCardFactory {
         JPanel card = baseCardPanel();
 
         JPanel header = createCardHeader(
-                "💰 Cobro #" + madeIncome.id() + " — " + IncomeFormats.money(madeIncome.madeIncome()),
+                "💰 " + (madeIncome.madeIncome() != null && madeIncome.madeIncome().signum() < 0
+                        ? "Devolución #" : "Cobro #")
+                        + madeIncome.id() + " — " + IncomeFormats.money(madeIncome.madeIncome()),
                 IncomeFormats.dateTimeWithSeconds(madeIncome.madeAt())
         );
 

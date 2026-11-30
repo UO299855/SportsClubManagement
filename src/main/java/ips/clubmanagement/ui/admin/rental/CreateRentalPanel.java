@@ -178,7 +178,7 @@ public class CreateRentalPanel extends AbstractTerminalScreen<Employee> {
         addRow(panel, gbc, 4, "Total a cobrar ahora:", totalLabel);
         addRow(panel, gbc, 5, "Reservas afectadas:", affectedLabel);
 
-        JLabel hint = new JLabel("<html><i>La fianza solo se cobra si la inspección es desfavorable.</i></html>");
+        JLabel hint = new JLabel("<html><i>La fianza se cobra junto con el alquiler.</i></html>");
         hint.setFont(hint.getFont().deriveFont(Font.PLAIN, 11f));
         addRow(panel, gbc, 6, "", hint);
 
@@ -320,7 +320,7 @@ public class CreateRentalPanel extends AbstractTerminalScreen<Employee> {
                     + " (" + preview.compensatedUses() + " usos)");
             usageLabel.setText(RentalFormat.money(preview.usagePrice()));
             depositLabel.setText(RentalFormat.money(preview.depositAmount()));
-            totalLabel.setText(RentalFormat.money(preview.usagePrice()));
+            totalLabel.setText(RentalFormat.money(preview.usagePrice().add(preview.depositAmount())));
             affectedLabel.setText(preview.affectedReservations() + " reserva(s), "
                     + preview.affectedParticipants() + " participante(s)");
 
@@ -404,8 +404,7 @@ public class CreateRentalPanel extends AbstractTerminalScreen<Employee> {
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
                     "Alquiler creado correctamente.\n\n"
                             + "Importe de uso: " + RentalFormat.money(lastPreview.usagePrice()) + "\n"
-                            + "Fianza: " + RentalFormat.money(lastPreview.depositAmount())
-                            + " (solo se cobrará si la inspección es desfavorable).",
+                            + "Fianza cobrada: " + RentalFormat.money(lastPreview.depositAmount()),
                     getScreenTitle(), JOptionPane.INFORMATION_MESSAGE);
             hostPanel.navigateTo(listPanel, null);
         } catch (RuntimeException exception) {
