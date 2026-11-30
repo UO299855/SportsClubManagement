@@ -7,26 +7,14 @@ import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
-import ips.clubmanagement.ui.util.DialogUtil;
 import ips.clubmanagement.ui.util.GbcUtil;
-import ips.clubmanagement.ui.util.PanelUtil;
-import ips.clubmanagement.util.JsonUtils;
 
 import javax.swing.*;
 import java.awt.*;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class AuditableScreenWrapper extends AbstractTerminalScreen<Auditor> {
-
-    private static final DateTimeFormatter AUDIT_FILE_TIMESTAMP =
-            DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS");
 
     private final AuditableScreen screen;
     private JComboBox<Periodicity> periodicityCombo;
@@ -137,75 +125,11 @@ public class AuditableScreenWrapper extends AbstractTerminalScreen<Auditor> {
     private void serializeResults() {
         this.serializeButton.setEnabled(false);
 
-        JDialog dialog = new JDialog(
-                this.hostPanel.getParentWindow(),
-                "Descarga de resultados",
-                Dialog.ModalityType.APPLICATION_MODAL
+        AuditSerializationWorker worker = new AuditSerializationWorker(
+                screen.getResults(),
+                screen.getResultsFolderName()
         );
-        JLabel statusLabel = new JLabel("Serializando...", SwingConstants.CENTER);
-        dialog.add(statusLabel);
-        dialog.setSize(320, 120);
-        dialog.setLocationRelativeTo(this.hostPanel.getParentWindow());
-        dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-
-        final boolean[] serializationFinished = {false};
-        dialog.addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override
-            public void windowClosing(java.awt.event.WindowEvent event) {
-                if (serializationFinished[0]) {
-                    dialog.dispose();
-                }
-            }
-        });
-
-        SwingWorker<Void, Void> worker = new SwingWorker<>() {
-            @Override
-            protected Void doInBackground() throws IOException {
-                Path folder = Path.of("auditing", screen.getResultsFolderName());
-                Files.createDirectories(folder);
-                Path file = createTimestampedFile(folder);
-                JsonUtils.writeToFile(screen.getResults(), file.toFile());
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    statusLabel.setText("Serialización terminada.");
-                    serializationFinished[0] = true;
-                    Timer closeTimer = new Timer(1500, event -> dialog.dispose());
-                    closeTimer.setRepeats(false);
-                    closeTimer.start();
-                } catch (Exception exception) {
-                    dialog.dispose();
-                    DialogUtil.showError(
-                            hostPanel.getParentWindow(),
-                            "No se han podido guardar los resultados",
-                            "Error");
-                } finally {
-                    serializeButton.setEnabled(true);
-                }
-            }
-        };
-        worker.execute();
-        dialog.setVisible(true);
+        AuditSerializationDialog.show(hostPanel.getParentWindow(), worker);
+        this.serializeButton.setEnabled(true);
     }
-
-    private Path createTimestampedFile(Path folder) throws IOException {
-        String timestamp = LocalDateTime.now().format(AUDIT_FILE_TIMESTAMP);
-        int suffix = 0;
-
-        while (true) {
-            String filename = timestamp + (suffix == 0 ? "" : "_" + suffix) + ".json";
-            Path file = folder.resolve(filename);
-            try {
-                Files.createFile(file);
-                return file;
-            } catch (FileAlreadyExistsException exception) {
-                suffix++;
-            }
-        }
-    }
-
 }
