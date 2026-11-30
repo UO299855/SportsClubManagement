@@ -20,10 +20,21 @@ public class IncidentAuditorScreen implements AuditableScreen {
     private JPanel centerPanel;
     private IncidentListPanel listPanel;
     private IncidentDetailPanel detailPanel;
+    private List<Incident> relevantIncidents;
 
     @Override
     public String getScreenTitle() {
         return SCREEN_NAME;
+    }
+
+    @Override
+    public String getResultsFileName() {
+        return "incidents.json";
+    }
+
+    @Override
+    public Object getResults() {
+        return this.relevantIncidents;
     }
 
     @Override
@@ -61,7 +72,7 @@ public class IncidentAuditorScreen implements AuditableScreen {
     public void updateInfo(LocalDate start, LocalDate end) {
         getCenterPanel(); // Ensure components are initialized
         detailPanel.clearSelection();
-        var incidents = this.incidentService.findIncidentsDuring(start, end);
-        listPanel.setIncidents(incidents);
+        this.relevantIncidents = this.incidentService.findIncidentsDuring(start, end);
+        listPanel.setIncidents(relevantIncidents);
     }
 }

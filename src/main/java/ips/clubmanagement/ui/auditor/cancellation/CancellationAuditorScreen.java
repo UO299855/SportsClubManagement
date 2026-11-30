@@ -8,6 +8,7 @@ import ips.clubmanagement.ui.auditor.AuditableScreen;
 import javax.swing.*;
 import java.awt.*;
 import java.time.LocalDate;
+import java.util.List;
 
 public class CancellationAuditorScreen implements AuditableScreen {
     public static final String SCREEN_NAME = "Auditoría de cancelaciones";
@@ -18,10 +19,21 @@ public class CancellationAuditorScreen implements AuditableScreen {
     private JPanel centerPanel;
     private CancellationListPanel listPanel;
     private CancellationDetailPanel detailPanel;
+    private List<BaseReservation> relevantReservations;
 
     @Override
     public String getScreenTitle() {
         return SCREEN_NAME;
+    }
+
+    @Override
+    public String getResultsFileName() {
+        return "reservations.json";
+    }
+
+    @Override
+    public Object getResults() {
+        return this.relevantReservations;
     }
 
     @Override
@@ -36,7 +48,8 @@ public class CancellationAuditorScreen implements AuditableScreen {
     public void updateInfo(LocalDate start, LocalDate end) {
         getCenterPanel();
         detailPanel.clearSelection();
-        listPanel.setReservations(auditingService.findDuring(start, end));
+        this.relevantReservations = auditingService.findDuring(start, end);
+        listPanel.setReservations(relevantReservations);
     }
 
     private void initializeLayout() {

@@ -8,6 +8,7 @@ import ips.clubmanagement.ui.auditor.AuditableScreen;
 import javax.swing.*;
 import java.awt.*;
 import java.time.LocalDate;
+import java.util.List;
 
 public class IncomeAuditingPanel implements AuditableScreen {
     public static final String SCREEN_NAME = "Auditoría de ingresos";
@@ -16,10 +17,29 @@ public class IncomeAuditingPanel implements AuditableScreen {
     private JPanel centerPanel;
     private ForeseenIncomeListPanel listPanel;
     private ForeseenIncomeDetailPanel detailPanel;
+    private List<ForeseenIncome> relevantIncomeInfo;
 
     @Override
     public String getScreenTitle() {
         return SCREEN_NAME;
+    }
+
+    @Override
+    public String getResultsFileName() {
+        return "income.json";
+    }
+
+    @Override
+    public Object getResults() {
+        return relevantIncomeInfo;
+    }
+
+    @Override
+    public void updateInfo(LocalDate start, LocalDate end) {
+        getCenterPanel(); // Ensure components are initialized
+        detailPanel.clearSelection();
+        relevantIncomeInfo = this.incomeService.finInTimeInterval(start, end);
+        listPanel.setIncomes(relevantIncomeInfo);
     }
 
     @Override
@@ -53,11 +73,4 @@ public class IncomeAuditingPanel implements AuditableScreen {
         }
     }
 
-    @Override
-    public void updateInfo(LocalDate start, LocalDate end) {
-        getCenterPanel(); // Ensure components are initialized
-        detailPanel.clearSelection();
-        var incomes = this.incomeService.finInTimeInterval(start, end);
-        listPanel.setIncomes(incomes);
-    }
 }
