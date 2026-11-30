@@ -8,3 +8,8 @@ CREATE TRIGGER trg_receipt AFTER INSERT, UPDATE ON receipt
 DROP TRIGGER IF EXISTS trg_voucher_purchase;
 CREATE TRIGGER trg_voucher_purchase AFTER INSERT ON voucher_purchase
     FOR EACH ROW CALL "ips.clubmanagement.db.trigger.income.VoucherPurchaseTrigger";
+
+-- Alquiler a terceros => ingreso previsto al crearse y realizado al finalizarlo
+DROP TRIGGER IF EXISTS trg_facility_rental_income;
+CREATE TRIGGER trg_facility_rental_income AFTER INSERT, UPDATE ON facility_rental
+    FOR EACH ROW CALL "ips.clubmanagement.db.trigger.income.FacilityRentalIncomeTrigger";
