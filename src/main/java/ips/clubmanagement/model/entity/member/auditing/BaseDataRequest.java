@@ -18,7 +18,6 @@ import java.util.List;
  * @param reviewedAt momento en que fue resuelta, o {@code null} si sigue pendiente
  * @param reviewedByEmployeeId identificador técnico del responsable que la resolvió
  *                            o {@code null} si sigue pendiente
- * @param reviewReason motivo de la resolución, si existe
  * @param modifications campos afectados, descritos sin exponer sus valores
  */
 public record BaseDataRequest(
@@ -29,7 +28,6 @@ public record BaseDataRequest(
         LocalDateTime requestedAt,
         LocalDateTime reviewedAt,
         Integer reviewedByEmployeeId,
-        String reviewReason,
         List<DataRequestModification> modifications
 ) {
     public BaseDataRequest {
