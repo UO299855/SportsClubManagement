@@ -4,6 +4,7 @@ import ips.clubmanagement.model.entity.Auditor;
 import ips.clubmanagement.ui.auditor.facilities.FacilityUseScreen;
 import ips.clubmanagement.ui.auditor.incident.IncidentAuditorScreen;
 import ips.clubmanagement.ui.auditor.income.IncomeAuditingPanel;
+import ips.clubmanagement.ui.auditor.cancellation.CancellationAuditorScreen;
 import ips.clubmanagement.ui.contract.AbstractAppWindow;
 import ips.clubmanagement.ui.contract.AbstractSectionPanel;
 import ips.clubmanagement.ui.contract.NavMenuElement;
@@ -25,7 +26,8 @@ public class AuditorPanel extends AbstractSectionPanel<Auditor> {
         var content = List.of(
                 new IncidentAuditorScreen(),
                 new FacilityUseScreen(),
-                new IncomeAuditingPanel()
+                new IncomeAuditingPanel(),
+                new CancellationAuditorScreen()
         );
         this.screens = content.stream()
                 .map(c -> new AuditableScreenWrapper(this, c))

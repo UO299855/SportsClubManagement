@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record BaseReservation(
+    int reservationId,
     int organizerMemberId,
     List<Integer> participantIds,
     LocalDateTime reservationMadeAt,
