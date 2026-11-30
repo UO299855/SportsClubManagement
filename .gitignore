@@ -8,7 +8,7 @@ target/
 exports/
 
 # Generated auditing JSON files
-auditing/
+auditing/*.json
 
 # Node.js dependencies
 node_modules/
