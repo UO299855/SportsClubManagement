@@ -97,7 +97,28 @@ public class ComparativeDashboardScreen extends AbstractTerminalScreen<Employee>
     }
 
     private void handleMemberClick(PeriodicityMember member) {
-        // TODO copy from other dashboard
+        if (member == null) return;
+
+        var optPeriodicity = member.createPeriodicity();
+        if (optPeriodicity.isEmpty()) return;
+
+        // Cambiar a Swing Event Dispatch Thread (EDT) ya que la llamada proviene del hilo de JavaFX
+        SwingUtilities.invokeLater(() -> {
+            var datePickers = List.of(getDatePicker1(), getDatePicker2());
+            for(var picker : datePickers) {
+                LocalDate currentDate = picker.getDate();
+                var optNewDate = member.createReference(currentDate);
+
+                // 1. Actualizar fecha de referencia
+                optNewDate.ifPresent(newDate -> picker.setDate(newDate));
+
+                // 2. Cambiar valor del combo a la nueva periodicidad
+                getTimePeriodCombo().setSelectedItem(optPeriodicity.get());
+
+                // 3. Notificar los cambios para refrescar la vista (efecto zoom)
+                onPeriodDateChange();
+            }
+        });
     }
 
     private JPanel getPanelNorth() {
