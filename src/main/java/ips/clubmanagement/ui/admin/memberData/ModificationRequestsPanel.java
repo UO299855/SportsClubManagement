@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -11,6 +13,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
@@ -30,7 +33,6 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
     private Employee employee;
     private JTable pendingTable;
     private JTable resolvedTable;
-    private JTable detailsTable;
     private record RequestRow(RectificationService.Request modification, DataDeletionService.Request deletion) {
         boolean isDeletion() { return deletion != null; }
         String date() { return isDeletion() ? deletion.requestedAt() : modification.requestedAt(); }
@@ -72,25 +74,18 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         requests.add(resolved);
         centerPanel.add(requests, BorderLayout.CENTER);
 
-        JPanel details = new JPanel(new BorderLayout(10, 10));
-        details.setBorder(BorderFactory.createTitledBorder("Datos solicitados"));
-        details.setPreferredSize(new Dimension(0, 160));
-        detailsTable = createTable(new String[]{"Campo", "Valor antiguo", "Valor nuevo"});
-        details.add(new JScrollPane(detailsTable), BorderLayout.CENTER);
         pendingTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting() && pendingTable.getSelectedRow() >= 0) {
                 resolvedTable.clearSelection();
-                showDetails();
             }
         });
         resolvedTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting() && resolvedTable.getSelectedRow() >= 0) {
                 pendingTable.clearSelection();
-                showDetails();
             }
         });
-        JPanel bottom = new JPanel(new BorderLayout(10, 10));
-        bottom.add(details, BorderLayout.CENTER);
+        addDetailsListener(pendingTable);
+        addDetailsListener(resolvedTable);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton accept = new JButton("Aceptar");
         JButton reject = new JButton("Rechazar");
@@ -106,8 +101,7 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         reject.addActionListener(event -> resolve(false));
         actions.add(accept);
         actions.add(reject);
-        bottom.add(actions, BorderLayout.SOUTH);
-        centerPanel.add(bottom, BorderLayout.SOUTH);
+        centerPanel.add(actions, BorderLayout.SOUTH);
         return centerPanel;
     }
 
@@ -132,7 +126,6 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
             resolvedRequests = resolved;
             fillTable(pendingTable, pendingRequests);
             fillTable(resolvedTable, resolvedRequests);
-            showDetails();
         } catch (RuntimeException e) {
             JOptionPane.showMessageDialog(centerPanel, e.getMessage(), "Error al consultar solicitudes", JOptionPane.ERROR_MESSAGE);
         }
@@ -142,7 +135,8 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         DefaultTableModel model = (DefaultTableModel) table.getModel();
         model.setRowCount(0);
         for (var request : requests) {
-                String status = request.isDeletion() ? (request.deletion().resolved() ? "Aceptada" : "Pendiente")
+                String status = request.isDeletion() ? (request.deletion().resolved() ? "Aceptada"
+                        : request.deletion().overdue() ? "Fuera de plazo" : "Pendiente")
                         : switch (request.modification().status()) {
                     case "ACCEPTED" -> "Aceptada";
                     case "REJECTED" -> "Rechazada";
@@ -154,17 +148,42 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         }
     }
 
-    private void showDetails() {
-        if (detailsTable == null) return;
-        DefaultTableModel model = (DefaultTableModel) detailsTable.getModel();
-        model.setRowCount(0);
-        JTable table = pendingTable.getSelectedRow() >= 0 ? pendingTable : resolvedTable;
+    private void addDetailsListener(JTable table) {
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getButton() == MouseEvent.BUTTON1 && table.rowAtPoint(event.getPoint()) >= 0)
+                    showDetails(table);
+            }
+        });
+    }
+
+    private void showDetails(JTable table) {
         List<RequestRow> requests = table == pendingTable ? pendingRequests : resolvedRequests;
         int selected = table.getSelectedRow();
         if (selected < 0 || selected >= requests.size()) return;
-        if (requests.get(selected).isDeletion()) return;
+        if (requests.get(selected).isDeletion()) {
+            JOptionPane.showMessageDialog(centerPanel, "Solicitud de eliminación de los datos del socio.", "Datos solicitados",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        JTable detailsTable = createTable(new String[]{"Campo", "Valor antiguo", "Valor nuevo"});
+        DefaultTableModel model = (DefaultTableModel) detailsTable.getModel();
         for (var change : requests.get(selected).modification().changes())
             model.addRow(new Object[]{RectificationService.FIELDS.get(change.field()), change.original(), change.proposed()});
+        JScrollPane details = new JScrollPane(detailsTable);
+        details.setPreferredSize(new Dimension(600, 160));
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.add(details, BorderLayout.CENTER);
+        if ("REJECTED".equals(requests.get(selected).modification().status())) {
+            JTextArea reason = new JTextArea(requests.get(selected).modification().reason());
+            reason.setEditable(false);
+            reason.setLineWrap(true);
+            reason.setWrapStyleWord(true);
+            reason.setBorder(BorderFactory.createTitledBorder("Motivo del rechazo"));
+            content.add(reason, BorderLayout.SOUTH);
+        }
+        JOptionPane.showMessageDialog(centerPanel, content, "Datos solicitados", JOptionPane.PLAIN_MESSAGE);
     }
 
     private void resolve(boolean accept) {

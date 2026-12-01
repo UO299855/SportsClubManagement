@@ -3,7 +3,6 @@ package ips.clubmanagement.ui;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.DatabaseWarmUp;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.service.member.DataDeletionService;
 import ips.clubmanagement.model.service.member.RectificationService;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
@@ -92,12 +91,6 @@ public class AppSwingMain {
             } catch (RuntimeException ex) {
                 LoggerFactory.getLogger(AppSwingMain.class)
                         .warn("No se han podido rechazar las solicitudes de rectificación vencidas", ex);
-            }
-            try {
-                new DataDeletionService().acceptExpiredRequests();
-            } catch (RuntimeException ex) {
-                LoggerFactory.getLogger(AppSwingMain.class)
-                        .warn("No se han podido aceptar las solicitudes de eliminación vencidas", ex);
             }
         }, 0, 1, TimeUnit.MINUTES);
     }
