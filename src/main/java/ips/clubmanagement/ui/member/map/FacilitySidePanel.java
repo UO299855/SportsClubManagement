@@ -18,6 +18,7 @@ import java.awt.*;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.function.Consumer;
+import java.util.function.BiFunction;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -27,6 +28,7 @@ class FacilitySidePanel extends JPanel {
     private final static String INFO_SCREEN = "INFO";
 
     private final FacilityScheduleSplitter splitter = new FacilityScheduleSplitter();
+    private final BiFunction<Facility, LocalDate, List<TimeInterval>> externalIntervalsProvider;
 
     private JLabel facilityNameLabel;
     private JLabel facilityCapacityLabel;
@@ -37,7 +39,9 @@ class FacilitySidePanel extends JPanel {
     private DatePicker datePicker;
     private SchedulePanel schedulePanel;
 
-    public FacilitySidePanel(Consumer<Facility> showInMap) {
+    public FacilitySidePanel(Consumer<Facility> showInMap,
+                             BiFunction<Facility, LocalDate, List<TimeInterval>> externalIntervalsProvider) {
+        this.externalIntervalsProvider = externalIntervalsProvider;
         this.cardLayout = new CardLayout();
         setLayout(cardLayout);
         add(getContent(showInMap), INFO_SCREEN);
@@ -168,13 +172,16 @@ class FacilitySidePanel extends JPanel {
         private List<TimeInterval> getOccupiedIntervals(LocalDate date) {
             var relevantCourses = courses
                     .stream()
-                    .filter(c -> DateUtil.isBetweenDates(date, c.getStartDate(), c.getEndDate()));
+                    .filter(c -> DateUtil.isBetweenDates(date, c.getStartDate(), c.getEndDate()))
+                    .filter(c -> c.getDaysOfWeek().contains(date.getDayOfWeek()));
 
             var relevantReservations = reservations
                     .stream()
                     .filter(r -> r.getStart().toLocalDate().equals(date));
 
-            return getIntervalsFromStreams(relevantCourses, relevantReservations);
+            var externalIntervals = externalIntervalsProvider.apply(selectedFacility, date);
+            return Stream.concat(getIntervalsFromStreams(relevantCourses, relevantReservations).stream(),
+                    externalIntervals.stream()).toList();
         }
 
         private List<TimeInterval> getIntervalsFromStreams(Stream<Course> courseStream,
