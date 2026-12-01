@@ -31,7 +31,9 @@ public interface FacilityRentalGateway {
             LocalDateTime closedAt,
             LocalDateTime cancelledAt,
             String cancellationReason,
-            Integer cancellationReferenceId
+            Integer cancellationReferenceId,
+            LocalDateTime refundRequestedAt,
+            LocalDateTime refundApprovedAt
     ) {
     }
 
@@ -39,6 +41,11 @@ public interface FacilityRentalGateway {
     }
 
     record IdDto(Integer id) {
+    }
+
+    record RefundDto(Integer id, Integer rentalId, String externalCustomerName, String facilityName,
+                     BigDecimal usageAmount, BigDecimal depositAmount, LocalDateTime requestedAt,
+                     String cancellationReason, Integer cancellationReferenceId) {
     }
 
     int add(RentalDto rental, Connection conn) throws PersistenceException;
@@ -65,4 +72,12 @@ public interface FacilityRentalGateway {
 
     int cancel(int rentalId, String reason, int referenceId, LocalDateTime cancelledAt, Connection conn)
             throws PersistenceException;
+
+    void addRefund(int rentalId, BigDecimal usageAmount, BigDecimal depositAmount, Connection conn);
+
+    List<RefundDto> findPendingRefunds(Connection conn);
+
+    Optional<RefundDto> findPendingRefund(int rentalId, Connection conn);
+
+    int approveRefund(int rentalId, int employeeId, LocalDateTime approvedAt, Connection conn);
 }

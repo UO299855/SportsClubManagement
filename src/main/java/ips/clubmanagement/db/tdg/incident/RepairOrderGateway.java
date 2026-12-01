@@ -26,6 +26,7 @@ public interface RepairOrderGateway {
             throws PersistenceException;
 
     Integer findFacilityId(int repairOrderId, Connection conn) throws PersistenceException;
+    Integer findIncidentId(int repairOrderId, Connection conn) throws PersistenceException;
 
     List<OpenOrderDto> findOpenByIncident(int incidentId, Connection conn) throws PersistenceException;
 

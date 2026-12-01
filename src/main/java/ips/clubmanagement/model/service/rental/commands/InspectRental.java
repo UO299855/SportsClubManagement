@@ -10,6 +10,7 @@ import ips.clubmanagement.model.entity.rental.RentalStatus;
 import ips.clubmanagement.model.service.command.Command;
 
 import java.sql.Connection;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record InspectRental(int rentalId, boolean goodCondition, int inspectedByEmployeeId)
@@ -49,10 +50,15 @@ public record InspectRental(int rentalId, boolean goodCondition, int inspectedBy
         }
 
         String inspectionResult = goodCondition ? InspectionResult.GOOD.name() : InspectionResult.BAD.name();
-        String depositStatus = goodCondition ? DepositStatus.NOT_CHARGED.name() : DepositStatus.CHARGED.name();
+        boolean depositCharged = DepositStatus.CHARGED.name().equals(rental.depositStatus());
+        String depositStatus = goodCondition && !depositCharged
+                ? DepositStatus.NOT_CHARGED.name() : DepositStatus.CHARGED.name();
         if (rentals.completeInspection(rentalId, inspectionResult, depositStatus,
                 inspectedByEmployeeId, now, conn) != 1) {
             throw new BusinessException("No se ha podido registrar la inspección.");
+        }
+        if (goodCondition && depositCharged) {
+            rentals.addRefund(rentalId, BigDecimal.ZERO, rental.depositAmount(), conn);
         }
         return null;
     }

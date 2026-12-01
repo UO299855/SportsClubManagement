@@ -241,7 +241,7 @@ class TestHU36870CancelarReservas {
         int affected = book(POOL, start, 1);
         LocalDateTime now = LocalDateTime.now();
         sql("UPDATE reservation SET start_datetime=? WHERE id=?", now.minusMinutes(10), affected);
-        int orderId = repair(POOL, now.minusMinutes(5), "1");
+        int orderId = repair(POOL, now.plusMinutes(1), "1");
         assertEquals(0, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id=?", affected));
         assertEquals(1, count("SELECT COUNT(*) FROM reservation_cancellation WHERE repair_order_id=?", orderId));
         assertEquals(1, count("SELECT COUNT(*) FROM voucher_use WHERE reservation_id=? AND refunded_at IS NOT NULL", affected));
@@ -282,7 +282,10 @@ class TestHU36870CancelarReservas {
 
     @Test
     void overdueOrderKeepsFacilityUnavailableUntilItIsClosed() throws Exception {
-        repair(POOL, LocalDateTime.now().minusWeeks(5), "1");
+        int orderId = repair(POOL, start, "1");
+        LocalDateTime oldStart = LocalDateTime.now().minusWeeks(5);
+        sql("UPDATE repair_order SET starts_at=?, estimated_end_at=? WHERE id=?",
+                oldStart, oldStart.plusHours(1), orderId);
         assertFalse(new IsTimeSlotFree(POOL, start, 1).execute(conn));
         assertThrows(BusinessException.class, () -> book(POOL, start, 1));
         assertEquals(1, new ResolveDueRepairOrders().execute(conn));

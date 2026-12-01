@@ -7,4 +7,6 @@ public interface AuditableScreen {
     void updateInfo(LocalDate start, LocalDate end);
     JPanel getCenterPanel();
     String getScreenTitle();
+    String getResultsFolderName();
+    Object getResults();
 }

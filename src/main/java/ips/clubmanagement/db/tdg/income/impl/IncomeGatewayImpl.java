@@ -3,7 +3,6 @@ package ips.clubmanagement.db.tdg.income.impl;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.tdg.income.IncomeGateway;
 import ips.clubmanagement.db.util.PropertiesUtil;
-
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.List;
@@ -38,4 +37,5 @@ public class IncomeGatewayImpl implements IncomeGateway {
                 conn,
                 foreseenId);
     }
+
 }

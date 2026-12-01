@@ -55,10 +55,11 @@ public class ForeseenIncomeDetailPanel extends JPanel {
         subtitleLabel.setText("Registrado el " + IncomeFormats.dateTime(income.createdAt())
                 + " · Entidad #" + income.entityId());
         summaryLabel.setText("Previsto: " + IncomeFormats.money(income.amount())
-                + "   |   Cobrado: " + IncomeFormats.money(row.collected())
-                + "   |   Pendiente: " + IncomeFormats.money(row.pending()));
+                + "   |   Realizado: " + IncomeFormats.money(row.collected())
+                + "   |   Diferencia: " + IncomeFormats.money(row.pending()));
         progressBar.setValue(row.collectedPercentage());
-        progressBar.setString(row.collectedPercentage() + "% cobrado");
+        progressBar.setString(row.collectedPercentage() + "% realizado"
+                + (row.pending().signum() < 0 ? " (supera lo previsto)" : ""));
 
         renderTimeline(income.incomeMade());
         cardLayout.show(this, CARD_CONTENT);

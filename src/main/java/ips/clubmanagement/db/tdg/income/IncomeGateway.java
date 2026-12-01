@@ -1,7 +1,5 @@
 package ips.clubmanagement.db.tdg.income;
 
-import ips.clubmanagement.model.entity.income.ForeseenIncome;
-
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.LocalDate;
@@ -28,4 +26,5 @@ public interface IncomeGateway {
 
     List<ForeseenIncomeDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn);
     List<IncomeMadeDto> findMade(int foreseenId, Connection conn);
+
 }

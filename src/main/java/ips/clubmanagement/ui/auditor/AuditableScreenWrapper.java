@@ -7,6 +7,7 @@ import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
 import ips.clubmanagement.ui.util.ComboUtil;
+import ips.clubmanagement.ui.util.GbcUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,6 +20,7 @@ public class AuditableScreenWrapper extends AbstractTerminalScreen<Auditor> {
     private JComboBox<Periodicity> periodicityCombo;
     private ThemeAwareDatePicker datePicker;
     private JPanel contentPanel;
+    private JButton serializeButton;
 
     public AuditableScreenWrapper(HostPanel<Auditor> hostPanel, AuditableScreen screen) {
         super(hostPanel);
@@ -41,6 +43,7 @@ public class AuditableScreenWrapper extends AbstractTerminalScreen<Auditor> {
         contentPanel = new JPanel(new BorderLayout());
         contentPanel.add(getPanelNorth(), BorderLayout.NORTH);
         contentPanel.add(screen.getCenterPanel(), BorderLayout.CENTER);
+        contentPanel.add(getPanelSouth(), BorderLayout.SOUTH);
         return this.contentPanel;
     }
 
@@ -89,7 +92,44 @@ public class AuditableScreenWrapper extends AbstractTerminalScreen<Auditor> {
         );
         periodicityCombo = ComboUtil.comboFromValues(values);
         ComboUtil.setComboBoxDisplay(periodicityCombo, Periodicity::getDisplayName);
-        ComboUtil.onSelect(periodicityCombo, e -> onPeriodDateChange());
+        ComboUtil.onSelect(periodicityCombo, e -> {
+            onPeriodDateChange();
+            getSerializeButton().setEnabled(true);
+        });
         return this.periodicityCombo;
+    }
+
+    private JPanel getPanelSouth() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.add(
+            new JLabel(),
+            GbcUtil.hSplit(0.9,0,0)
+        );
+        panel.add(
+            getSerializeButton(),
+            GbcUtil.hSplit(.0,0,1)
+        );
+        return panel;
+    }
+
+    private JButton getSerializeButton() {
+        if(this.serializeButton != null) return this.serializeButton;
+        this.serializeButton = new JButton("Descargar resultados");
+        this.serializeButton.setEnabled(false);
+        this.serializeButton.addActionListener(
+                e -> serializeResults()
+        );
+        return this.serializeButton;
+    }
+
+    private void serializeResults() {
+        this.serializeButton.setEnabled(false);
+
+        AuditSerializationWorker worker = new AuditSerializationWorker(
+                screen.getResults(),
+                screen.getResultsFolderName()
+        );
+        AuditSerializationDialog.show(hostPanel.getParentWindow(), worker);
+        this.serializeButton.setEnabled(true);
     }
 }
