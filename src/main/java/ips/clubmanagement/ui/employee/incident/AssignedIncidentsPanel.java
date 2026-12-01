@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui.employee.incident;
 
+import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
@@ -10,6 +11,7 @@ import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.RepairSchedule;
 
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 import ips.clubmanagement.ui.util.ColorUtil;
 
@@ -17,16 +19,17 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoUnit;
 import java.io.Serial;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
@@ -543,42 +546,75 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
             return;
         }
         String title = "Emitir orden de reparación";
-        String startInput = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
-                "Fecha y hora de inicio (dd/MM/aaaa HH:mm):", title, JOptionPane.QUESTION_MESSAGE);
-        if (startInput == null) {
-            return;
+        LocalDateTime initial = LocalDateTime.now().plusMinutes(1).truncatedTo(ChronoUnit.MINUTES);
+        DatePickerSettings settings = new DatePickerSettings(Locale.forLanguageTag("es"));
+        settings.setFormatForDatesCommonEra("dd/MM/yyyy");
+        settings.setAllowEmptyDates(false);
+        settings.setAllowKeyboardEditing(false);
+        ThemeAwareDatePicker datePicker = new ThemeAwareDatePicker(settings);
+        settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
+        datePicker.setDate(initial.toLocalDate());
+
+        JComboBox<String> hourPicker = new JComboBox<>();
+        JComboBox<String> minutePicker = new JComboBox<>();
+        for (int hour = 0; hour < 24; hour++) {
+            hourPicker.addItem(String.format("%02d", hour));
         }
-        LocalDateTime startsAt;
-        try {
-            startsAt = LocalDateTime.parse(startInput.trim(),
-                    DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT));
-        } catch (DateTimeParseException e) {
-            showError("Introduce una fecha y hora válidas con el formato dd/MM/aaaa HH:mm.");
-            return;
+        for (int minute = 0; minute < 60; minute++) {
+            minutePicker.addItem(String.format("%02d", minute));
         }
-        String input = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
-                "Incidencia #" + incidentId + " · Horas-hombre estimadas (por ejemplo, 2,5)",
-                title, JOptionPane.QUESTION_MESSAGE);
-        if (input == null) {
-            return;
-        }
-        BigDecimal hours;
-        try {
-            hours = new BigDecimal(input.trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
-            showError("Introduce un número de horas válido.");
-            return;
-        }
-        try {
-            int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), startsAt, hours);
-            String estimatedEnd = RepairSchedule.estimatedEnd(startsAt, hours)
-                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss"));
-            JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
-                    "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId
-                            + ".\nFin estimado: " + estimatedEnd,
-                    title, JOptionPane.INFORMATION_MESSAGE);
-        } catch (RuntimeException e) {
-            showError(e.getMessage());
+        hourPicker.setSelectedIndex(initial.getHour());
+        minutePicker.setSelectedIndex(initial.getMinute());
+        JPanel timePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        timePanel.add(hourPicker);
+        timePanel.add(new JLabel(" : "));
+        timePanel.add(minutePicker);
+
+        JTextField hoursField = new JTextField();
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Fecha de inicio:"));
+        form.add(datePicker);
+        form.add(new JLabel("Hora de inicio:"));
+        form.add(timePanel);
+        form.add(new JLabel("Horas-hombre estimadas:"));
+        form.add(hoursField);
+
+        while (true) {
+            int choice = JOptionPane.showConfirmDialog(hostPanel.getParentWindow(), form,
+                    title + " · Incidencia #" + incidentId, JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+            if (choice != JOptionPane.OK_OPTION) {
+                return;
+            }
+            if (datePicker.getDate() == null) {
+                showError("Selecciona una fecha de inicio.");
+                continue;
+            }
+            LocalDateTime startsAt = datePicker.getDate().atTime(hourPicker.getSelectedIndex(),
+                    minutePicker.getSelectedIndex());
+            if (!startsAt.isAfter(LocalDateTime.now())) {
+                showError("El inicio de la reparación debe ser posterior al momento actual.");
+                continue;
+            }
+            BigDecimal hours;
+            try {
+                hours = new BigDecimal(hoursField.getText().trim().replace(',', '.'));
+            } catch (NumberFormatException e) {
+                showError("Introduce un número de horas válido.");
+                continue;
+            }
+            try {
+                int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), startsAt, hours);
+                String estimatedEnd = RepairSchedule.estimatedEnd(startsAt, hours)
+                        .format(DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss"));
+                JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
+                        "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId
+                                + ".\nFin estimado: " + estimatedEnd,
+                        title, JOptionPane.INFORMATION_MESSAGE);
+                return;
+            } catch (RuntimeException e) {
+                showError(e.getMessage());
+            }
         }
     }
 

@@ -2273,3 +2273,194 @@ DROP TABLE hu70_cases;
 DROP TABLE hu70_clock;
 DROP TABLE hu70_members;
 COMMIT;
+
+-- Escenarios de demostración HU 36874.
+INSERT INTO facility (name, type, team_id, capacity) VALUES
+    ('HU74 Emision', 'GYM', 1, 30),
+    ('HU74 Ampliacion', 'GYM', 1, 30),
+    ('HU74 Alquiler', 'GYM', 1, 30),
+    ('HU74 Intervalos', 'GYM', 1, 30),
+    ('HU74 Cierre anticipado', 'GYM', 1, 30),
+    ('HU74 Reasignacion', 'GYM', 1, 30),
+    ('HU74 Pendiente respuesta', 'GYM', 1, 30),
+    ('HU74 Sin asignar', 'GYM', 1, 30),
+    ('HU74 Incidencia cerrada', 'GYM', 1, 30),
+    ('HU74 Orden cerrada', 'GYM', 1, 30),
+    ('HU74 Cierre automatico', 'GYM', 1, 30),
+    ('HU74 Horario apertura', 'GYM', 1, 30),
+    ('HU74 Actividad en curso', 'GYM', 1, 30);
+
+CREATE LOCAL TEMPORARY TABLE hu74_members (nif VARCHAR(20), name VARCHAR(100));
+INSERT INTO hu74_members VALUES
+    ('HU74-EMISION', 'HU74 Socio emision'),
+    ('HU74-AMPLIA', 'HU74 Socio ampliacion'),
+    ('HU74-CIERRE', 'HU74 Socio cierre anticipado'),
+    ('HU74-HUECO', 'HU74 Socio intervalos libres'),
+    ('HU74-CURSO', 'HU74 Socio actividad en curso');
+
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
+SELECT name, DATE '1995-01-15', FALSE, 'ES9121000418450200051332', nif, TRUE,
+       DATEADD('DAY', -45, CURRENT_TIMESTAMP) FROM hu74_members;
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -30, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM hu74_members hm JOIN club_member m ON m.nif = hm.nif
+JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5;
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM hu74_members hm JOIN club_member m ON m.nif = hm.nif
+JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5;
+
+CREATE LOCAL TEMPORARY TABLE hu74_clock AS
+SELECT DATEADD('DAY', 15 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP)) AS monday,
+    DATEADD('DAY', CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 1 THEN -2 ELSE -1 END,
+            CAST(CURRENT_DATE AS TIMESTAMP)) AS last_open_day,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '19:56'
+         THEN DATEADD('MINUTE', 1, LOCALTIMESTAMP)
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 6
+                         AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '19:56' THEN 2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN 1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN 0
+                    ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS automatic_start,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '19:55'
+         THEN DATE_TRUNC('HOUR', LOCALTIMESTAMP)
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 6
+                         AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '19:55' THEN 2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN 1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN 0
+                    ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS ongoing_start;
+
+CREATE LOCAL TEMPORARY TABLE hu74_incidents (facility_name VARCHAR(100), description VARCHAR(100), status VARCHAR(30), assignee VARCHAR(30));
+INSERT INTO hu74_incidents VALUES
+    ('HU74 Emision', 'HU74 emitir: reserva y cursillo', 'ASSIGNED', 'Ana'),
+    ('HU74 Ampliacion', 'HU74 ampliar: reserva cursillo y alquiler', 'ASSIGNED', 'Ana'),
+    ('HU74 Alquiler', 'HU74 emitir: alquiler a terceros', 'ASSIGNED', 'Ana'),
+    ('HU74 Intervalos', 'HU74 intervalos: primera incidencia', 'ASSIGNED', 'Ana'),
+    ('HU74 Intervalos', 'HU74 intervalos: segunda incidencia', 'ASSIGNED', 'Ana'),
+    ('HU74 Cierre anticipado', 'HU74 cerrar sin recuperar cancelaciones', 'ASSIGNED', 'Ana'),
+    ('HU74 Reasignacion', 'HU74 reasignar orden abierta a Bruno', 'ASSIGNED', 'Ana'),
+    ('HU74 Pendiente respuesta', 'HU74 emitir pendiente de respuesta', 'PENDING_REPLY', 'Ana'),
+    ('HU74 Sin asignar', 'HU74 incidencia abierta sin responsable', 'OPEN', NULL),
+    ('HU74 Incidencia cerrada', 'HU74 incidencia cerrada', 'CLOSED', 'Ana'),
+    ('HU74 Orden cerrada', 'HU74 emitir tras orden cerrada', 'ASSIGNED', 'Ana'),
+    ('HU74 Cierre automatico', 'HU74 cierre automatico', 'ASSIGNED', 'Ana'),
+    ('HU74 Horario apertura', 'HU74 calcular horario de apertura', 'ASSIGNED', 'Ana'),
+    ('HU74 Actividad en curso', 'HU74 reparar actividad comenzada', 'ASSIGNED', 'Ana');
+
+INSERT INTO incident (facility_id, creator_id, assignee_id, type, status, description, created_at)
+SELECT f.id, creator.id, assignee.id, 'FACILITIES', h.status, h.description, DATEADD('DAY', -10, CURRENT_TIMESTAMP)
+FROM hu74_incidents h JOIN facility f ON f.name = h.facility_name
+JOIN employee creator ON creator.name = 'Ana' AND creator.role = 'EMPLOYEE'
+LEFT JOIN employee assignee ON assignee.name = h.assignee AND assignee.role = 'EMPLOYEE';
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'ASSIGNMENT', NULL, CAST(i.assignee_id AS VARCHAR), i.created_at
+FROM incident i JOIN hu74_incidents h ON h.description = i.description WHERE i.assignee_id IS NOT NULL;
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'STATUS', 'OPEN', i.status, i.created_at
+FROM incident i JOIN hu74_incidents h ON h.description = i.description WHERE i.status <> 'OPEN';
+
+CREATE LOCAL TEMPORARY TABLE hu74_reservations (nif VARCHAR(20), facility_name VARCHAR(100), start_at TIMESTAMP);
+INSERT INTO hu74_reservations
+SELECT t.nif, t.facility_name, DATEADD('HOUR', t.start_hour, c.monday)
+FROM hu74_clock c CROSS JOIN (VALUES
+    ('HU74-EMISION', 'HU74 Emision', 10),
+    ('HU74-AMPLIA', 'HU74 Ampliacion', 10),
+    ('HU74-CIERRE', 'HU74 Cierre anticipado', 10)
+) t(nif, facility_name, start_hour);
+INSERT INTO hu74_reservations SELECT 'HU74-CURSO', 'HU74 Actividad en curso', ongoing_start FROM hu74_clock;
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id, h.start_at, 1, m.id FROM hu74_reservations h
+JOIN facility f ON f.name = h.facility_name JOIN club_member m ON m.nif = h.nif;
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM hu74_reservations h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = h.facility_name
+JOIN reservation r ON r.facility_id = f.id AND r.organizer_member_id = m.id AND r.start_datetime = h.start_at
+WHERE h.nif <> 'HU74-CIERRE';
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at, refunded_at)
+SELECT v.id, f.id, r.id, m.id, DATEADD('DAY', -7, CURRENT_TIMESTAMP),
+       CASE WHEN h.nif = 'HU74-CIERRE' THEN CURRENT_TIMESTAMP ELSE NULL END
+FROM hu74_reservations h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = h.facility_name
+JOIN reservation r ON r.facility_id = f.id AND r.organizer_member_id = m.id AND r.start_datetime = h.start_at
+JOIN voucher_purchase vp ON vp.member_id = m.id JOIN voucher v ON v.purchase_id = vp.id
+JOIN voucher_type vt ON vt.id = v.voucher_type_id AND vt.facility_type = f.type;
+
+INSERT INTO course (name, sport, description, start_date, end_date, monday, tuesday, wednesday,
+                    thursday, friday, saturday, start_time, end_time, max_places, trainer_id, facility_id)
+SELECT t.name, 'Entrenamiento funcional', 'HU74 sesión afectada por reparación', CAST(c.monday AS DATE),
+       CAST(c.monday AS DATE), TRUE, FALSE, FALSE, FALSE, FALSE, FALSE,
+       t.start_time, t.end_time, 1, e.id, f.id
+FROM hu74_clock c CROSS JOIN (VALUES
+    ('HU74 Cursillo emision', 'HU74 Emision', TIME '12:00', TIME '13:00'),
+    ('HU74 Cursillo ampliacion', 'HU74 Ampliacion', TIME '11:00', TIME '12:00')
+) t(name, facility_name, start_time, end_time)
+JOIN facility f ON f.name = t.facility_name
+JOIN employee e ON e.name = 'Entrenadora HU70' AND e.role = 'TRAINER';
+
+INSERT INTO facility_rental (facility_id, external_customer_id, created_by_employee_id,
+    start_datetime, end_datetime, usage_price, compensation_amount, single_use_price, deposit_amount, status, deposit_status)
+SELECT f.id, ec.id, admin.id, DATEADD('DAY', t.day_offset, c.monday),
+       DATEADD('SECOND', -1, DATEADD('DAY', t.day_offset + 1, c.monday)),
+       600, 0, 2, 300, 'CONFIRMED', 'CHARGED'
+FROM hu74_clock c CROSS JOIN (VALUES ('HU74 Alquiler', 2), ('HU74 Ampliacion', 1)) t(facility_name, day_offset)
+JOIN facility f ON f.name = t.facility_name
+JOIN external_customer ec ON ec.tax_id = 'B12345678'
+JOIN employee admin ON admin.name = 'Administrador' AND admin.role = 'ADMIN';
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours)
+SELECT i.id, i.assignee_id, DATEADD('DAY', -1, CURRENT_TIMESTAMP),
+       DATEADD('HOUR', t.start_hour, DATEADD('DAY', t.day_offset, c.monday)),
+       DATEADD('MINUTE', t.end_minute, DATEADD('DAY', t.day_offset, c.monday)), t.hours
+FROM hu74_clock c CROSS JOIN (VALUES
+    ('HU74 ampliar: reserva cursillo y alquiler', 0, 8, 570, 1.00),
+    ('HU74 intervalos: primera incidencia', 1, 10, 660, 1.00),
+    ('HU74 intervalos: segunda incidencia', 1, 13, 840, 1.00),
+    ('HU74 cerrar sin recuperar cancelaciones', 0, 8, 720, 4.00),
+    ('HU74 reasignar orden abierta a Bruno', 2, 8, 600, 2.00)
+) t(description, day_offset, start_hour, end_minute, hours)
+JOIN incident i ON i.description = t.description;
+
+INSERT INTO repair_order_extension (repair_order_id, created_by_employee_id, created_at, additional_person_hours)
+SELECT ro.id, ro.created_by_employee_id, DATEADD('HOUR', -12, CURRENT_TIMESTAMP), 0.50
+FROM repair_order ro JOIN incident i ON i.id = ro.incident_id
+WHERE i.description = 'HU74 ampliar: reserva cursillo y alquiler';
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours)
+SELECT i.id, i.assignee_id, CURRENT_TIMESTAMP, c.automatic_start, DATEADD('MINUTE', 3, c.automatic_start), 0.05
+FROM incident i CROSS JOIN hu74_clock c WHERE i.description = 'HU74 cierre automatico';
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours, completed_at)
+SELECT i.id, i.assignee_id, DATEADD('MINUTE', 470, c.last_open_day), DATEADD('HOUR', 8, c.last_open_day),
+       DATEADD('HOUR', 10, c.last_open_day), 2.00, DATEADD('HOUR', 9, c.last_open_day)
+FROM incident i CROSS JOIN hu74_clock c WHERE i.description = 'HU74 emitir tras orden cerrada';
+
+INSERT INTO reservation_cancellation (reservation_id, member_id, reason, status, requested_at, resolved_at, repair_order_id)
+SELECT r.id, m.id, 'MAINTENANCE', 'COMPLETED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ro.id
+FROM hu74_reservations h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = h.facility_name
+JOIN reservation r ON r.facility_id = f.id AND r.organizer_member_id = m.id AND r.start_datetime = h.start_at
+JOIN incident i ON i.facility_id = f.id AND i.description = 'HU74 cerrar sin recuperar cancelaciones'
+JOIN repair_order ro ON ro.incident_id = i.id WHERE h.nif = 'HU74-CIERRE';
+
+INSERT INTO voucher_compensation (cancellation_id, voucher_id)
+SELECT rc.id, vu.voucher_id FROM reservation_cancellation rc
+JOIN voucher_use vu ON vu.reservation_id = rc.reservation_id AND vu.member_id = rc.member_id
+JOIN club_member m ON m.id = rc.member_id WHERE m.nif = 'HU74-CIERRE' AND rc.reason = 'MAINTENANCE';
+
+DROP TABLE hu74_reservations;
+DROP TABLE hu74_incidents;
+DROP TABLE hu74_clock;
+DROP TABLE hu74_members;
+COMMIT;
