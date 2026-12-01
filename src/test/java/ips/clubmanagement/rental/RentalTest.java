@@ -208,7 +208,7 @@ class RentalTest {
                 + "AND deposit_status = 'NOT_CHARGED' AND cancellation_reference_id = ?", rentalId, repairId));
         assertRentalMovements(rentalId, new BigDecimal("608.00"), BigDecimal.ZERO);
         var audited = new FindInInterval(LocalDate.now(), LocalDate.now()).execute(conn).stream()
-                .filter(income -> income.type() == IncomeType.REPAIR_RENTAL && income.entityId() == rentalId)
+                .filter(income -> income.type() == IncomeType.THIRD_PARTY_RENTAL && income.entityId() == rentalId)
                 .findFirst().orElseThrow();
         assertEquals(0, audited.amount().compareTo(BigDecimal.ZERO));
         assertEquals(2, audited.incomeMade().size());

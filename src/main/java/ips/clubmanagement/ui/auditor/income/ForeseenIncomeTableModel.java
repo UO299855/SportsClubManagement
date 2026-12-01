@@ -12,7 +12,7 @@ final class ForeseenIncomeTableModel extends AbstractTableModel {
     static final int COLUMN_PENDING = 4;
 
     private static final String[] COLUMN_NAMES = {
-            "Fecha creación", "Tipo", "Importe previsto", "Cobrado", "Pendiente"
+            "Fecha creacion", "Tipo", "Importe previsto", "Realizado", "Diferencia"
     };
 
     private List<IncomeAuditRow> rows = List.of();

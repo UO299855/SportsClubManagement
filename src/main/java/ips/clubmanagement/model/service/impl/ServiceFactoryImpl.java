@@ -15,6 +15,8 @@ import ips.clubmanagement.model.service.leave_request.LeaveRequestService;
 import ips.clubmanagement.model.service.leave_request.impl.LeaveRequestServiceImpl;
 import ips.clubmanagement.model.service.member.MemberService;
 import ips.clubmanagement.model.service.member.impl.MemberServiceImpl;
+import ips.clubmanagement.model.service.member.auditing.MemberDataAuditingService;
+import ips.clubmanagement.model.service.member.auditing.impl.MemberDataAuditingServiceImpl;
 import ips.clubmanagement.model.service.notification.NotificationService;
 import ips.clubmanagement.model.service.notification.impl.NotificationServiceImpl;
 import ips.clubmanagement.model.service.receipt.ReceiptBatchService;
@@ -72,6 +74,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
     private final MemberService memberService =
             new MemberServiceImpl();
+
+    private final MemberDataAuditingService memberDataAuditingService =
+            new MemberDataAuditingServiceImpl();
 
     private final ReceiptService receiptService =
             new ReceiptServiceImpl();
@@ -153,6 +158,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
     @Override
     public MemberService createMemberService() {
         return this.memberService;
+    }
+
+    @Override
+    public MemberDataAuditingService createMemberDataAuditingService() {
+        return this.memberDataAuditingService;
     }
 
     @Override
