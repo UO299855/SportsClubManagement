@@ -86,6 +86,13 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         });
         addDetailsListener(pendingTable);
         addDetailsListener(resolvedTable);
+        JButton view = new JButton("Ver solicitud");
+        view.setEnabled(false);
+        pendingTable.getSelectionModel().addListSelectionListener(event ->
+                view.setEnabled(pendingTable.getSelectedRow() >= 0 || resolvedTable.getSelectedRow() >= 0));
+        resolvedTable.getSelectionModel().addListSelectionListener(event ->
+                view.setEnabled(pendingTable.getSelectedRow() >= 0 || resolvedTable.getSelectedRow() >= 0));
+        view.addActionListener(event -> showDetails(pendingTable.getSelectedRow() >= 0 ? pendingTable : resolvedTable));
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton accept = new JButton("Aceptar");
         JButton reject = new JButton("Rechazar");
@@ -99,6 +106,7 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         });
         accept.addActionListener(event -> resolve(true));
         reject.addActionListener(event -> resolve(false));
+        actions.add(view);
         actions.add(accept);
         actions.add(reject);
         centerPanel.add(actions, BorderLayout.SOUTH);
@@ -152,7 +160,8 @@ public class ModificationRequestsPanel extends AbstractTerminalScreen<Employee> 
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
-                if (event.getButton() == MouseEvent.BUTTON1 && table.rowAtPoint(event.getPoint()) >= 0)
+                if (event.getButton() == MouseEvent.BUTTON1 && event.getClickCount() == 2
+                        && table.rowAtPoint(event.getPoint()) >= 0)
                     showDetails(table);
             }
         });

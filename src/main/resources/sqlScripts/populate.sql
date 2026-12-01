@@ -2467,7 +2467,7 @@ COMMIT;
 
 -- Socio con datos relacionados para probar la consulta y exportacion de datos.
 INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
-VALUES ('Bruno Martín', '1995-01-15', FALSE, 'ES9121000418450200051332', '11223344B', TRUE,
+VALUES ('Berta García', '1995-01-15', FALSE, 'ES9121000418450200051332', '11223344B', TRUE,
         DATEADD('MONTH', -3, CURRENT_TIMESTAMP));
 
 INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
