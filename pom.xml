@@ -40,7 +40,7 @@
 		<dependency>
 			<groupId>org.openjfx</groupId>
 			<artifactId>javafx-web</artifactId>
-			<version>17.0.21</version>
+			<version>27.0.1.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.openjfx</groupId>
