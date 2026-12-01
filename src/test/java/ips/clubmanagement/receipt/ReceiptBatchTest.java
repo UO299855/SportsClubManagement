@@ -428,8 +428,8 @@ class ReceiptBatchTest {
                 RunScript.execute(populateConn, populate);
             }
 
-            assertEquals(11L, countOn(populateConn, "SELECT COUNT(*) FROM receipt"));
-            assertEquals(15L, countOn(populateConn, "SELECT COUNT(*) FROM receipt_course"));
+            assertEquals(12L, countOn(populateConn, "SELECT COUNT(*) FROM receipt"));
+            assertEquals(16L, countOn(populateConn, "SELECT COUNT(*) FROM receipt_course"));
             assertEquals(4L, countOn(populateConn,
                     "SELECT COUNT(*) FROM receipt WHERE status = 'GENERATED'"));
             assertEquals(3L, countOn(populateConn,
@@ -454,7 +454,7 @@ class ReceiptBatchTest {
                     ),
                     populateConn
             );
-            assertTrue(newReceiptId > 11);
+            assertTrue(newReceiptId > 12);
         }
     }
 

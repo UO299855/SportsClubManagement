@@ -20,7 +20,8 @@ public class FindEnrolledMembers implements Command<List<Member>> {
     public List<Member> execute(Connection conn) {
         List<Integer> memberIds = Factories.persistence.createInscriptionGateway().findByCourse(courseId, conn).stream()
                 .map(inscription -> inscription.memberId()).distinct().toList();
-        return Factories.persistence.createMemberGateway().findByIds(memberIds, conn).stream()
+        return Factories.persistence.createMemberGateway().findAll(conn).stream()
+                .filter(member -> memberIds.contains(member.id()))
                 .map(MemberCreator::fromDto).toList();
     }
 }

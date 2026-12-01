@@ -13,6 +13,7 @@ public class MemberCreator {
     private boolean largeFamily;
     private String iban;
     private String nif;
+    private boolean active = true;
 
     public static Member fromDto(MemberDto dto) {
         return new MemberCreator()
@@ -22,6 +23,7 @@ public class MemberCreator {
                 .withLargeFamily(dto.largeFamily())
                 .withIban(dto.iban())
                 .withNif(dto.nif())
+                .withActive(dto.isActive())
                 .build();
     }
 
@@ -55,6 +57,11 @@ public class MemberCreator {
         return this;
     }
 
+    public MemberCreator withActive(boolean active) {
+        this.active = active;
+        return this;
+    }
+
     public Member build() {
         Member member = new Member();
         member.setId(this.id);
@@ -63,6 +70,7 @@ public class MemberCreator {
         member.setName(this.name);
         member.setIban(this.iban);
         member.setNif(this.nif);
+        member.setActive(this.active);
         return member;
     }
 }

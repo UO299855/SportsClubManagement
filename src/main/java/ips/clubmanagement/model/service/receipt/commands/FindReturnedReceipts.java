@@ -66,6 +66,9 @@ public class FindReturnedReceipts implements Command<List<ReturnedReceipt>> {
 
         List<ReturnedReceipt> returned = new ArrayList<>();
         for (ReceiptDto receipt : allReceipts) {
+            if (!memberNames.containsKey(receipt.memberId())) {
+                continue;
+            }
             if (!ReceiptStatus.RETURNED.name().equals(receipt.status())) {
                 continue;
             }

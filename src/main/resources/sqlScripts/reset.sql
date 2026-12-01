@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS facility_rental_refund;
 DROP TABLE IF EXISTS facility_rental;
 DROP TABLE IF EXISTS external_customer;
 DROP TABLE IF EXISTS data_deletion_request;
+DROP TABLE IF EXISTS data_deletion_request;
 DROP TABLE IF EXISTS data_rectification_change;
 DROP TABLE IF EXISTS data_rectification_request;
 DROP TABLE IF EXISTS voucher_compensation;
@@ -102,6 +103,7 @@ CREATE TABLE club_member (
                              large_family BOOLEAN NOT NULL DEFAULT FALSE,
                              iban VARCHAR(34),
                              nif VARCHAR(20),
+                             is_active BOOLEAN NOT NULL DEFAULT TRUE,
                              data_terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
                              created_at TIMESTAMP DEFAULT NOW()
 );

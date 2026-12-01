@@ -13,3 +13,7 @@ CREATE TRIGGER trg_voucher_purchase AFTER INSERT ON voucher_purchase
 DROP TRIGGER IF EXISTS trg_facility_rental_income;
 CREATE TRIGGER trg_facility_rental_income AFTER INSERT, UPDATE ON facility_rental
     FOR EACH ROW CALL "ips.clubmanagement.db.trigger.income.FacilityRentalIncomeTrigger";
+
+DROP TRIGGER IF EXISTS trg_facility_rental_refund_income;
+CREATE TRIGGER trg_facility_rental_refund_income AFTER UPDATE ON facility_rental_refund
+    FOR EACH ROW CALL "ips.clubmanagement.db.trigger.income.FacilityRentalRefundTrigger";

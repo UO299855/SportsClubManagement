@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui.employee.incident;
 
+import com.github.lgooddatepicker.components.DatePickerSettings;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentCommentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
@@ -10,6 +11,7 @@ import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.RepairSchedule;
 
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
+import ips.clubmanagement.ui.component.ThemeAwareDatePicker;
 import ips.clubmanagement.ui.employee.EmployeePanel;
 import ips.clubmanagement.ui.util.ColorUtil;
 
@@ -17,16 +19,17 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoUnit;
 import java.io.Serial;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
@@ -37,6 +40,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
     private JButton btnClose;
     private JButton btnIssueRepairOrder;
+    private JButton btnViewRepairOrder;
     private JButton btnExtendRepairOrder;
     private JButton btnCloseRepairOrder;
     private JButton btnRequestDetails;
@@ -139,12 +143,15 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         btnIssueRepairOrder = new JButton("Emitir orden de reparación");
         btnIssueRepairOrder.addActionListener(e -> issueRepairOrder());
+        btnViewRepairOrder = new JButton("Ver orden");
+        btnViewRepairOrder.addActionListener(e -> showRepairOrder());
         btnExtendRepairOrder = new JButton("Ampliar orden");
         btnExtendRepairOrder.addActionListener(e -> extendRepairOrder());
         btnCloseRepairOrder = new JButton("Cerrar orden");
         btnCloseRepairOrder.addActionListener(e -> closeRepairOrder());
         JPanel incidentActions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
         incidentActions.add(btnIssueRepairOrder);
+        incidentActions.add(btnViewRepairOrder);
         incidentActions.add(btnExtendRepairOrder);
         incidentActions.add(btnCloseRepairOrder);
         JPanel incidentsPanel = new JPanel(new BorderLayout(0, 4));
@@ -377,6 +384,15 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         btnClose.setEnabled(assigned);
         btnIssueRepairOrder.setEnabled(selectedEmployee != null && (assigned || "PENDING_REPLY".equals(status)));
+        btnViewRepairOrder.setEnabled(false);
+        if (selectedEmployee != null && selected) {
+            try {
+                btnViewRepairOrder.setEnabled(!service.findOpenRepairOrders(
+                        getSelectedIncidentId(), selectedEmployee.getId()).isEmpty());
+            } catch (RuntimeException e) {
+                showError(e.getMessage());
+            }
+        }
         btnExtendRepairOrder.setEnabled(selectedEmployee != null && selected);
         btnCloseRepairOrder.setEnabled(selectedEmployee != null && selected);
         btnRequestDetails.setEnabled(assigned);
@@ -543,40 +559,115 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
             return;
         }
         String title = "Emitir orden de reparación";
-        String startInput = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
-                "Fecha y hora de inicio (dd/MM/aaaa HH:mm):", title, JOptionPane.QUESTION_MESSAGE);
-        if (startInput == null) {
+        LocalDateTime initial = LocalDateTime.now().plusMinutes(1).truncatedTo(ChronoUnit.MINUTES);
+        DatePickerSettings settings = new DatePickerSettings(Locale.forLanguageTag("es"));
+        settings.setFormatForDatesCommonEra("dd/MM/yyyy");
+        settings.setAllowEmptyDates(false);
+        settings.setAllowKeyboardEditing(false);
+        ThemeAwareDatePicker datePicker = new ThemeAwareDatePicker(settings);
+        settings.setVetoPolicy(date -> !date.isBefore(LocalDate.now()));
+        datePicker.setDate(initial.toLocalDate());
+
+        JComboBox<String> hourPicker = new JComboBox<>();
+        JComboBox<String> minutePicker = new JComboBox<>();
+        for (int hour = 0; hour < 24; hour++) {
+            hourPicker.addItem(String.format("%02d", hour));
+        }
+        for (int minute = 0; minute < 60; minute++) {
+            minutePicker.addItem(String.format("%02d", minute));
+        }
+        hourPicker.setSelectedIndex(initial.getHour());
+        minutePicker.setSelectedIndex(initial.getMinute());
+        JPanel timePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        timePanel.add(hourPicker);
+        timePanel.add(new JLabel(" : "));
+        timePanel.add(minutePicker);
+
+        JTextField hoursField = new JTextField();
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Fecha de inicio:"));
+        form.add(datePicker);
+        form.add(new JLabel("Hora de inicio:"));
+        form.add(timePanel);
+        form.add(new JLabel("Horas-hombre estimadas:"));
+        form.add(hoursField);
+
+        while (true) {
+            int choice = JOptionPane.showConfirmDialog(hostPanel.getParentWindow(), form,
+                    title + " · Incidencia #" + incidentId, JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+            if (choice != JOptionPane.OK_OPTION) {
+                return;
+            }
+            if (datePicker.getDate() == null) {
+                showError("Selecciona una fecha de inicio.");
+                continue;
+            }
+            LocalDateTime startsAt = datePicker.getDate().atTime(hourPicker.getSelectedIndex(),
+                    minutePicker.getSelectedIndex());
+            if (!startsAt.isAfter(LocalDateTime.now())) {
+                showError("El inicio de la reparación debe ser posterior al momento actual.");
+                continue;
+            }
+            BigDecimal hours;
+            try {
+                hours = new BigDecimal(hoursField.getText().trim().replace(',', '.'));
+            } catch (NumberFormatException e) {
+                showError("Introduce un número de horas válido.");
+                continue;
+            }
+            try {
+                int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), startsAt, hours);
+                String estimatedEnd = RepairSchedule.estimatedEnd(startsAt, hours)
+                        .format(DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss"));
+                JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
+                        "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId
+                                + ".\nFin estimado: " + estimatedEnd,
+                        title, JOptionPane.INFORMATION_MESSAGE);
+                updateButtons();
+                return;
+            } catch (RuntimeException e) {
+                showError(e.getMessage());
+            }
+        }
+    }
+
+    private void showRepairOrder() {
+        Integer incidentId = getSelectedIncidentId();
+        if (incidentId == null || selectedEmployee == null) {
             return;
         }
-        LocalDateTime startsAt;
         try {
-            startsAt = LocalDateTime.parse(startInput.trim(),
-                    DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT));
-        } catch (DateTimeParseException e) {
-            showError("Introduce una fecha y hora válidas con el formato dd/MM/aaaa HH:mm.");
-            return;
-        }
-        String input = JOptionPane.showInputDialog(hostPanel.getParentWindow(),
-                "Incidencia #" + incidentId + " · Horas-hombre estimadas (por ejemplo, 2,5)",
-                title, JOptionPane.QUESTION_MESSAGE);
-        if (input == null) {
-            return;
-        }
-        BigDecimal hours;
-        try {
-            hours = new BigDecimal(input.trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
-            showError("Introduce un número de horas válido.");
-            return;
-        }
-        try {
-            int orderId = service.issueRepairOrder(incidentId, selectedEmployee.getId(), startsAt, hours);
-            String estimatedEnd = RepairSchedule.estimatedEnd(startsAt, hours)
-                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss"));
-            JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
-                    "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId
-                            + ".\nFin estimado: " + estimatedEnd,
-                    title, JOptionPane.INFORMATION_MESSAGE);
+            List<OpenOrderDto> orders = service.findOpenRepairOrders(incidentId, selectedEmployee.getId());
+            if (orders.isEmpty()) {
+                btnViewRepairOrder.setEnabled(false);
+                JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
+                        "La incidencia ya no tiene una orden abierta.",
+                        "Orden de reparación", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+
+            int modelRow = tableIncidents.convertRowIndexToModel(tableIncidents.getSelectedRow());
+            Object facility = tableModel.getValueAt(modelRow, 1);
+            DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss");
+            StringBuilder details = new StringBuilder();
+            for (OpenOrderDto order : orders) {
+                if (!details.isEmpty()) {
+                    details.append("\n\n");
+                }
+                details.append("Orden: #").append(order.id())
+                        .append("\nIncidencia: #").append(incidentId)
+                        .append("\nInstalación: ").append(facility)
+                        .append("\nEstado: Abierta")
+                        .append("\nInicio: ").append(order.startsAt() == null
+                                ? "Sin fecha" : order.startsAt().format(format))
+                        .append("\nFin estimado: ").append(order.estimatedEndAt() == null
+                                ? "Sin calcular" : order.estimatedEndAt().format(format))
+                        .append("\nDuración estimada total: ").append(order.estimatedPersonHours())
+                        .append(" horas-hombre");
+            }
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), details.toString(),
+                    "Orden de reparación", JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException e) {
             showError(e.getMessage());
         }
@@ -649,6 +740,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
             service.closeRepairOrder(orderId, selectedEmployee.getId());
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "Orden #" + orderId + " cerrada.",
                     "Cerrar orden", JOptionPane.INFORMATION_MESSAGE);
+            updateButtons();
         } catch (RuntimeException e) {
             showError(e.getMessage());
         }

@@ -81,6 +81,9 @@ public class FindReceipts implements Command<List<ReceiptView>> {
 
         List<ReceiptView> receipts = new ArrayList<>();
         for (ReceiptDto receipt : allReceipts) {
+            if (!memberNames.containsKey(receipt.memberId())) {
+                continue;
+            }
             if (memberId != null && !memberId.equals(receipt.memberId())) {
                 continue;
             }
