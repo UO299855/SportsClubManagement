@@ -56,7 +56,8 @@ public class FindReceiptBatchDetails implements Command<BatchDetails> {
         }
 
         Map<Integer, String> memberNames = new HashMap<>();
-        for (MemberDto member : Factories.persistence.createMemberGateway().findAll(conn)) {
+        for (MemberDto member : Factories.persistence.createMemberGateway().findByIds(
+                allReceipts.stream().map(ReceiptDto::memberId).distinct().toList(), conn)) {
             memberNames.put(member.id(), member.name());
         }
 

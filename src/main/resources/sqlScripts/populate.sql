@@ -2464,3 +2464,53 @@ DROP TABLE hu74_incidents;
 DROP TABLE hu74_clock;
 DROP TABLE hu74_members;
 COMMIT;
+
+-- Socio con datos relacionados para probar la consulta y exportacion de datos.
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
+VALUES ('Berta García', '1995-01-15', FALSE, 'ES9121000418450200051332', '11223344B', TRUE,
+        DATEADD('MONTH', -3, CURRENT_TIMESTAMP));
+
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT id, 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+       DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))
+FROM club_member WHERE nif = '11223344B';
+
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
+SELECT 12, id, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+       DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)), 25.00, 'ACCEPTED'
+FROM club_member WHERE nif = '11223344B';
+
+INSERT INTO receipt_course (receipt_id, course_id, amount)
+VALUES (12, 2, 25.00);
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -15, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM club_member m JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5
+WHERE m.nif = '11223344B';
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM club_member m
+JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5
+WHERE m.nif = '11223344B';
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT 4, DATEADD('HOUR', 9, CAST(DATEADD('DAY', -10, CURRENT_DATE) AS TIMESTAMP)), 1, id
+FROM club_member WHERE nif = '11223344B';
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM club_member m JOIN reservation r ON r.organizer_member_id = m.id
+WHERE m.nif = '11223344B';
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, m.id, DATEADD('DAY', -11, CURRENT_TIMESTAMP)
+FROM club_member m JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher v ON v.purchase_id = vp.id JOIN reservation r ON r.organizer_member_id = m.id
+WHERE m.nif = '11223344B';
+
+-- Solicitud pendiente fuera de plazo para probar su tramitacion.
+INSERT INTO data_deletion_request (member_id, requested_at)
+SELECT id, DATEADD('DAY', -8, CURRENT_TIMESTAMP)
+FROM club_member WHERE nif = '11223344B';
+
+COMMIT;

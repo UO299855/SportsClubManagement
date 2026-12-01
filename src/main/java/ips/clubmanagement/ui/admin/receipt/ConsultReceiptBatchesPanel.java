@@ -234,6 +234,10 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
 
     private void showDetails(BatchDetails details) {
         currentDetails = details;
+        var inactiveMembers = new ips.clubmanagement.model.service.member.DataDeletionService()
+                .findAnonymizedMemberIds();
+        var visibleReceipts = details.receipts().stream()
+                .filter(receipt -> !inactiveMembers.contains(receipt.memberId())).toList();
         detailTitleLabel.setText("Lote " + details.id());
         detailDateLabel.setText("Fecha de creación: "
                 + details.createdAt().format(DATE_TIME_FORMATTER));
@@ -245,9 +249,10 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
                 : "Respuesta del banco: " + details.bankResponseFileName());
         simulateButton.setEnabled(details.bankResponseFileName() == null
                 && !details.receipts().isEmpty()
+                && visibleReceipts.size() == details.receipts().size()
                 && details.receipts().stream()
                         .allMatch(receipt -> receipt.status() == ReceiptStatus.ISSUED));
-        detailTableModel.setRows(details.receipts());
+        detailTableModel.setRows(visibleReceipts);
         cardLayout.show(cards, DETAIL_CARD);
     }
 

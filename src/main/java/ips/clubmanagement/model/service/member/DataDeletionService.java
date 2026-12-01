@@ -11,7 +11,7 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 
 public class DataDeletionService {
-    public record Request(int id, String memberName, String nif, String requestedAt, boolean resolved) { }
+    public record Request(int id, String memberName, String nif, String requestedAt, boolean resolved, boolean overdue) { }
 
     public void create(int memberId) {
         CommandExecutor.execute(conn -> {
@@ -41,12 +41,14 @@ public class DataDeletionService {
     public List<Request> findAll() {
         return CommandExecutor.execute(conn -> {
             try (PreparedStatement statement = conn.prepareStatement(
-                    "SELECT r.id, m.name, m.nif, r.requested_at, r.resolved_at FROM data_deletion_request r "
-                    + "JOIN club_member m ON m.id = r.member_id ORDER BY r.requested_at, r.id");
+                    "SELECT r.id, m.name, m.nif, r.requested_at, r.resolved_at, "
+                    + "r.resolved_at IS NULL AND r.requested_at <= DATEADD('DAY', -7, CURRENT_TIMESTAMP) "
+                    + "FROM data_deletion_request r "
+                    + "JOIN club_member m ON m.id = r.member_id WHERE m.is_active = TRUE ORDER BY r.requested_at, r.id");
                  ResultSet rows = statement.executeQuery()) {
                 List<Request> requests = new ArrayList<>();
                 while (rows.next()) requests.add(new Request(rows.getInt(1), rows.getString(2), rows.getString(3),
-                        rows.getString(4), rows.getTimestamp(5) != null));
+                        rows.getString(4), rows.getTimestamp(5) != null, rows.getBoolean(6)));
                 return requests;
             } catch (SQLException e) { throw new PersistenceException(e); }
         });
@@ -55,7 +57,7 @@ public class DataDeletionService {
     public List<Integer> findAnonymizedMemberIds() {
         return CommandExecutor.execute(conn -> {
             try (PreparedStatement statement = conn.prepareStatement(
-                    "SELECT member_id FROM data_deletion_request WHERE resolved_at IS NOT NULL");
+                    "SELECT id FROM club_member WHERE is_active = FALSE");
                  ResultSet rows = statement.executeQuery()) {
                 List<Integer> ids = new ArrayList<>();
                 while (rows.next()) ids.add(rows.getInt(1));
@@ -76,11 +78,13 @@ public class DataDeletionService {
                 }
                 int memberId;
                 try (PreparedStatement request = conn.prepareStatement(
-                        "SELECT member_id, resolved_at FROM data_deletion_request WHERE id = ? FOR UPDATE")) {
+                        "SELECT member_id, resolved_at "
+                        + "FROM data_deletion_request WHERE id = ? FOR UPDATE")) {
                     request.setInt(1, requestId);
                     try (ResultSet row = request.executeQuery()) {
-                        if (!row.next() || row.getTimestamp(2) != null)
+                        if (!row.next() || row.getTimestamp(2) != null) {
                             throw new BusinessException("La solicitud ya no está pendiente.");
+                        }
                         memberId = row.getInt(1);
                     }
                 }
@@ -101,7 +105,7 @@ public class DataDeletionService {
                 }
                 try (PreparedStatement member = conn.prepareStatement(
                         "UPDATE club_member SET name = ?, nif = ?, birth_date = ?, iban = ?, "
-                        + "large_family = FALSE, data_terms_accepted = FALSE WHERE id = ?")) {
+                        + "large_family = FALSE, data_terms_accepted = FALSE, is_active = FALSE WHERE id = ?")) {
                     member.setString(1, maskValue(name));
                     member.setString(2, maskValue(nif));
                     member.setDate(3, birthDate == null ? null

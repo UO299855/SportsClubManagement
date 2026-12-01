@@ -25,7 +25,8 @@ public class AddMemberToCourse implements Command<Void> {
     @Override
     public Void execute(Connection conn) {
         CourseDto course = CourseInscriptionPeriod.lockCourse(courseId, conn);
-        if (Factories.persistence.createMemberGateway().findById(memberId, conn).isEmpty()) {
+        if (Factories.persistence.createMemberGateway().findById(memberId, conn)
+                .filter(member -> Boolean.TRUE.equals(member.isActive())).isEmpty()) {
             throw new BusinessException("El socio seleccionado no existe.");
         }
         InscriptionGateway gateway = Factories.persistence.createInscriptionGateway();
