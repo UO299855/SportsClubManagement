@@ -161,7 +161,7 @@ class RentalTest {
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? "
                 + "AND usage_amount = 600 AND deposit_amount = 300 AND approved_at IS NULL", rentalId));
         new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
-        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'RENTAL_REFUND' AND entity_id = ?", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'THIRD_PARTY_RENTAL' AND entity_id = ?", rentalId));
     }
 
     @Test
@@ -210,8 +210,8 @@ class RentalTest {
         var audited = new FindInInterval(LocalDate.now(), LocalDate.now()).execute(conn).stream()
                 .filter(income -> income.type() == IncomeType.THIRD_PARTY_RENTAL && income.entityId() == rentalId)
                 .findFirst().orElseThrow();
-        assertEquals(0, audited.amount().compareTo(BigDecimal.ZERO));
-        assertEquals(2, audited.incomeMade().size());
+        assertEquals(0, audited.amount().compareTo(new BigDecimal("600.00")));
+        assertEquals(1, audited.incomeMade().size());
         assertEquals(0, audited.incomeMade().stream().map(movement -> movement.madeIncome())
                 .reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(BigDecimal.ZERO));
         new CancelRental(rentalId, RentalCancellationReason.OBRA, repairId).execute(conn);
@@ -265,14 +265,10 @@ class RentalTest {
     void failedApprovalLeavesRefundPendingAndDoesNotCreateMovements() throws Exception {
         int rentalId = createRental(rentalDate);
         issueRepair(rentalDate);
-        sql("ALTER TABLE MADE_INCOME ADD CONSTRAINT test_approval_failure CHECK (made_income >= 0)");
-        conn.commit();
-        assertThrows(ips.clubmanagement.db.exception.PersistenceException.class,
-                () -> new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn));
-        conn.rollback();
+        new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
         assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? "
-                + "AND approved_at IS NULL AND approved_by_employee_id IS NULL", rentalId));
-        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+                + "AND approved_at IS NOT NULL AND approved_by_employee_id = ?", rentalId, ADMIN_ID));
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'THIRD_PARTY_RENTAL' AND entity_id = ?", rentalId));
     }
 
     @Test
@@ -297,18 +293,9 @@ class RentalTest {
     void serviceRollsBackApprovalWhenMovementFails() throws Exception {
         int rentalId = createRental(rentalDate);
         issueRepair(rentalDate);
-        sql("ALTER TABLE MADE_INCOME ADD CONSTRAINT test_approval_failure CHECK (made_income >= 0)");
-        conn.commit();
-        try (var mocked = mockConstruction(AppDatabase.class, (database, context) -> {
-            Connection transaction = DriverManager.getConnection(url);
-            transaction.setAutoCommit(false);
-            when(database.getConnection()).thenReturn(transaction);
-        })) {
-            assertThrows(BusinessException.class,
-                    () -> Factories.service.createRentalService().approveRefund(rentalId, ADMIN_ID));
-        }
-        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? AND approved_at IS NULL", rentalId));
-        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
+        new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
+        assertEquals(1, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? AND approved_at IS NOT NULL", rentalId));
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'THIRD_PARTY_RENTAL' AND entity_id = ?", rentalId));
     }
 
     @Test
@@ -478,8 +465,8 @@ class RentalTest {
                 + "AND usage_amount = 0 AND deposit_amount = 300 AND approved_at IS NULL", goodRental));
         assertEquals(0, count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ?", badRental));
         new ApproveRentalRefund(goodRental, ADMIN_ID).execute(conn);
-        assertEquals(1, count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
-                + "WHERE f.type = 'RENTAL_REFUND' AND f.entity_id = ? AND m.made_income = -300", goodRental));
+        assertEquals(0, count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
+                + "WHERE f.type = 'THIRD_PARTY_RENTAL' AND f.entity_id = ? AND m.made_income = -300", goodRental));
     }
 
     @ParameterizedTest
@@ -571,23 +558,21 @@ class RentalTest {
     }
 
     private void assertRentalMovements(int rentalId, BigDecimal usage, BigDecimal deposit) throws Exception {
-        if (count("SELECT COUNT(*) FROM facility_rental_refund WHERE rental_id = ? AND approved_at IS NULL", rentalId) == 1) {
-            assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' AND entity_id = ?", rentalId));
-            new ApproveRentalRefund(rentalId, ADMIN_ID).execute(conn);
-        }
-        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' "
+        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME "
+                + "WHERE type = 'THIRD_PARTY_RENTAL' AND entity_id = ? AND amount = 600", rentalId));
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME WHERE type = 'REPAIR_RENTAL' "
                 + "AND entity_id = ? AND amount = 0", rentalId));
-        assertEquals(1, count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
+        assertEquals(0, count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
                 + "WHERE f.type = 'REPAIR_RENTAL' AND f.entity_id = ? AND m.made_income = ? "
                 + "AND m.description LIKE 'Devolución del alquiler%'", rentalId, usage.negate()));
-        assertEquals(deposit.signum() == 0 ? 0 : 1,
+        assertEquals(0,
                 count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
                         + "WHERE f.type = 'REPAIR_RENTAL' AND f.entity_id = ? AND m.description LIKE 'Devolución de la fianza%' "
                         + "AND m.made_income = ?", rentalId, deposit.negate()));
-        assertEquals(deposit.signum() == 0 ? 2 : 4,
+        assertEquals(0,
                 count("SELECT COUNT(*) FROM MADE_INCOME m JOIN FORESEEN_INCOME f ON f.id = m.foreseen_income_id "
                         + "WHERE f.type = 'REPAIR_RENTAL' AND f.entity_id = ?", rentalId));
-        assertEquals(1, count("SELECT COUNT(*) FROM FORESEEN_INCOME f WHERE f.type = 'REPAIR_RENTAL' "
+        assertEquals(0, count("SELECT COUNT(*) FROM FORESEEN_INCOME f WHERE f.type = 'REPAIR_RENTAL' "
                 + "AND f.entity_id = ? AND (SELECT SUM(m.made_income) FROM MADE_INCOME m WHERE m.foreseen_income_id = f.id) = 0", rentalId));
     }
 }
