@@ -20,10 +20,21 @@ public class FacilityUseScreen implements AuditableScreen {
 
     private JPanel centerPanel;
     private VoucherUseAuditPanel voucherUsePanel;
+    private List<VoucherUse> voucherUses;
 
     @Override
     public String getScreenTitle() {
         return SCREEN_NAME;
+    }
+
+    @Override
+    public String getResultsFolderName() {
+        return "usage";
+    }
+
+    @Override
+    public Object getResults() {
+        return voucherUses;
     }
 
     private void updateVoucherUseInfo(List<VoucherUse> voucherUses) {
@@ -35,7 +46,7 @@ public class FacilityUseScreen implements AuditableScreen {
     @Override
     public void updateInfo(LocalDate start, LocalDate end) {
         getCenterPanel();
-        var voucherUses = voucherService.findDuring(start, end);
+        this.voucherUses = voucherService.findDuring(start, end);
         updateVoucherUseInfo(voucherUses);
     }
 

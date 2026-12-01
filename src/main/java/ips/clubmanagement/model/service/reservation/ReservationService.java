@@ -25,7 +25,7 @@ public interface ReservationService {
     }
 
     enum CancellationStatus {
-        REQUESTED, COMPLETED;
+        REQUESTED, COMPLETED, WITHDRAWN, EXPIRED;
 
         public static LocalDateTime deadline(LocalDateTime start) {
             return start.minusHours(1);

@@ -11,18 +11,20 @@ import java.awt.*;
 public final class MadeIncomeCardFactory {
     private static final Color CARD_BG = new Color(243, 250, 244);
     private static final Color CARD_BORDER = new Color(170, 215, 178);
-    private static final String NO_DESCRIPTION = "Sin descripción";
+    private static final String NO_DESCRIPTION = "Sin descripcion";
 
     private MadeIncomeCardFactory() {
     }
 
     public static JComponent createCard(MadeIncome madeIncome) {
         JPanel card = baseCardPanel();
+        String operation = madeIncome.madeIncome() == null ? "Registro"
+                : madeIncome.madeIncome().signum() > 0 ? "Ingreso"
+                : madeIncome.madeIncome().signum() < 0 ? "Salida" : "Registro";
 
         JPanel header = createCardHeader(
-                "💰 " + (madeIncome.madeIncome() != null && madeIncome.madeIncome().signum() < 0
-                        ? "Devolución #" : "Cobro #")
-                        + madeIncome.id() + " — " + IncomeFormats.money(madeIncome.madeIncome()),
+                "💰 " + operation + " #" + madeIncome.id() + " — "
+                        + IncomeFormats.money(madeIncome.madeIncome()),
                 IncomeFormats.dateTimeWithSeconds(madeIncome.madeAt())
         );
 
