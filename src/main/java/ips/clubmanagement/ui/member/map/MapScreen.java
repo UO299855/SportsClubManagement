@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
 
 public class MapScreen extends AbstractTerminalScreen<Member> {
 
+    public static final String SCREEN_NAME = "Plano interactivo de las instalaciones";
+
     private final static FacilityService facilityService = Factories.service.createFacilityService();
     private final static ReservationService reservationService = Factories.service.createReservationService();
     private final static CourseService courseService = Factories.service.createCourseService();
@@ -125,7 +127,7 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
 
     @Override
     public String getScreenTitle() {
-        return "Plano interactivo de las instalaciones";
+        return SCREEN_NAME;
     }
 
     @Override

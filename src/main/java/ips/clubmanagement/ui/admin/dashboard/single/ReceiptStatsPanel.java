@@ -1,5 +1,7 @@
 package ips.clubmanagement.ui.admin.dashboard.single;
 
+import ips.clubmanagement.ui.admin.receipt.ConsultReceiptBatchesPanel;
+import ips.clubmanagement.ui.admin.receipt.ConsultReceiptsPanel;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Receipt;
 import ips.clubmanagement.model.entity.ReceiptBatch;
@@ -118,14 +120,14 @@ public class ReceiptStatsPanel extends AbstractStatsPanel {
         amountChart = createBarChart("Distribución por Importes", "Rango de importes", "Número de recibos");
         amountChart.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
-                this.dashBoardScreen.getHostPanel().show("Consultar recibos");
+                this.dashBoardScreen.getHostPanel().show(ConsultReceiptsPanel.SCREEN_NAME);
             }
         });
 
         batchSizesChart = createBarChart("Tamaño de los Lotes", "Recibos por lote", "Número de lotes");
         batchSizesChart.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
-                this.dashBoardScreen.getHostPanel().show("Lotes de cobro generados");
+                this.dashBoardScreen.getHostPanel().show(ConsultReceiptBatchesPanel.SCREEN_NAME);
             }
         });
 

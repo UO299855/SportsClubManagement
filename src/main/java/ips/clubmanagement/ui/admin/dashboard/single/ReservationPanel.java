@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui.admin.dashboard.single;
 
+import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Reservation;
 import ips.clubmanagement.model.service.reservation.ReservationService;
@@ -117,7 +118,7 @@ public class ReservationPanel extends AbstractStatsPanel {
         chart.setTitle("Reservas por instalación");
         chart.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
-                this.dashBoardScreen.getHostPanel().show("Plano interactivo de las instalaciones");
+                this.dashBoardScreen.getHostPanel().show(MapScreen.SCREEN_NAME);
             }
         });
         return chart;

@@ -1,5 +1,7 @@
 package ips.clubmanagement.ui.admin.dashboard.single;
 
+import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
+import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentRecord;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentSnapshotDto;
 import ips.clubmanagement.factory.Factories;
@@ -153,8 +155,8 @@ public class IncidentStatsPanel extends AbstractStatsPanel {
             return cell;
         });
 
-        statusChart = createPieChart("Distribución por Estado", "Consultar y reasignar incidencias");
-        facilityChart = createPieChart("Distribución por Instalación", "Plano interactivo de las instalaciones");
+        statusChart = createPieChart("Distribución por Estado", ManageIncidentsPanel.SCREEN_NAME);
+        facilityChart = createPieChart("Distribución por Instalación", MapScreen.SCREEN_NAME);
 
         TabPane rightTabPane = new TabPane();
         rightTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);

@@ -28,6 +28,8 @@ import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 public class ManageIncidentsPanel
         extends AbstractTerminalScreen<Employee> {
 
+    public static final String SCREEN_NAME = "Consultar y reasignar incidencias";
+
     private final IncidentService incidentService =
             Factories.service.forIncident();
 
@@ -64,7 +66,7 @@ public class ManageIncidentsPanel
 
     @Override
     public String getScreenTitle() {
-        return "Consultar y reasignar incidencias";
+        return SCREEN_NAME;
     }
 
     @Override

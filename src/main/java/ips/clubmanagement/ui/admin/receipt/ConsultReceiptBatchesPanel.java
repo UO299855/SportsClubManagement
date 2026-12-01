@@ -47,7 +47,7 @@ import java.util.Optional;
  */
 public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee> {
 
-    private static final String SCREEN_TITLE = "Lotes de cobro generados";
+    public static final String SCREEN_NAME = "Lotes de cobro generados";
     private static final String LIST_CARD = "LIST";
     private static final String DETAIL_CARD = "DETAIL";
     private static final DateTimeFormatter DATE_TIME_FORMATTER =
@@ -80,7 +80,7 @@ public class ConsultReceiptBatchesPanel extends AbstractTerminalScreen<Employee>
 
     @Override
     public String getScreenTitle() {
-        return SCREEN_TITLE;
+        return SCREEN_NAME;
     }
 
     @Override
