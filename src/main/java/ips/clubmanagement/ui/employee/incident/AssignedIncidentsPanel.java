@@ -40,6 +40,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
     private JButton btnClose;
     private JButton btnIssueRepairOrder;
+    private JButton btnViewRepairOrder;
     private JButton btnExtendRepairOrder;
     private JButton btnCloseRepairOrder;
     private JButton btnRequestDetails;
@@ -142,12 +143,15 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         btnIssueRepairOrder = new JButton("Emitir orden de reparación");
         btnIssueRepairOrder.addActionListener(e -> issueRepairOrder());
+        btnViewRepairOrder = new JButton("Ver orden");
+        btnViewRepairOrder.addActionListener(e -> showRepairOrder());
         btnExtendRepairOrder = new JButton("Ampliar orden");
         btnExtendRepairOrder.addActionListener(e -> extendRepairOrder());
         btnCloseRepairOrder = new JButton("Cerrar orden");
         btnCloseRepairOrder.addActionListener(e -> closeRepairOrder());
         JPanel incidentActions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
         incidentActions.add(btnIssueRepairOrder);
+        incidentActions.add(btnViewRepairOrder);
         incidentActions.add(btnExtendRepairOrder);
         incidentActions.add(btnCloseRepairOrder);
         JPanel incidentsPanel = new JPanel(new BorderLayout(0, 4));
@@ -380,6 +384,15 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
 
         btnClose.setEnabled(assigned);
         btnIssueRepairOrder.setEnabled(selectedEmployee != null && (assigned || "PENDING_REPLY".equals(status)));
+        btnViewRepairOrder.setEnabled(false);
+        if (selectedEmployee != null && selected) {
+            try {
+                btnViewRepairOrder.setEnabled(!service.findOpenRepairOrders(
+                        getSelectedIncidentId(), selectedEmployee.getId()).isEmpty());
+            } catch (RuntimeException e) {
+                showError(e.getMessage());
+            }
+        }
         btnExtendRepairOrder.setEnabled(selectedEmployee != null && selected);
         btnCloseRepairOrder.setEnabled(selectedEmployee != null && selected);
         btnRequestDetails.setEnabled(assigned);
@@ -611,10 +624,52 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
                         "Orden de reparación #" + orderId + " emitida para la incidencia #" + incidentId
                                 + ".\nFin estimado: " + estimatedEnd,
                         title, JOptionPane.INFORMATION_MESSAGE);
+                updateButtons();
                 return;
             } catch (RuntimeException e) {
                 showError(e.getMessage());
             }
+        }
+    }
+
+    private void showRepairOrder() {
+        Integer incidentId = getSelectedIncidentId();
+        if (incidentId == null || selectedEmployee == null) {
+            return;
+        }
+        try {
+            List<OpenOrderDto> orders = service.findOpenRepairOrders(incidentId, selectedEmployee.getId());
+            if (orders.isEmpty()) {
+                btnViewRepairOrder.setEnabled(false);
+                JOptionPane.showMessageDialog(hostPanel.getParentWindow(),
+                        "La incidencia ya no tiene una orden abierta.",
+                        "Orden de reparación", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+
+            int modelRow = tableIncidents.convertRowIndexToModel(tableIncidents.getSelectedRow());
+            Object facility = tableModel.getValueAt(modelRow, 1);
+            DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss");
+            StringBuilder details = new StringBuilder();
+            for (OpenOrderDto order : orders) {
+                if (!details.isEmpty()) {
+                    details.append("\n\n");
+                }
+                details.append("Orden: #").append(order.id())
+                        .append("\nIncidencia: #").append(incidentId)
+                        .append("\nInstalación: ").append(facility)
+                        .append("\nEstado: Abierta")
+                        .append("\nInicio: ").append(order.startsAt() == null
+                                ? "Sin fecha" : order.startsAt().format(format))
+                        .append("\nFin estimado: ").append(order.estimatedEndAt() == null
+                                ? "Sin calcular" : order.estimatedEndAt().format(format))
+                        .append("\nDuración estimada total: ").append(order.estimatedPersonHours())
+                        .append(" horas-hombre");
+            }
+            JOptionPane.showMessageDialog(hostPanel.getParentWindow(), details.toString(),
+                    "Orden de reparación", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException e) {
+            showError(e.getMessage());
         }
     }
 
@@ -685,6 +740,7 @@ public class AssignedIncidentsPanel extends AbstractTerminalScreen<Employee> {
             service.closeRepairOrder(orderId, selectedEmployee.getId());
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "Orden #" + orderId + " cerrada.",
                     "Cerrar orden", JOptionPane.INFORMATION_MESSAGE);
+            updateButtons();
         } catch (RuntimeException e) {
             showError(e.getMessage());
         }
