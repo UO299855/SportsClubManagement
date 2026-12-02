@@ -5,9 +5,12 @@ import ips.clubmanagement.db.exception.PersistenceException;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface RepairOrderGateway {
+    record FacilityRepairDto(LocalDateTime startsAt, LocalDateTime estimatedEndAt) {}
+
     record OpenOrderDto(Integer id, BigDecimal estimatedPersonHours, LocalDateTime startsAt, LocalDateTime estimatedEndAt) {
         public OpenOrderDto(Integer id, BigDecimal estimatedPersonHours) {
             this(id, estimatedPersonHours, null, null);
@@ -23,6 +26,9 @@ public interface RepairOrderGateway {
     boolean hasActiveForFacility(int facilityId, Connection conn) throws PersistenceException;
 
     boolean hasOverlappingForFacility(int facilityId, LocalDateTime start, LocalDateTime end, Connection conn)
+            throws PersistenceException;
+
+    List<FacilityRepairDto> findOpenForFacilityOn(int facilityId, LocalDate date, Connection conn)
             throws PersistenceException;
 
     Integer findFacilityId(int repairOrderId, Connection conn) throws PersistenceException;

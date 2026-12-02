@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui.admin.dashboard.single;
 
+import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.service.summary.InfoSummaryService;
 import ips.clubmanagement.model.service.summary.InfoSummaryService.PurchasesSummary;
@@ -143,7 +144,7 @@ public class VoucherSalesPanel extends AbstractStatsPanel {
 
         chart.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
-                this.dashBoardScreen.getHostPanel().show("Plano interactivo de las instalaciones");
+                this.dashBoardScreen.getHostPanel().show(MapScreen.SCREEN_NAME);
             }
         });
 

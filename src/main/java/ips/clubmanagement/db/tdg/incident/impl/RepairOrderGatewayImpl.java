@@ -12,6 +12,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.Properties;
 import java.util.List;
 
@@ -48,6 +49,15 @@ public class RepairOrderGatewayImpl implements RepairOrderGateway {
         } catch (SQLException e) {
             throw new PersistenceException(e);
         }
+    }
+
+    @Override
+    public List<FacilityRepairDto> findOpenForFacilityOn(int facilityId, LocalDate date, Connection conn)
+            throws PersistenceException {
+        return AppDatabase.executeQueryPojo(FacilityRepairDto.class,
+                QUERIES.getProperty("repairOrder.findOpenForFacilityOn"), conn,
+                facilityId, Timestamp.valueOf(date.plusDays(1).atStartOfDay()),
+                Timestamp.valueOf(date.atStartOfDay()));
     }
 
     @Override

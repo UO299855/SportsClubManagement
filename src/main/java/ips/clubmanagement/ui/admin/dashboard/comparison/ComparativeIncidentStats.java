@@ -1,5 +1,7 @@
 package ips.clubmanagement.ui.admin.dashboard.comparison;
 
+import ips.clubmanagement.ui.admin.incident.ManageIncidentsPanel;
+import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentRecord;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentSnapshotDto;
 import ips.clubmanagement.factory.Factories;
@@ -189,13 +191,13 @@ public class ComparativeIncidentStats extends AbstractComparativePanel {
                 "Distribución por Estado",
                 "Estado",
                 "Número de incidencias",
-                "Consultar y reasignar incidencias"
+                ManageIncidentsPanel.SCREEN_NAME
         );
         facilityChart = createBarChart(
                 "Distribución por Instalación",
                 "Instalación",
                 "Número de incidencias",
-                "Plano interactivo de las instalaciones"
+                MapScreen.SCREEN_NAME
         );
 
         TabPane rightTabPane = new TabPane();

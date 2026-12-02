@@ -1,5 +1,6 @@
 package ips.clubmanagement.ui.admin.dashboard.single;
 
+import ips.clubmanagement.ui.member.map.MapScreen;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.FacilityType;
 import ips.clubmanagement.model.service.summary.InfoSummaryService;
@@ -119,7 +120,7 @@ public class VoucherUsagePanel extends AbstractStatsPanel {
         chart.setTitle("Usos de bonos por tipo de instalación");
         chart.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
-                this.dashBoardScreen.getHostPanel().show("Plano interactivo de las instalaciones");
+                this.dashBoardScreen.getHostPanel().show(MapScreen.SCREEN_NAME);
             }
         });
         return chart;

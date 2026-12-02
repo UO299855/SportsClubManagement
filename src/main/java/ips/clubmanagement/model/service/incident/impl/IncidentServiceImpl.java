@@ -8,6 +8,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway.IncidentComment
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.db.tdg.incident.RepairOrderGateway.OpenOrderDto;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway;
 import ips.clubmanagement.model.service.command.CommandExecutor;
 import ips.clubmanagement.model.service.incident.IncidentService;
 import ips.clubmanagement.model.service.incident.commands.*;
@@ -133,6 +134,11 @@ public class IncidentServiceImpl implements IncidentService {
     @Override
     public List<Incident> findIncidentsDuring(LocalDate start, LocalDate end) {
         return CommandExecutor.execute(new FindDuring(start, end));
+    }
+
+    @Override
+    public List<RepairOrderGateway.FacilityRepairDto> findOpenRepairsForFacilityOn(int facilityId, LocalDate date) {
+        return CommandExecutor.execute(new FindOpenRepairsForFacilityOn(facilityId, date));
     }
 
     @Override

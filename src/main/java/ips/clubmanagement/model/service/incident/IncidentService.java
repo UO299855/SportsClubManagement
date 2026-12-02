@@ -10,6 +10,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistory
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.AdminIncidentDto;
 import ips.clubmanagement.db.tdg.incident.RepairOrderGateway.OpenOrderDto;
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway.FacilityRepairDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,4 +52,5 @@ public interface IncidentService {
 
     List<IncidentGateway.IncidentSnapshotDto> findSnapshot(LocalDate start, LocalDate end);
     List<Incident> findIncidentsDuring(LocalDate start, LocalDate end);
+    List<FacilityRepairDto> findOpenRepairsForFacilityOn(int facilityId, LocalDate date);
 }
