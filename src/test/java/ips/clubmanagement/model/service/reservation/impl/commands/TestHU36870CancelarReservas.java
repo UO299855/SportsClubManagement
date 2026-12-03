@@ -749,27 +749,49 @@ class TestHU36870CancelarReservas {
     }
 
     @Test
-    void demoContainsFutureReservationsWithLinkedUsesAndAnAcceptableGroupRequest() throws Exception {
+    void demoContainsFutureReservationWithLinkedVoucherUse() throws Exception {
         script("reset");
         script("populate");
-        assertEquals(24, count("SELECT COUNT(*) FROM reservation_member rm "
+        assertEquals(1, count("SELECT COUNT(*) FROM reservation_member rm "
                 + "JOIN reservation r ON r.id = rm.reservation_id "
                 + "JOIN club_member m ON m.id = r.organizer_member_id "
                 + "JOIN voucher_use u ON u.member_id = rm.member_id AND u.reservation_id = r.id "
-                + "WHERE r.start_datetime > CURRENT_TIMESTAMP AND (m.nif LIKE 'HU36870-%' OR m.nif = 'RESERVA0001')"));
-        int member = count("SELECT id FROM club_member WHERE nif = 'HU36870-G2B'");
+                + "JOIN voucher v ON v.id = u.voucher_id JOIN voucher_purchase vp ON vp.id = v.purchase_id "
+                + "WHERE r.start_datetime > CURRENT_TIMESTAMP AND m.nif = '87654321X' AND vp.member_id = m.id"));
+        int member = count("SELECT id FROM club_member WHERE nif = '87654321X'");
+        int reservation = count("SELECT id FROM reservation WHERE organizer_member_id = ? "
+                + "AND start_datetime > CURRENT_TIMESTAMP", member);
+        assertEquals(COMPLETED, new CancelReservation(reservation, member).execute(conn).status());
+    }
+
+    @Test
+    void participantCanAcceptPendingGroupCancellation() throws Exception {
+        int reservation = book(PADEL, start, 1, 2);
+        assertEquals(REQUESTED, new CancelReservation(reservation, 1).execute(conn).status());
+        int member = 2;
         var overview = new FindMemberCancellationOverview(member).execute(conn);
         assertEquals(1, overview.groupPendingReservationIds().size());
-        int id = overview.groupPendingReservationIds().iterator().next();
-        assertEquals(2, new CancelReservation(id, member).execute(conn).cancelledParticipants());
+        assertTrue(overview.groupPendingReservationIds().contains(reservation));
+        assertEquals(2, new CancelReservation(reservation, member).execute(conn).cancelledParticipants());
+    }
 
-        int football = count("SELECT r.id FROM reservation r JOIN club_member m "
-                + "ON r.organizer_member_id = m.id WHERE m.nif = 'RESERVA0001'");
+    @Test
+    void footballCancellationsRespectMinimumAndResolvePendingRequests() throws Exception {
+        int facility = 152;
+        sql("INSERT INTO facility(id, name, type, capacity, team_id) VALUES (?, 'Campo', 'FOOTBALL', 32, 1)", facility);
+        sql("INSERT INTO voucher_type(id, name, facility_type, price, included_uses) VALUES (3, 'Fútbol', 'FOOTBALL', 10, 10)");
+        for (int member = 1; member <= 15; member++) {
+            if (member > 3) {
+                sql("INSERT INTO club_member(id, name, birth_date) VALUES (?, 'Socio', DATE '1990-01-01')", member);
+            }
+            new PurchaseVouchers(member, Map.of(3, 1)).execute(conn);
+        }
+        List<Integer> participants = java.util.stream.IntStream.rangeClosed(1, 15).boxed().toList();
+        int football = new CreateReservation(facility, start, 1, participants).execute(conn);
         int organizer = count("SELECT organizer_member_id FROM reservation WHERE id = ?", football);
         assertEquals(COMPLETED, new CancelReservation(football, organizer).execute(conn).status());
         assertEquals(14, count("SELECT COUNT(*) FROM reservation_member WHERE reservation_id = ?", football));
-        for (String nif : List.of("RESERVA0002", "RESERVA0003")) {
-            int voter = count("SELECT id FROM club_member WHERE nif = ?", nif);
+        for (int voter : List.of(2, 3)) {
             assertEquals(REQUESTED, new CancelReservation(football, voter).execute(conn).status());
         }
         sql("UPDATE reservation SET start_datetime = LOCALTIMESTAMP WHERE id = ?", football);

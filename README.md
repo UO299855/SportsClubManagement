@@ -66,15 +66,16 @@ After populating the database, you can select profiles such as:
 | Application | Profile | Use |
 | --- | --- | --- |
 | Employees | `Administrador` | Club administration, courses, incidents and rentals. |
-| Employees | `Ana` | Employee with assigned incidents for testing repair orders. |
-| Employees | `Entrenadora HU70` | Trainer profile included in the demo data. |
+| Employees | `Fernando` | Employee with an assigned incident at the gym. |
+| Employees | `Hugo` | Employee with an assigned incident and an open repair order. |
+| Employees | `Laura` | Trainer profile. |
 | Employees | `Bruno Martin` | Data manager profile. |
 | Members | `Carlos García` | Example member. |
-| Members | `HU70 Individual mas 12 horas` | Example booking cancellation scenario. |
-| Members | `HU74 Socio emision` | Example scenario related to repairs. |
+| Members | `Laura Martínez` | Member with a gym voucher and an upcoming booking. |
+| Members | `Berta García` | Member with course, booking and personal data records. |
 | Auditors | `Auditor` | Demo profile for reviewing audit records. |
 
-[`populate.sql`](src/main/resources/sqlScripts/populate.sql) contains more members and facilities identified by the `HU70` and `HU74` prefixes. Some bookings and orders are created relative to the date and time the data is loaded; their status may change as time passes or scenarios are tested.
+[`populate.sql`](src/main/resources/sqlScripts/populate.sql) also includes facilities, courses, bookings, incidents, repair orders and third-party rentals. Some dates are relative to when the data is loaded, so records may change status as time passes. The seed includes completed rentals awaiting inspection, which can be reviewed from the administrator's rental area.
 
 ## Database
 
