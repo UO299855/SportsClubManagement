@@ -29,7 +29,7 @@
 - Administrators can manage club operations, including courses, receipts and third-party rentals.
 - Auditors can review records of club activity.
 
-## Team PL42
+## Team
 
 - Andrés Fernández-Junquera Fernández
 - Javier Ortín Rodenas
