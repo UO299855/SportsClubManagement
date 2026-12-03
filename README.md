@@ -1,20 +1,56 @@
-# Sports Club Management
+<h1 align="center">Sports Club Management</h1>
 
-A desktop application for managing the facilities, members and activities of a sports club. The project was developed for the **Software Process Engineering** course at the University of Oviedo.
+<p align="center"><i>Software Process Engineering · University of Oviedo</i></p>
 
-The application provides dedicated areas for members, employees, administrators and auditors. It supports tasks such as booking facilities, organising courses, managing incidents and reviewing club activity.
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-17-b07219?style=for-the-badge&amp;logo=openjdk&amp;logoColor=white" alt="Java 17" />
+  <img src="https://img.shields.io/badge/Swing-Desktop-4e6eac?style=for-the-badge" alt="Swing desktop application" />
+  <img src="https://img.shields.io/badge/H2-2.3.232-4479A1?style=for-the-badge" alt="H2 2.3.232" />
+  <img src="https://img.shields.io/badge/Maven-Build-C71A36?style=for-the-badge&amp;logo=apachemaven&amp;logoColor=white" alt="Maven" />
+  <img src="https://img.shields.io/badge/Tests-JUnit-25A162?style=for-the-badge" alt="JUnit tests" />
+  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT license" />
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#navigation">Navigation</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#data-model">Data model</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#tests">Tests</a>
+</p>
+
+## Project overview
+
+**Sports Club Management** is a desktop application for managing the facilities, members and activities of a sports club. It provides dedicated areas for members, employees, administrators and auditors.
+
+- Members can book facilities, manage vouchers and view their courses.
+- Employees can manage incidents, repair orders and leave requests.
+- Administrators can manage club operations, including courses, receipts and third-party rentals.
+- Auditors can review records of club activity.
+
+## Team PL42
+
+- Andrés Fernández-Junquera Fernández
+- Javier Ortín Rodenas
+- Jorge Gota Ortín
+- Bruno Martín Rivera
 
 ## Contents
 
+- [Project overview](#project-overview)
 - [Features](#features)
+- [Screenshots](#screenshots)
+- [Navigation](#navigation)
 - [Technologies](#technologies)
 - [Requirements](#requirements)
 - [Getting started](#getting-started)
 - [Demo profiles and data](#demo-profiles-and-data)
 - [Database](#database)
 - [Project structure](#project-structure)
+- [Architecture](#architecture)
+- [Data model](#data-model)
 - [Tests](#tests)
-- [Team](#team)
 - [License](#license)
 
 ## Features
@@ -29,6 +65,28 @@ The application provides dedicated areas for members, employees, administrators 
 | Auditor | Review activity related to incidents, facility use, income, cancellations and personal data requests. |
 
 Club processes include booking cancellations and their compensation records, as well as issuing, extending and closing repair orders. Repairs can affect bookings, courses and third-party rentals.
+
+## Screenshots
+
+Screenshots of the desktop application are not currently included in the repository.
+
+## Navigation
+
+The initial window opens the employee, member and auditor applications. The employee application displays the appropriate area for the selected profile.
+
+```mermaid
+flowchart TD
+    Start["Initial window"]
+    Start --> Staff["Employee application"]
+    Start --> Members["Member application"]
+    Start --> Audit["Auditor application"]
+    Staff --> Admin["Administrator area"]
+    Staff --> Employee["Employee, trainer and data manager area"]
+    Admin --> Operations["Club operations, rentals and statistics"]
+    Employee --> Incidents["Incidents, repair orders and leave"]
+    Members --> Bookings["Bookings, vouchers and courses"]
+    Audit --> Records["Incidents, income and cancellation records"]
+```
 
 ## Technologies
 
@@ -103,7 +161,41 @@ src/
 └── test/java/               Project tests
 ```
 
-The interface uses business services, which access the database through gateways. Commands encapsulate business operations.
+## Architecture
+
+The desktop interface calls business services. Services execute commands, which use gateways to read and update the database. SQL queries are stored in resource files, and the command executor manages transactions for service operations.
+
+```mermaid
+flowchart LR
+    User["Club user"] --> UI["Desktop interface<br/>Swing / JavaFX"]
+    UI --> Services["Business services"]
+    Services --> Commands["Commands<br/>and transactions"]
+    Commands --> Gateways["Data gateways"]
+    Queries["SQL query files"] -.-> Gateways
+    Gateways --> DB[("H2 database")]
+    Scripts["Schema, triggers<br/>and example data"] -.-> DB
+```
+
+## Data model
+
+The diagram below shows the main relationships between facilities, bookings and repairs. It is an overview; [`reset.sql`](src/main/resources/sqlScripts/reset.sql) defines the complete schema and its constraints.
+
+```mermaid
+erDiagram
+    FACILITY ||--o{ INCIDENT : has
+    INCIDENT ||--o{ REPAIR_ORDER : has
+    REPAIR_ORDER ||--o{ REPAIR_ORDER_EXTENSION : has
+    FACILITY ||--o{ RESERVATION : hosts
+    RESERVATION ||--o{ RESERVATION_MEMBER : includes
+    CLUB_MEMBER ||--o{ RESERVATION_MEMBER : participates
+    RESERVATION ||--o{ RESERVATION_CANCELLATION : records
+    VOUCHER ||--o{ VOUCHER_USE : records
+    FACILITY ||--o{ COURSE : hosts
+    FACILITY ||--o{ FACILITY_RENTAL : hosts
+    EXTERNAL_CUSTOMER ||--o{ FACILITY_RENTAL : rents
+```
+
+A more detailed project diagram is available in [`Sprint_III.svg`](src/main/resources/db_model/Sprint_III.svg).
 
 ## Tests
 
@@ -114,13 +206,6 @@ mvn test
 ```
 
 The Maven configuration uses an in-memory H2 database for tests. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
-
-## Team
-
-- Andrés Fernández-Junquera Fernández
-- Javier Ortín Rodenas
-- Jorge Gota Ortín
-- Bruno Martín Rivera
 
 ## License
 
