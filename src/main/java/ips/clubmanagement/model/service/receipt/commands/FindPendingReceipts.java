@@ -115,6 +115,9 @@ public class FindPendingReceipts implements Command<List<PendingReceipt>> {
         List<PendingReceipt> pending = new ArrayList<>();
         for (Map.Entry<ReceiptKey, PendingGroup> entry : groups.entrySet()) {
             ReceiptKey key = entry.getKey();
+            if (!memberNames.containsKey(key.memberId())) {
+                continue;
+            }
             PendingGroup group = entry.getValue();
             YearMonth groupMonth = YearMonth.from(key.valueDate());
 

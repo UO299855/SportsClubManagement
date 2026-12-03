@@ -34,7 +34,6 @@ public class Facility {
 
     @Override
     public String toString() {
-        // TODO poner if we should back to other format
         return this.alias;
     }
 }

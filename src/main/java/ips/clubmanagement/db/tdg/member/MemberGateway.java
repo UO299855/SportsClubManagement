@@ -16,8 +16,13 @@ public interface MemberGateway {
             LocalDate birthDate,
             Boolean largeFamily,
             String iban,
-            String nif
+            String nif,
+            Boolean isActive
     ) {
+        public MemberDto(Integer id, String name, LocalDate birthDate, Boolean largeFamily, String iban, String nif) {
+            this(id, name, birthDate, largeFamily, iban, nif, true);
+        }
+
         public MemberDto(Integer id, String name, LocalDate birthDate, Boolean largeFamily) {
             this(id, name, birthDate, largeFamily, null, null);
         }

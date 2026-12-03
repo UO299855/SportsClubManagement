@@ -4,12 +4,24 @@ import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.entity.Schedule;
+import ips.clubmanagement.db.exception.PersistenceException;
+import ips.clubmanagement.db.tdg.employee.EmployeeGateway;
 
+import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Map;
 
 public class EmployeeValidator {
+
+    public static void validateUniqueDataManager(Employee employee, EmployeeGateway employees, Connection conn)
+            throws PersistenceException {
+        if (employee.getRole() == Role.DATA_MANAGER && employees.findAll(conn).stream()
+                .anyMatch(existing -> Role.DATA_MANAGER.name().equals(existing.role())
+                        && !existing.id().equals(employee.getId()))) {
+            throw new BusinessException("Ya existe un responsable de datos.");
+        }
+    }
 
     public static void validateNonAdminRole(String role) {
         if (Role.ADMIN.name().equals(role)) {

@@ -18,7 +18,7 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway.AdminIncidentDto;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway.IncidentHistoryDto;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.entity.Role;
 import ips.clubmanagement.model.service.employee.EmployeeService;
 import ips.clubmanagement.model.service.incident.IncidentService;
@@ -27,6 +27,8 @@ import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 
 public class ManageIncidentsPanel
         extends AbstractTerminalScreen<Employee> {
+
+    public static final String SCREEN_NAME = "Consultar y reasignar incidencias";
 
     private final IncidentService incidentService =
             Factories.service.forIncident();
@@ -64,7 +66,7 @@ public class ManageIncidentsPanel
 
     @Override
     public String getScreenTitle() {
-        return "Consultar y reasignar incidencias";
+        return SCREEN_NAME;
     }
 
     @Override

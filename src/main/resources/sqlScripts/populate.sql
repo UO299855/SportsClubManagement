@@ -795,17 +795,17 @@ VALUES (
 -- 10. SOCIOS, CURSILLOS, INSCRIPCIONES Y RECIBOS
 -- =========================================================
 
-INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
-                                                                        ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z'),
-                                                                        ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X'),
-                                                                        ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D'),
-                                                                        ('Ana Sánchez', '1995-07-30', FALSE, 'ES9420805801101234567891', '34567890V'),
-                                                                        ('David Fernández', '1988-09-10', TRUE, 'ES6621000418401234567891', '45678901H'),
-                                                                        ('Lucía Pérez', '2002-03-18', FALSE, 'ES7100302053091234567895', '56789012J'),
-                                                                        ('Javier Gómez', '1975-12-05', TRUE, 'ES1000492352082414205416', '67890123L'),
-                                                                        ('Marta Ruiz', '1998-06-22', FALSE, 'ES7921000813610123456789', '78901234P'),
-                                                                        ('Pablo Díaz', '1992-01-14', TRUE, 'ES1521000418450200051333', '89012345R'),
-                                                                        ('Elena Moreno', '2001-08-09', FALSE, 'ES4421000418450200051334', '90123456M');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted) VALUES
+                                                                        ('Carlos García', '1990-05-12', TRUE, 'ES9121000418450200051332', '12345678Z', TRUE),
+                                                                        ('Laura Martínez', '1985-11-23', FALSE, 'ES7620770024003102575766', '87654321X', TRUE),
+                                                                        ('Miguel López', '2000-02-15', TRUE, 'ES6000491500051234567892', '23456789D', TRUE),
+                                                                        ('Ana Sánchez', '1995-07-30', FALSE, 'ES9420805801101234567891', '34567890V', TRUE),
+                                                                        ('David Fernández', '1988-09-10', TRUE, 'ES6621000418401234567891', '45678901H', TRUE),
+                                                                        ('Lucía Pérez', '2002-03-18', FALSE, 'ES7100302053091234567895', '56789012J', TRUE),
+                                                                        ('Javier Gómez', '1975-12-05', TRUE, 'ES1000492352082414205416', '67890123L', TRUE),
+                                                                        ('Marta Ruiz', '1998-06-22', FALSE, 'ES7921000813610123456789', '78901234P', TRUE),
+                                                                        ('Pablo Díaz', '1992-01-14', TRUE, 'ES1521000418450200051333', '89012345R', TRUE),
+                                                                        ('Elena Moreno', '2001-08-09', FALSE, 'ES4421000418450200051334', '90123456M', TRUE);
 
 
 INSERT INTO course (
@@ -966,7 +966,7 @@ VALUES
     (11, 6,
      DATEADD('DAY', 5, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))),
      DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
-     25.00, 'GENERATED');
+     50.00, 'RETURNED');
 
 INSERT INTO receipt_course (receipt_id, course_id, amount)
 VALUES
@@ -1068,31 +1068,31 @@ FROM course WHERE id = 9;
 -- =========================================================
 
 -- Menor de edad y familia numerosa (+10 %)
-INSERT INTO club_member (name, birth_date, large_family, iban, nif)
-VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE, 'ES9721000418455000000000', '11111111H');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted)
+VALUES ('Socio menor y familia numerosa', '2012-05-15', TRUE, 'ES9721000418455000000000', '11111111H', TRUE);
 
 -- Adulto sin condiciones especiales (0 %)
-INSERT INTO club_member (name, birth_date, large_family, iban, nif)
-VALUES ('Socio adulto', '1990-04-20', FALSE, 'ES7021000418455000000001', '22222222J');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted)
+VALUES ('Socio adulto', '1990-04-20', FALSE, 'ES7021000418455000000001', '22222222J', TRUE);
 
 -- Mayor de 65 años (+5 %)
-INSERT INTO club_member (name, birth_date, large_family, iban, nif)
-VALUES ('Socio mayor', '1950-01-10', FALSE, 'ES4321000418455000000002', '33333333P');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted)
+VALUES ('Socio mayor', '1950-01-10', FALSE, 'ES4321000418455000000002', '33333333P', TRUE);
 
 -- Adulto y familia numerosa (+5 %)
-INSERT INTO club_member (name, birth_date, large_family, iban, nif)
-VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted)
+VALUES ('Socio familia numerosa', '1985-08-12', TRUE, 'ES1621000418455000000003', '44444444A', TRUE);
 
 -- Cursillo de natación completo, con cuatro socios en lista de espera.
-INSERT INTO club_member (name, birth_date, large_family, nif) VALUES
-                                                                  ('Alba Romero', '1991-04-12', FALSE, '21000001N'),
-                                                                  ('Sergio Vega', '1987-07-19', FALSE, '21000002J'),
-                                                                  ('Clara Iglesias', '1994-02-08', FALSE, '21000003Z'),
-                                                                  ('Diego Castro', '1989-10-21', FALSE, '21000004S'),
-                                                                  ('Paula Navarro', '1996-03-14', FALSE, '21000005Q'),
-                                                                  ('Andrés Molina', '1990-09-30', FALSE, '21000006V'),
-                                                                  ('Nuria Blanco', '1993-11-05', FALSE, '21000007H'),
-                                                                  ('Rubén Prieto', '1986-06-17', FALSE, '21000008L');
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted) VALUES
+    ('Alba Romero', '1991-04-12', FALSE, 'ES7620770024003102000001', '21000001N', TRUE),
+    ('Sergio Vega', '1987-07-19', FALSE, 'ES7620770024003102000002', '21000002J', TRUE),
+    ('Clara Iglesias', '1994-02-08', FALSE, 'ES7620770024003102000003', '21000003Z', TRUE),
+    ('Diego Castro', '1989-10-21', FALSE, 'ES7620770024003102000004', '21000004S', TRUE),
+    ('Paula Navarro', '1996-03-14', FALSE, 'ES7620770024003102000005', '21000005Q', TRUE),
+    ('Andrés Molina', '1990-09-30', FALSE, 'ES7620770024003102000006', '21000006V', TRUE),
+    ('Nuria Blanco', '1993-11-05', FALSE, 'ES7620770024003102000007', '21000007H', TRUE),
+    ('Rubén Prieto', '1986-06-17', FALSE, 'ES7620770024003102000008', '21000008L', TRUE);
 
 INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
 SELECT m.id, c.id, CURRENT_DATE, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)
@@ -1161,48 +1161,50 @@ VALUES
 -- El socio 54 conserva un unico uso de FOOTBALL.
 -- =========================================================
 
-INSERT INTO club_member (name, birth_date, large_family, nif)
+INSERT INTO club_member (name, birth_date, large_family, nif, data_terms_accepted)
 VALUES
-    ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0001'),
-    ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0002'),
-    ('Reserva 03 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0003'),
-    ('Reserva 04 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0004'),
-    ('Reserva 05 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0005'),
-    ('Reserva 06 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0006'),
-    ('Reserva 07 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0007'),
-    ('Reserva 08 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0008'),
-    ('Reserva 09 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0009'),
-    ('Reserva 10 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0010'),
-    ('Reserva 11 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0011'),
-    ('Reserva 12 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0012'),
-    ('Reserva 13 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0013'),
-    ('Reserva 14 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0014'),
-    ('Reserva 15 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0015'),
-    ('Reserva 16 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0016'),
-    ('Reserva 17 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0017'),
-    ('Reserva 18 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0018'),
-    ('Reserva 19 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0019'),
-    ('Reserva 20 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0020'),
-    ('Reserva 21 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0021'),
-    ('Reserva 22 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0022'),
-    ('Reserva 23 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0023'),
-    ('Reserva 24 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0024'),
-    ('Reserva 25 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0025'),
-    ('Reserva 26 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0026'),
-    ('Reserva 27 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0027'),
-    ('Reserva 28 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0028'),
-    ('Reserva 29 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0029'),
-    ('Reserva 30 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0030'),
-    ('Reserva 31 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0031'),
-    ('Reserva 32 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0032'),
-    ('Reserva 33 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0033'),
-    ('Reserva 34 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0034'),
-    ('Reserva 35 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0035'),
-    ('Reserva 36 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0036'),
-    ('Reserva 37 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0037'),
-    ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0038'),
-    ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'RESERVA0039'),
-    ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'RESERVA0040');
+    ('Reserva 01 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0001', TRUE),
+    ('Reserva 02 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0002', TRUE),
+    ('Reserva 03 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0003', TRUE),
+    ('Reserva 04 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0004', TRUE),
+    ('Reserva 05 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0005', TRUE),
+    ('Reserva 06 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0006', TRUE),
+    ('Reserva 07 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0007', TRUE),
+    ('Reserva 08 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0008', TRUE),
+    ('Reserva 09 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0009', TRUE),
+    ('Reserva 10 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0010', TRUE),
+    ('Reserva 11 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0011', TRUE),
+    ('Reserva 12 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0012', TRUE),
+    ('Reserva 13 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0013', TRUE),
+    ('Reserva 14 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0014', TRUE),
+    ('Reserva 15 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0015', TRUE),
+    ('Reserva 16 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0016', TRUE),
+    ('Reserva 17 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0017', TRUE),
+    ('Reserva 18 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0018', TRUE),
+    ('Reserva 19 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0019', TRUE),
+    ('Reserva 20 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0020', TRUE),
+    ('Reserva 21 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0021', TRUE),
+    ('Reserva 22 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0022', TRUE),
+    ('Reserva 23 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0023', TRUE),
+    ('Reserva 24 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0024', TRUE),
+    ('Reserva 25 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0025', TRUE),
+    ('Reserva 26 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0026', TRUE),
+    ('Reserva 27 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0027', TRUE),
+    ('Reserva 28 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0028', TRUE),
+    ('Reserva 29 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0029', TRUE),
+    ('Reserva 30 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0030', TRUE),
+    ('Reserva 31 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0031', TRUE),
+    ('Reserva 32 - Bonos completos', '1999-06-15', FALSE, 'RESERVA0032', TRUE),
+    ('Reserva 33 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0033', TRUE),
+    ('Reserva 34 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0034', TRUE),
+    ('Reserva 35 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0035', TRUE),
+    ('Reserva 36 - Sin bono futbol', '1999-06-15', FALSE, 'RESERVA0036', TRUE),
+    ('Reserva 37 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0037', TRUE),
+    ('Reserva 38 - Sin bonos', '1999-06-15', FALSE, 'RESERVA0038', TRUE),
+    ('Reserva 39 - Padel agotado', '1999-06-15', FALSE, 'RESERVA0039', TRUE),
+    ('Reserva 40 - Futbol un uso', '1999-06-15', FALSE, 'RESERVA0040', TRUE);
+UPDATE club_member SET iban = CONCAT('ES912100041845020000', SUBSTRING(nif, 8))
+WHERE nif BETWEEN 'RESERVA0001' AND 'RESERVA0040';
 
 
 -- Compras de prueba solo de socios RESERVA; nunca se asignan por ID autogenerado.
@@ -1288,36 +1290,36 @@ WHERE m.nif = 'RESERVA0040';
 INSERT INTO voucher_purchase
 (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
 VALUES
-    (2, DATEADD('MINUTE', 615, DATEADD('DAY', -352, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #1 Laura Martínez, 1 bono(s)
-    (11, DATEADD('MINUTE', 1120, DATEADD('DAY', -341, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #2 Socio menor y familia numerosa, 1 bono(s)
-    (5, DATEADD('MINUTE', 545, DATEADD('DAY', -330, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #3 David Fernández, 2 bono(s)
-    (8, DATEADD('MINUTE', 1160, DATEADD('DAY', -318, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #4 Marta Ruiz, 1 bono(s)
-    (13, DATEADD('MINUTE', 720, DATEADD('DAY', -305, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #5 Socio mayor, 2 bono(s)
-    (1, DATEADD('MINUTE', 1050, DATEADD('DAY', -291, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #6 Carlos García, 1 bono(s)
-    (9, DATEADD('MINUTE', 670, DATEADD('DAY', -280, CAST(CURRENT_DATE AS TIMESTAMP))), 10.00, 5.00, 5.00, 9.03), -- #7 Pablo Díaz, 2 bono(s)
-    (14, DATEADD('MINUTE', 645, DATEADD('DAY', -266, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #8 Socio familia numerosa, 1 bono(s)
-    (4, DATEADD('MINUTE', 985, DATEADD('DAY', -252, CAST(CURRENT_DATE AS TIMESTAMP))), 24.00, 10.00, 0.00, 21.60), -- #9 Ana Sánchez, 4 bono(s)
-    (6, DATEADD('MINUTE', 530, DATEADD('DAY', -240, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #10 Lucía Pérez, 1 bono(s)
-    (12, DATEADD('MINUTE', 815, DATEADD('DAY', -227, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #11 Socio adulto, 1 bono(s)
-    (7, DATEADD('MINUTE', 1085, DATEADD('DAY', -214, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #12 Javier Gómez, 2 bono(s)
-    (3, DATEADD('MINUTE', 620, DATEADD('DAY', -200, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #13 Miguel López, 1 bono(s)
-    (10, DATEADD('MINUTE', 1185, DATEADD('DAY', -186, CAST(CURRENT_DATE AS TIMESTAMP))), 15.00, 5.00, 0.00, 14.25), -- #14 Elena Moreno, 3 bono(s)
-    (11, DATEADD('MINUTE', 570, DATEADD('DAY', -172, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #15 Socio menor y familia numerosa, 1 bono(s)
-    (2, DATEADD('MINUTE', 1030, DATEADD('DAY', -159, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #16 Laura Martínez, 1 bono(s)
-    (13, DATEADD('MINUTE', 735, DATEADD('DAY', -145, CAST(CURRENT_DATE AS TIMESTAMP))), 31.00, 5.00, 5.00, 27.98), -- #17 Socio mayor, 3 bono(s)
-    (5, DATEADD('MINUTE', 715, DATEADD('DAY', -131, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #18 David Fernández, 1 bono(s)
-    (8, DATEADD('MINUTE', 1110, DATEADD('DAY', -118, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 0.00, 17.10), -- #19 Marta Ruiz, 2 bono(s)
-    (14, DATEADD('MINUTE', 600, DATEADD('DAY', -104, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #20 Socio familia numerosa, 2 bono(s)
-    (1, DATEADD('MINUTE', 580, DATEADD('DAY', -92, CAST(CURRENT_DATE AS TIMESTAMP))), 52.00, 10.00, 5.00, 44.46), -- #21 Carlos García, 4 bono(s)
-    (12, DATEADD('MINUTE', 1010, DATEADD('DAY', -79, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 0.00, 5.00), -- #22 Socio adulto, 1 bono(s)
-    (9, DATEADD('MINUTE', 1150, DATEADD('DAY', -66, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #23 Pablo Díaz, 2 bono(s)
-    (6, DATEADD('MINUTE', 765, DATEADD('DAY', -53, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #24 Lucía Pérez, 1 bono(s)
-    (4, DATEADD('MINUTE', 1075, DATEADD('DAY', -41, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 0.00, 24.70), -- #25 Ana Sánchez, 2 bono(s)
-    (7, DATEADD('MINUTE', 635, DATEADD('DAY', -30, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #26 Javier Gómez, 1 bono(s)
-    (13, DATEADD('MINUTE', 1095, DATEADD('DAY', -22, CAST(CURRENT_DATE AS TIMESTAMP))), 27.00, 5.00, 5.00, 24.37), -- #27 Socio mayor, 3 bono(s)
-    (10, DATEADD('MINUTE', 685, DATEADD('DAY', -14, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #28 Elena Moreno, 1 bono(s)
-    (3, DATEADD('MINUTE', 965, DATEADD('DAY', -9, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #29 Miguel López, 1 bono(s)
-    (11, DATEADD('MINUTE', 830, DATEADD('DAY', -4, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 10.00, 15.39); -- #30 Socio menor y familia numerosa, 2 bono(s)
+    (2, DATEADD('MINUTE', 615, DATEADD('DAY', -350, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #1 Laura Martínez
+    (11, DATEADD('MINUTE', 1120, DATEADD('DAY', -337, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #2 Socio menor y familia numerosa
+    (5, DATEADD('MINUTE', 545, DATEADD('DAY', -322, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #3 David Fernández
+    (8, DATEADD('MINUTE', 1160, DATEADD('DAY', -310, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #4 Marta Ruiz
+    (13, DATEADD('MINUTE', 720, DATEADD('DAY', -295, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #5 Socio mayor
+    (1, DATEADD('MINUTE', 1050, DATEADD('DAY', -280, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #6 Carlos García
+    (9, DATEADD('MINUTE', 670, DATEADD('DAY', -265, CAST(CURRENT_DATE AS TIMESTAMP))), 10.00, 5.00, 5.00, 9.03), -- #7 Pablo Díaz
+    (14, DATEADD('MINUTE', 645, DATEADD('DAY', -250, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #8 Socio familia numerosa
+    (4, DATEADD('MINUTE', 985, DATEADD('DAY', -235, CAST(CURRENT_DATE AS TIMESTAMP))), 24.00, 10.00, 0.00, 21.60), -- #9 Ana Sánchez
+    (6, DATEADD('MINUTE', 530, DATEADD('DAY', -220, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #10 Lucía Pérez
+    (12, DATEADD('MINUTE', 815, DATEADD('DAY', -205, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #11 Socio adulto
+    (7, DATEADD('MINUTE', 1085, DATEADD('DAY', -190, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 5.00, 23.47), -- #12 Javier Gómez
+    (3, DATEADD('MINUTE', 620, DATEADD('DAY', -175, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 5.00, 8.55), -- #13 Miguel López
+    (10, DATEADD('MINUTE', 1185, DATEADD('DAY', -160, CAST(CURRENT_DATE AS TIMESTAMP))), 15.00, 5.00, 0.00, 14.25), -- #14 Elena Moreno
+    (11, DATEADD('MINUTE', 570, DATEADD('DAY', -145, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 10.00, 4.50), -- #15 Socio menor y familia numerosa
+    (2, DATEADD('MINUTE', 1030, DATEADD('DAY', -130, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 0.00, 13.00), -- #16 Laura Martínez
+    (13, DATEADD('MINUTE', 735, DATEADD('DAY', -115, CAST(CURRENT_DATE AS TIMESTAMP))), 31.00, 5.00, 5.00, 27.98), -- #17 Socio mayor
+    (5, DATEADD('MINUTE', 715, DATEADD('DAY', -100, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #18 David Fernández
+    (8, DATEADD('MINUTE', 1110, DATEADD('DAY', -85, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 0.00, 17.10), -- #19 Marta Ruiz
+    (14, DATEADD('MINUTE', 600, DATEADD('DAY', -70, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #20 Socio familia numerosa
+    (1, DATEADD('MINUTE', 580, DATEADD('DAY', -55, CAST(CURRENT_DATE AS TIMESTAMP))), 52.00, 10.00, 5.00, 44.46), -- #21 Carlos García
+    (12, DATEADD('MINUTE', 1010, DATEADD('DAY', -45, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 0.00, 5.00), -- #22 Socio adulto
+    (9, DATEADD('MINUTE', 1150, DATEADD('DAY', -35, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 5.00, 16.25), -- #23 Pablo Díaz
+    (6, DATEADD('MINUTE', 765, DATEADD('DAY', -28, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #24 Lucía Pérez
+    (4, DATEADD('MINUTE', 1075, DATEADD('DAY', -21, CAST(CURRENT_DATE AS TIMESTAMP))), 26.00, 5.00, 0.00, 24.70), -- #25 Ana Sánchez
+    (7, DATEADD('MINUTE', 635, DATEADD('DAY', -15, CAST(CURRENT_DATE AS TIMESTAMP))), 5.00, 0.00, 5.00, 4.75), -- #26 Javier Gómez
+    (13, DATEADD('MINUTE', 1095, DATEADD('DAY', -10, CAST(CURRENT_DATE AS TIMESTAMP))), 27.00, 5.00, 5.00, 24.37), -- #27 Socio mayor
+    (10, DATEADD('MINUTE', 685, DATEADD('DAY', -7, CAST(CURRENT_DATE AS TIMESTAMP))), 9.00, 0.00, 0.00, 9.00), -- #28 Elena Moreno
+    (3, DATEADD('MINUTE', 965, DATEADD('DAY', -4, CAST(CURRENT_DATE AS TIMESTAMP))), 13.00, 0.00, 5.00, 12.35), -- #29 Miguel López
+    (11, DATEADD('MINUTE', 830, DATEADD('DAY', -1, CAST(CURRENT_DATE AS TIMESTAMP))), 18.00, 5.00, 10.00, 15.39); -- #30 Socio menor y familia numerosa
 
 INSERT INTO voucher
 (purchase_id, voucher_type_id, unit_price)
@@ -1374,6 +1376,11 @@ VALUES
     (30, 5, 9.00), -- Gimnasio - 10 usos
     (30, 2, 9.00); -- Piscina - 10 usos
 
+
+INSERT INTO employee
+(name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES
+    ('Bruno Martin', 'DATA_MANAGER', TRUE, 22, 11, NULL);
 
 COMMIT;
 
@@ -1767,19 +1774,19 @@ COMMIT;
 -- Garantiza la consistencia referencial con facility (1..6) y club_member (1..10).
 -- =========================================================
 
-INSERT INTO reservation (id, facility_id, start_datetime, duration_hours) VALUES
-                                                                              (1, 5, '2026-01-15 10:00:00', 1),
-                                                                              (2, 4, '2026-02-10 17:00:00', 2),
-                                                                              (3, 1, '2026-03-05 11:00:00', 1),
-                                                                              (4, 6, '2026-04-12 16:00:00', 1),
-                                                                              (5, 2, '2026-05-20 12:00:00', 2),
-                                                                              (6, 5, '2026-06-18 18:00:00', 1),
-                                                                              (7, 4, '2026-07-22 09:00:00', 1),
-                                                                              (8, 6, '2026-08-14 17:00:00', 2),
-                                                                              (9, 1, '2026-09-08 10:00:00', 1),
-                                                                              (10, 5, '2026-10-03 15:00:00', 1),
-                                                                              (11, 2, '2026-11-11 11:00:00', 2),
-                                                                              (12, 4, '2026-12-01 18:00:00', 1);
+INSERT INTO reservation (facility_id, start_datetime, duration_hours) VALUES
+                                                                          (5, '2026-01-15 10:00:00', 1),
+                                                                          (4, '2026-02-10 17:00:00', 2),
+                                                                          (1, '2026-03-05 11:00:00', 1),
+                                                                          (6, '2026-04-12 16:00:00', 1),
+                                                                          (2, '2026-05-20 12:00:00', 2),
+                                                                          (5, '2026-06-18 18:00:00', 1),
+                                                                          (4, '2026-07-22 09:00:00', 1),
+                                                                          (6, '2026-08-14 17:00:00', 2),
+                                                                          (1, '2026-09-08 10:00:00', 1),
+                                                                          (5, '2026-10-03 15:00:00', 1),
+                                                                          (2, '2026-11-11 11:00:00', 2),
+                                                                          (4, '2026-12-01 18:00:00', 1);
 
 INSERT INTO reservation_member (reservation_id, member_id) VALUES
                                                                (1, 1),
@@ -1800,3 +1807,710 @@ INSERT INTO reservation_member (reservation_id, member_id) VALUES
 
 COMMIT;
 
+-- =========================================================
+-- 16. RESERVAS DE PRUEBA - HU 36870
+-- Fechas relativas a CURRENT_DATE para poder probar cancelaciones.
+-- Los escenarios se identifican por el NIF del socio organizador.
+-- =========================================================
+
+INSERT INTO club_member (name, birth_date, large_family, iban, nif) VALUES
+    ('Cancelación - Individual', '1995-01-15', FALSE, 'ES4000000000013687000001', 'HU36870-IND'),
+    ('Cancelación - Forzosa', '1995-01-15', FALSE, 'ES9100000000063687000002', 'HU36870-FORCED'),
+    ('Cancelación - Grupo 3 A', '1995-01-15', FALSE, 'ES4800000000003687000003', 'HU36870-G3A'),
+    ('Cancelación - Grupo 3 B', '1995-01-15', FALSE, 'ES0200000000053687000004', 'HU36870-G3B'),
+    ('Cancelación - Grupo 3 C', '1995-01-15', FALSE, 'ES9100000000003687000005', 'HU36870-G3C'),
+    ('Cancelación - Grupo 2 A', '1995-01-15', FALSE, 'ES1000000000043687000006', 'HU36870-G2A'),
+    ('Cancelación - Grupo 2 B', '1995-01-15', FALSE, 'ES6100000000093687000007', 'HU36870-G2B'),
+    ('Cancelación - Bloqueado', '1995-01-15', FALSE, 'ES1800000000033687000008', 'HU36870-BLOCK'),
+    ('Cancelación - Otra individual', '1995-01-15', FALSE, 'ES6900000000083687000009', 'HU36870-IND2');
+
+UPDATE club_member SET data_terms_accepted = TRUE WHERE nif LIKE 'HU36870-%';
+
+INSERT INTO voucher_purchase
+(member_id, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, vt.price, 0.00, 0.00, vt.price
+FROM club_member m
+         JOIN voucher_type vt ON vt.included_uses = 5
+    AND vt.facility_type = CASE
+                               WHEN m.nif IN ('HU36870-G3A', 'HU36870-G3B', 'HU36870-G3C',
+                                              'HU36870-G2A', 'HU36870-G2B') THEN 'PADEL'
+                               WHEN m.nif = 'HU36870-FORCED' THEN 'GYM'
+                               ELSE 'POOL'
+        END
+WHERE m.nif LIKE 'HU36870-%';
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price
+FROM voucher_purchase vp
+         JOIN club_member m ON m.id = vp.member_id
+         JOIN voucher_type vt ON vt.included_uses = 5
+    AND vt.facility_type = CASE
+                               WHEN m.nif IN ('HU36870-G3A', 'HU36870-G3B', 'HU36870-G3C',
+                                              'HU36870-G2A', 'HU36870-G2B') THEN 'PADEL'
+                               WHEN m.nif = 'HU36870-FORCED' THEN 'GYM'
+                               ELSE 'POOL'
+        END
+WHERE m.nif LIKE 'HU36870-%';
+
+-- Reservas futuras: la primera fecha es el siguiente lunes, nunca hoy.
+INSERT INTO reservation
+(facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id,
+       DATEADD('HOUR', scenarios.start_hour,
+               DATEADD('DAY', 8 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE)
+                   + scenarios.day_offset,
+                       CAST(CURRENT_DATE AS TIMESTAMP))),
+       1, organizer.id
+FROM (VALUES
+          ('HU36870-IND', 'Piscina Interior', 0, 9),
+          ('HU36870-FORCED', 'Gimnasio Principal', 0, 10),
+          ('HU36870-G3A', 'Pista de Padel 1', 1, 10),
+          ('HU36870-G2A', 'Pista de Padel 1', 2, 10),
+          ('HU36870-BLOCK', 'Piscina Exterior', 4, 12),
+          ('HU36870-IND2', 'Piscina Interior', 0, 13),
+          ('RESERVA0001', 'Campo de Futbol 7', 3, 10)
+     ) AS scenarios(organizer_nif, facility_name, day_offset, start_hour)
+         JOIN club_member organizer ON organizer.nif = scenarios.organizer_nif
+         JOIN facility f ON f.name = scenarios.facility_name;
+
+-- Participantes de las reservas futuras de prueba.
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, participant.id
+FROM (VALUES
+          ('HU36870-IND', 'HU36870-IND'),
+          ('HU36870-FORCED', 'HU36870-FORCED'),
+          ('HU36870-G3A', 'HU36870-G3A'),
+          ('HU36870-G3A', 'HU36870-G3B'),
+          ('HU36870-G3A', 'HU36870-G3C'),
+          ('HU36870-G2A', 'HU36870-G2A'),
+          ('HU36870-G2A', 'HU36870-G2B'),
+          ('HU36870-BLOCK', 'HU36870-BLOCK'),
+          ('HU36870-IND2', 'HU36870-IND2')
+     ) AS participants(organizer_nif, participant_nif)
+         JOIN club_member organizer ON organizer.nif = participants.organizer_nif
+         JOIN reservation r ON r.organizer_member_id = organizer.id
+    AND r.start_datetime > CURRENT_TIMESTAMP
+         JOIN club_member participant ON participant.nif = participants.participant_nif;
+
+-- Reserva de fútbol con 15 participantes (mínimo 14).
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, participant.id
+FROM reservation r
+         JOIN club_member organizer ON organizer.id = r.organizer_member_id
+         JOIN club_member participant
+              ON participant.nif BETWEEN 'RESERVA0001' AND 'RESERVA0015'
+WHERE organizer.nif = 'RESERVA0001'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+-- Un uso de bono, por socio y reserva, para poder devolver el uso correcto.
+INSERT INTO voucher_use
+(voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, participant.id, CURRENT_TIMESTAMP
+FROM reservation_member rm
+         JOIN reservation r ON r.id = rm.reservation_id
+         JOIN club_member participant ON participant.id = rm.member_id
+         JOIN voucher_purchase vp ON vp.member_id = participant.id
+         JOIN voucher v ON v.purchase_id = vp.id
+         JOIN voucher_type vt ON vt.id = v.voucher_type_id
+         JOIN facility f ON f.id = r.facility_id AND f.type = vt.facility_type
+WHERE participant.nif LIKE 'HU36870-%'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+INSERT INTO voucher_use
+(voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, participant.id, CURRENT_TIMESTAMP
+FROM reservation_member rm
+         JOIN reservation r ON r.id = rm.reservation_id
+         JOIN club_member organizer ON organizer.id = r.organizer_member_id
+         JOIN club_member participant ON participant.id = rm.member_id
+         JOIN voucher_purchase vp ON vp.member_id = participant.id
+         JOIN voucher v ON v.purchase_id = vp.id
+         JOIN voucher_type vt ON vt.id = v.voucher_type_id
+         JOIN facility f ON f.id = r.facility_id AND f.type = vt.facility_type
+WHERE organizer.nif = 'RESERVA0001'
+  AND participant.nif BETWEEN 'RESERVA0001' AND 'RESERVA0015'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+-- Padel con dos participantes: una solicitud pendiente.
+INSERT INTO reservation_cancellation
+(reservation_id, member_id, reason, status, requested_at)
+SELECT r.id, participant.id, 'VOLUNTARY', 'REQUESTED', CURRENT_TIMESTAMP
+FROM reservation r
+         JOIN club_member organizer ON organizer.id = r.organizer_member_id
+         JOIN club_member participant ON participant.nif = 'HU36870-G2A'
+WHERE organizer.nif = 'HU36870-G2A'
+  AND r.start_datetime > CURRENT_TIMESTAMP;
+
+-- Tres cancelaciones ya completadas para probar el bloqueo semanal.
+-- Se realizaron en el último día de apertura anterior a hoy.
+INSERT INTO reservation
+(facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id,
+       DATEADD('HOUR', history.start_hour,
+               DATEADD('DAY',
+                       CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 1
+                                THEN -2 ELSE -1 END,
+                       CAST(CURRENT_DATE AS TIMESTAMP))),
+       1, organizer.id
+FROM (VALUES (11), (13), (15)) AS history(start_hour)
+         JOIN club_member organizer ON organizer.nif = 'HU36870-BLOCK'
+         JOIN facility f ON f.name = 'Piscina Exterior';
+
+-- Los usos de estas reservas quedaron consumidos (cancelación a menos de 12 h).
+INSERT INTO voucher_use
+(voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, member.id,
+       DATEADD('HOUR', -6, r.start_datetime)
+FROM reservation r
+         JOIN club_member member ON member.id = r.organizer_member_id
+         JOIN voucher_purchase vp ON vp.member_id = member.id
+         JOIN voucher v ON v.purchase_id = vp.id
+         JOIN voucher_type vt ON vt.id = v.voucher_type_id
+         JOIN facility f ON f.id = r.facility_id AND f.type = vt.facility_type
+WHERE member.nif = 'HU36870-BLOCK'
+  AND r.start_datetime < CURRENT_TIMESTAMP;
+
+INSERT INTO reservation_cancellation
+(reservation_id, member_id, reason, status, requested_at, resolved_at)
+SELECT r.id, member.id, 'VOLUNTARY', 'COMPLETED',
+       DATEADD('HOUR', -4, r.start_datetime),
+       DATEADD('HOUR', -3, r.start_datetime)
+FROM reservation r
+         JOIN club_member member ON member.id = r.organizer_member_id
+WHERE member.nif = 'HU36870-BLOCK'
+  AND r.start_datetime < CURRENT_TIMESTAMP;
+
+COMMIT;
+
+-- =========================================================
+-- 17. ÓRDENES DE REPARACIÓN - HU 36874
+-- =========================================================
+
+-- Pista de Tenis 2: incidencia asignada a Hugo.
+INSERT INTO incident (facility_id, creator_id, assignee_id, type, status, description, created_at)
+VALUES (6, 8, 9, 'FACILITIES', 'ASSIGNED', 'El anclaje de la red de tenis está suelto.',
+        DATEADD('DAY', -1, CURRENT_TIMESTAMP));
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'ASSIGNMENT', NULL, CAST(i.assignee_id AS VARCHAR), i.created_at
+FROM incident i WHERE i.id = 5;
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'STATUS', 'OPEN', i.status, i.created_at
+FROM incident i WHERE i.id = 5;
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours)
+SELECT id, assignee_id, DATEADD('HOUR', -3, CURRENT_TIMESTAMP),
+       DATEADD('HOUR', 8, DATEADD('DAY', 8 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP))),
+       DATEADD('MINUTE', 855, DATEADD('DAY', 8 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP))),
+       4.00
+FROM incident WHERE id = 5;
+
+INSERT INTO repair_order_extension (repair_order_id, created_by_employee_id, created_at, additional_person_hours)
+SELECT ro.id, ro.created_by_employee_id, DATEADD('HOUR', e.hours_after_creation, ro.created_at), e.extra_hours
+FROM repair_order ro
+CROSS JOIN (VALUES (1, 1.50), (2, 0.75)) AS e(hours_after_creation, extra_hours)
+WHERE ro.incident_id = 5;
+
+-- Piscina Interior: la reparación terminó ayer antes de la apertura.
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours, completed_at)
+SELECT id, assignee_id, DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)),
+       DATEADD('HOUR', -18, CAST(CURRENT_DATE AS TIMESTAMP)),
+       DATEADD('HOUR', 14, CAST(CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -1, CURRENT_DATE)) = 7
+           THEN CURRENT_DATE ELSE DATEADD('DAY', -1, CURRENT_DATE) END AS TIMESTAMP)), 6.00,
+       DATEADD('HOUR', -17, CAST(CURRENT_DATE AS TIMESTAMP))
+FROM incident WHERE id = 1;
+
+-- =========================================================
+-- 18. TERCEROS PARA ALQUILER DE INSTALACIONES
+-- =========================================================
+
+INSERT INTO external_customer (legal_name, tax_id, contact_email, contact_phone) VALUES
+    ('Empresa de eventos Alfa', 'B12345678', 'contacto@alfa.es', '600111222'),
+    ('Club Deportivo Beta', 'B87654321', 'info@beta.es', '600333444'),
+    ('Asociación Gamma', 'G12345678', 'gamma@example.com', '600555666');
+
+COMMIT;
+
+-- Escenarios adicionales de cancelación HU 36870.
+INSERT INTO facility (name, type, team_id, capacity) VALUES
+    ('HU70 Piscina general', 'POOL', 1, 30),
+    ('HU70 Piscina 12 horas', 'POOL', 1, 30),
+    ('HU70 Piscina 1 hora', 'POOL', 1, 30),
+    ('HU70 Piscina en curso', 'POOL', 1, 30),
+    ('HU70 Padel grupos', 'PADEL', 2, 4),
+    ('HU70 Padel plazos', 'PADEL', 2, 4),
+    ('HU70 Padel caduca', 'PADEL', 2, 4),
+    ('HU70 Padel pendiente forzosa', 'PADEL', 2, 4),
+    ('HU70 Futbol 16', 'FOOTBALL', 2, 32),
+    ('HU70 Gimnasio reparacion', 'GYM', 2, 30),
+    ('HU70 Gimnasio cursillo', 'GYM', 2, 30),
+    ('HU70 Gimnasio terceros', 'GYM', 2, 30);
+
+CREATE LOCAL TEMPORARY TABLE hu70_members (nif VARCHAR(20), name VARCHAR(100), facility_type VARCHAR(50));
+INSERT INTO hu70_members VALUES
+    ('HU70-LARGO', 'HU70 Individual mas 12 horas', 'POOL'),
+    ('HU70-MEDIO', 'HU70 Individual entre 1 y 12 horas', 'POOL'),
+    ('HU70-BREVE', 'HU70 Individual menos de 1 hora', 'POOL'),
+    ('HU70-CURSO', 'HU70 Individual ya comenzada', 'POOL'),
+    ('HU70-DOS', 'HU70 Dos cancelaciones', 'POOL'),
+    ('HU70-VENCIDO', 'HU70 Bloqueo finalizado', 'POOL'),
+    ('HU70-REPARA', 'HU70 Forzosa reparacion', 'GYM'),
+    ('HU70-CURSILLO', 'HU70 Forzosa cursillo', 'GYM'),
+    ('HU70-TERCERO', 'HU70 Forzosa terceros', 'GYM'),
+    ('HU70-SOLA', 'HU70 Grupo solicitud A', 'PADEL'),
+    ('HU70-SOLB', 'HU70 Grupo solicitud B', 'PADEL'),
+    ('HU70-TODA', 'HU70 Grupo completo A', 'PADEL'),
+    ('HU70-TODB', 'HU70 Grupo completo B', 'PADEL'),
+    ('HU70-DIFA', 'HU70 Grupo plazos A', 'PADEL'),
+    ('HU70-DIFB', 'HU70 Grupo plazos B', 'PADEL'),
+    ('HU70-EXPA', 'HU70 Grupo caduca A', 'PADEL'),
+    ('HU70-EXPB', 'HU70 Grupo caduca B', 'PADEL'),
+    ('HU70-MIX', 'HU70 Dos solicitudes pendientes', 'PADEL'),
+    ('HU70-MIX1', 'HU70 Acompanante pendiente 1', 'PADEL'),
+    ('HU70-MIX2', 'HU70 Acompanante pendiente 2', 'PADEL'),
+    ('HU70-MIX3', 'HU70 Acompanante pendiente 3', 'PADEL'),
+    ('HU70-BLOQA', 'HU70 Bloqueado pendiente A', 'PADEL'),
+    ('HU70-BLOQB', 'HU70 Bloqueado pendiente B', 'PADEL'),
+    ('HU70-FORZA', 'HU70 Forzosa grupo A', 'PADEL'),
+    ('HU70-FORZB', 'HU70 Forzosa grupo B', 'PADEL'),
+    ('HU70-F01', 'HU70 Futbol 01', 'FOOTBALL'),
+    ('HU70-F02', 'HU70 Futbol 02', 'FOOTBALL'),
+    ('HU70-F03', 'HU70 Futbol 03', 'FOOTBALL'),
+    ('HU70-F04', 'HU70 Futbol 04', 'FOOTBALL'),
+    ('HU70-F05', 'HU70 Futbol 05', 'FOOTBALL'),
+    ('HU70-F06', 'HU70 Futbol 06', 'FOOTBALL'),
+    ('HU70-F07', 'HU70 Futbol 07', 'FOOTBALL'),
+    ('HU70-F08', 'HU70 Futbol 08', 'FOOTBALL'),
+    ('HU70-F09', 'HU70 Futbol 09', 'FOOTBALL'),
+    ('HU70-F10', 'HU70 Futbol 10', 'FOOTBALL'),
+    ('HU70-F11', 'HU70 Futbol 11', 'FOOTBALL'),
+    ('HU70-F12', 'HU70 Futbol 12', 'FOOTBALL'),
+    ('HU70-F13', 'HU70 Futbol 13', 'FOOTBALL'),
+    ('HU70-F14', 'HU70 Futbol 14', 'FOOTBALL'),
+    ('HU70-F15', 'HU70 Futbol 15', 'FOOTBALL'),
+    ('HU70-F16', 'HU70 Futbol 16', 'FOOTBALL');
+
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
+SELECT name, DATE '1995-01-15', FALSE, 'ES9121000418450200051332', nif, TRUE,
+       DATEADD('DAY', -45, CURRENT_TIMESTAMP) FROM hu70_members;
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -30, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM hu70_members hm JOIN club_member m ON m.nif = hm.nif
+JOIN voucher_type vt ON vt.facility_type = hm.facility_type AND vt.included_uses = 5;
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM hu70_members hm
+JOIN club_member m ON m.nif = hm.nif JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher_type vt ON vt.facility_type = hm.facility_type AND vt.included_uses = 5;
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -30, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM club_member m JOIN voucher_type vt ON vt.facility_type = 'POOL' AND vt.included_uses = 5
+WHERE m.nif = 'HU70-BLOQA';
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM voucher_purchase vp
+JOIN club_member m ON m.id = vp.member_id AND m.nif = 'HU70-BLOQA'
+JOIN voucher_type vt ON vt.facility_type = 'POOL' AND vt.included_uses = 5
+WHERE NOT EXISTS (SELECT 1 FROM voucher v WHERE v.purchase_id = vp.id);
+
+CREATE LOCAL TEMPORARY TABLE hu70_clock AS
+SELECT
+    DATEADD('DAY', 15 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP)) AS base_monday,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7 AND CAST(LOCALTIMESTAMP AS TIME) < TIME '18:00'
+         THEN CASE WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '06:00'
+                   THEN DATEADD('HOUR', 8, CAST(CURRENT_DATE AS TIMESTAMP))
+                   ELSE DATEADD('HOUR', 2, DATE_TRUNC('HOUR', LOCALTIMESTAMP)) END
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE)
+                    WHEN 6 THEN 2 ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS middle_start,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '19:00'
+         THEN DATEADD('HOUR', 1, DATE_TRUNC('HOUR', LOCALTIMESTAMP))
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 6
+                         AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '19:00' THEN 2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN 1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN 0
+                    ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS soon_start,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '20:00'
+         THEN DATE_TRUNC('HOUR', LOCALTIMESTAMP)
+         ELSE DATEADD('HOUR', 19, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 1
+                         AND CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN -2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN -1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) >= TIME '20:00' THEN 0
+                    ELSE -1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS running_start;
+
+CREATE LOCAL TEMPORARY TABLE hu70_cases (case_id VARCHAR(20), owner_nif VARCHAR(20), facility_name VARCHAR(100), start_at TIMESTAMP);
+INSERT INTO hu70_cases
+SELECT t.case_id, t.owner_nif, t.facility_name,
+       DATEADD('HOUR', t.start_hour, DATEADD('DAY', t.day_offset, c.base_monday))
+FROM hu70_clock c CROSS JOIN (VALUES
+    ('LONG', 'HU70-LARGO', 'HU70 Piscina general', 0, 8),
+    ('TWO', 'HU70-DOS', 'HU70 Piscina general', 0, 10),
+    ('EXPIRED', 'HU70-VENCIDO', 'HU70 Piscina general', 0, 12),
+    ('REQ', 'HU70-SOLA', 'HU70 Padel grupos', 0, 8),
+    ('ALL', 'HU70-TODA', 'HU70 Padel grupos', 0, 10),
+    ('MIX1', 'HU70-MIX', 'HU70 Padel grupos', 0, 12),
+    ('BLOCKGROUP', 'HU70-BLOQA', 'HU70 Padel grupos', 0, 14),
+    ('MIX2', 'HU70-MIX', 'HU70 Padel grupos', 2, 10),
+    ('MIX3', 'HU70-MIX', 'HU70 Padel grupos', 4, 10),
+    ('REPAIR', 'HU70-REPARA', 'HU70 Gimnasio reparacion', 2, 10),
+    ('COURSE', 'HU70-CURSILLO', 'HU70 Gimnasio cursillo', 1, 10),
+    ('RENT', 'HU70-TERCERO', 'HU70 Gimnasio terceros', 3, 10),
+    ('FOOT', 'HU70-F01', 'HU70 Futbol 16', 3, 10),
+    ('FORCEGROUP', 'HU70-FORZA', 'HU70 Padel pendiente forzosa', 3, 10)
+) t(case_id, owner_nif, facility_name, day_offset, start_hour);
+INSERT INTO hu70_cases SELECT 'MID', 'HU70-MEDIO', 'HU70 Piscina 12 horas', middle_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'SOON', 'HU70-BREVE', 'HU70 Piscina 1 hora', soon_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'RUN', 'HU70-CURSO', 'HU70 Piscina en curso', running_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'DIFF', 'HU70-DIFA', 'HU70 Padel plazos', middle_start FROM hu70_clock;
+INSERT INTO hu70_cases SELECT 'EXP', 'HU70-EXPA', 'HU70 Padel caduca', soon_start FROM hu70_clock;
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id, c.start_at, 1, m.id FROM hu70_cases c
+JOIN club_member m ON m.nif = c.owner_nif JOIN facility f ON f.name = c.facility_name;
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM hu70_cases c JOIN club_member m ON m.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = m.id AND r.facility_id = f.id AND r.start_datetime = c.start_at;
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM (VALUES
+    ('REQ', 'HU70-SOLB'), ('ALL', 'HU70-TODB'), ('DIFF', 'HU70-DIFB'),
+    ('EXP', 'HU70-EXPB'), ('MIX1', 'HU70-MIX1'), ('MIX2', 'HU70-MIX2'),
+    ('MIX3', 'HU70-MIX3'), ('BLOCKGROUP', 'HU70-BLOQB'), ('FORCEGROUP', 'HU70-FORZB'),
+    ('FOOT', 'HU70-F02'), ('FOOT', 'HU70-F03'), ('FOOT', 'HU70-F04'),
+    ('FOOT', 'HU70-F05'), ('FOOT', 'HU70-F06'), ('FOOT', 'HU70-F07'),
+    ('FOOT', 'HU70-F08'), ('FOOT', 'HU70-F09'), ('FOOT', 'HU70-F10'),
+    ('FOOT', 'HU70-F11'), ('FOOT', 'HU70-F12'), ('FOOT', 'HU70-F13'),
+    ('FOOT', 'HU70-F14'), ('FOOT', 'HU70-F15'), ('FOOT', 'HU70-F16')
+) p(case_id, member_nif)
+JOIN hu70_cases c ON c.case_id = p.case_id JOIN club_member owner ON owner.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = owner.id AND r.facility_id = f.id AND r.start_datetime = c.start_at
+JOIN club_member m ON m.nif = p.member_nif;
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, m.id,
+       LEAST(DATEADD('DAY', -7, CURRENT_TIMESTAMP), DATEADD('HOUR', -1, r.start_datetime))
+FROM hu70_cases c JOIN club_member owner ON owner.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = owner.id AND r.facility_id = f.id AND r.start_datetime = c.start_at
+JOIN reservation_member rm ON rm.reservation_id = r.id JOIN club_member m ON m.id = rm.member_id
+JOIN voucher_purchase vp ON vp.member_id = m.id JOIN voucher v ON v.purchase_id = vp.id
+JOIN voucher_type vt ON vt.id = v.voucher_type_id AND vt.facility_type = f.type;
+
+INSERT INTO reservation_cancellation (reservation_id, member_id, reason, status, requested_at)
+SELECT r.id, owner.id, 'VOLUNTARY', 'REQUESTED',
+       CASE c.case_id
+           WHEN 'DIFF' THEN LEAST(DATEADD('HOUR', -13, c.start_at), DATEADD('SECOND', -1, CURRENT_TIMESTAMP))
+           WHEN 'EXP' THEN LEAST(DATEADD('HOUR', -2, c.start_at), DATEADD('SECOND', -1, CURRENT_TIMESTAMP))
+           WHEN 'BLOCKGROUP' THEN DATEADD('DAY', -4, CURRENT_TIMESTAMP)
+           WHEN 'MIX1' THEN DATEADD('DAY', -2, CURRENT_TIMESTAMP)
+           WHEN 'MIX2' THEN DATEADD('DAY', -1, CURRENT_TIMESTAMP)
+           ELSE DATEADD('MINUTE', -10, CURRENT_TIMESTAMP) END
+FROM hu70_cases c JOIN club_member owner ON owner.nif = c.owner_nif
+JOIN facility f ON f.name = c.facility_name
+JOIN reservation r ON r.organizer_member_id = owner.id AND r.facility_id = f.id AND r.start_datetime = c.start_at
+WHERE c.case_id IN ('ALL', 'DIFF', 'EXP', 'MIX1', 'MIX2', 'BLOCKGROUP', 'FORCEGROUP');
+
+CREATE LOCAL TEMPORARY TABLE hu70_history (nif VARCHAR(20), days_ago INT, start_hour INT);
+INSERT INTO hu70_history VALUES
+    ('HU70-DOS', 3, 10), ('HU70-DOS', 2, 12),
+    ('HU70-VENCIDO', 14, 10), ('HU70-VENCIDO', 13, 12), ('HU70-VENCIDO', 12, 14),
+    ('HU70-BLOQA', 3, 14), ('HU70-BLOQA', 2, 16);
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id, DATEADD('HOUR', h.start_hour, DATEADD('DAY',
+       -h.days_ago - CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -h.days_ago, CURRENT_DATE)) = 7
+                          THEN 1 ELSE 0 END, CAST(CURRENT_DATE AS TIMESTAMP))), 1, m.id
+FROM hu70_history h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = 'HU70 Piscina general';
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, m.id, DATEADD('HOUR', -6, r.start_datetime)
+FROM hu70_history h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = 'HU70 Piscina general'
+JOIN reservation r ON r.organizer_member_id = m.id AND r.facility_id = f.id AND r.start_datetime =
+    DATEADD('HOUR', h.start_hour, DATEADD('DAY', -h.days_ago - CASE
+        WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -h.days_ago, CURRENT_DATE)) = 7 THEN 1 ELSE 0 END,
+        CAST(CURRENT_DATE AS TIMESTAMP)))
+JOIN voucher_purchase vp ON vp.member_id = m.id JOIN voucher v ON v.purchase_id = vp.id
+JOIN voucher_type vt ON vt.id = v.voucher_type_id AND vt.facility_type = 'POOL';
+
+INSERT INTO reservation_cancellation (reservation_id, member_id, reason, status, requested_at, resolved_at)
+SELECT r.id, m.id, 'VOLUNTARY', 'COMPLETED', DATEADD('HOUR', -4, r.start_datetime), DATEADD('HOUR', -3, r.start_datetime)
+FROM hu70_history h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = 'HU70 Piscina general'
+JOIN reservation r ON r.organizer_member_id = m.id AND r.facility_id = f.id AND r.start_datetime =
+    DATEADD('HOUR', h.start_hour, DATEADD('DAY', -h.days_ago - CASE
+        WHEN EXTRACT(ISO_DAY_OF_WEEK FROM DATEADD('DAY', -h.days_ago, CURRENT_DATE)) = 7 THEN 1 ELSE 0 END,
+        CAST(CURRENT_DATE AS TIMESTAMP)));
+
+INSERT INTO incident (facility_id, creator_id, assignee_id, type, status, description, created_at)
+SELECT f.id, e.id, e.id, 'FACILITIES', 'ASSIGNED', 'HU70 incidencia para cancelacion forzosa', CURRENT_TIMESTAMP
+FROM facility f JOIN employee e ON e.name = 'Ana' AND e.role = 'EMPLOYEE'
+WHERE f.name IN ('HU70 Gimnasio reparacion', 'HU70 Padel pendiente forzosa');
+
+INSERT INTO employee (name, role, is_active, vacation_days, personal_leave_days, team_id)
+VALUES ('Entrenadora HU70', 'TRAINER', TRUE, 22, 11, NULL);
+
+INSERT INTO schedule (employee_id, start_date, end_date, shift_type, monday_start, tuesday_start,
+                      wednesday_start, thursday_start, friday_start, saturday_start, sunday_start)
+SELECT id, CURRENT_DATE, DATEADD('DAY', 90, CURRENT_DATE), 'FULL_TIME',
+       TIME '08:00', TIME '08:00', TIME '08:00', TIME '08:00', TIME '08:00', NULL, NULL
+FROM employee WHERE name = 'Entrenadora HU70' AND role = 'TRAINER';
+
+DROP TABLE hu70_history;
+DROP TABLE hu70_cases;
+DROP TABLE hu70_clock;
+DROP TABLE hu70_members;
+COMMIT;
+
+-- Escenarios de demostración HU 36874.
+INSERT INTO facility (name, type, team_id, capacity) VALUES
+    ('HU74 Emision', 'GYM', 1, 30),
+    ('HU74 Ampliacion', 'GYM', 1, 30),
+    ('HU74 Alquiler', 'GYM', 1, 30),
+    ('HU74 Intervalos', 'GYM', 1, 30),
+    ('HU74 Cierre anticipado', 'GYM', 1, 30),
+    ('HU74 Reasignacion', 'GYM', 1, 30),
+    ('HU74 Pendiente respuesta', 'GYM', 1, 30),
+    ('HU74 Sin asignar', 'GYM', 1, 30),
+    ('HU74 Incidencia cerrada', 'GYM', 1, 30),
+    ('HU74 Orden cerrada', 'GYM', 1, 30),
+    ('HU74 Cierre automatico', 'GYM', 1, 30),
+    ('HU74 Horario apertura', 'GYM', 1, 30),
+    ('HU74 Actividad en curso', 'GYM', 1, 30);
+
+CREATE LOCAL TEMPORARY TABLE hu74_members (nif VARCHAR(20), name VARCHAR(100));
+INSERT INTO hu74_members VALUES
+    ('HU74-EMISION', 'HU74 Socio emision'),
+    ('HU74-AMPLIA', 'HU74 Socio ampliacion'),
+    ('HU74-CIERRE', 'HU74 Socio cierre anticipado'),
+    ('HU74-HUECO', 'HU74 Socio intervalos libres'),
+    ('HU74-CURSO', 'HU74 Socio actividad en curso');
+
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
+SELECT name, DATE '1995-01-15', FALSE, 'ES9121000418450200051332', nif, TRUE,
+       DATEADD('DAY', -45, CURRENT_TIMESTAMP) FROM hu74_members;
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -30, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM hu74_members hm JOIN club_member m ON m.nif = hm.nif
+JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5;
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM hu74_members hm JOIN club_member m ON m.nif = hm.nif
+JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5;
+
+CREATE LOCAL TEMPORARY TABLE hu74_clock AS
+SELECT DATEADD('DAY', 15 - EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE), CAST(CURRENT_DATE AS TIMESTAMP)) AS monday,
+    DATEADD('DAY', CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 1 THEN -2 ELSE -1 END,
+            CAST(CURRENT_DATE AS TIMESTAMP)) AS last_open_day,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '19:56'
+         THEN DATEADD('MINUTE', 1, LOCALTIMESTAMP)
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 6
+                         AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '19:56' THEN 2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN 1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN 0
+                    ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS automatic_start,
+    CASE WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) < 7
+                   AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '08:00'
+                   AND CAST(LOCALTIMESTAMP AS TIME) < TIME '19:55'
+         THEN DATE_TRUNC('HOUR', LOCALTIMESTAMP)
+         ELSE DATEADD('HOUR', 8, DATEADD('DAY', CASE
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 6
+                         AND CAST(LOCALTIMESTAMP AS TIME) >= TIME '19:55' THEN 2
+                    WHEN EXTRACT(ISO_DAY_OF_WEEK FROM CURRENT_DATE) = 7 THEN 1
+                    WHEN CAST(LOCALTIMESTAMP AS TIME) < TIME '08:00' THEN 0
+                    ELSE 1 END, CAST(CURRENT_DATE AS TIMESTAMP))) END AS ongoing_start;
+
+CREATE LOCAL TEMPORARY TABLE hu74_incidents (facility_name VARCHAR(100), description VARCHAR(100), status VARCHAR(30), assignee VARCHAR(30));
+INSERT INTO hu74_incidents VALUES
+    ('HU74 Emision', 'HU74 emitir: reserva y cursillo', 'ASSIGNED', 'Ana'),
+    ('HU74 Ampliacion', 'HU74 ampliar: reserva cursillo y alquiler', 'ASSIGNED', 'Ana'),
+    ('HU74 Alquiler', 'HU74 emitir: alquiler a terceros', 'ASSIGNED', 'Ana'),
+    ('HU74 Intervalos', 'HU74 intervalos: primera incidencia', 'ASSIGNED', 'Ana'),
+    ('HU74 Intervalos', 'HU74 intervalos: segunda incidencia', 'ASSIGNED', 'Ana'),
+    ('HU74 Cierre anticipado', 'HU74 cerrar sin recuperar cancelaciones', 'ASSIGNED', 'Ana'),
+    ('HU74 Reasignacion', 'HU74 reasignar orden abierta a Bruno', 'ASSIGNED', 'Ana'),
+    ('HU74 Pendiente respuesta', 'HU74 emitir pendiente de respuesta', 'PENDING_REPLY', 'Ana'),
+    ('HU74 Sin asignar', 'HU74 incidencia abierta sin responsable', 'OPEN', NULL),
+    ('HU74 Incidencia cerrada', 'HU74 incidencia cerrada', 'CLOSED', 'Ana'),
+    ('HU74 Orden cerrada', 'HU74 emitir tras orden cerrada', 'ASSIGNED', 'Ana'),
+    ('HU74 Cierre automatico', 'HU74 cierre automatico', 'ASSIGNED', 'Ana'),
+    ('HU74 Horario apertura', 'HU74 calcular horario de apertura', 'ASSIGNED', 'Ana'),
+    ('HU74 Actividad en curso', 'HU74 reparar actividad comenzada', 'ASSIGNED', 'Ana');
+
+INSERT INTO incident (facility_id, creator_id, assignee_id, type, status, description, created_at)
+SELECT f.id, creator.id, assignee.id, 'FACILITIES', h.status, h.description, DATEADD('DAY', -10, CURRENT_TIMESTAMP)
+FROM hu74_incidents h JOIN facility f ON f.name = h.facility_name
+JOIN employee creator ON creator.name = 'Ana' AND creator.role = 'EMPLOYEE'
+LEFT JOIN employee assignee ON assignee.name = h.assignee AND assignee.role = 'EMPLOYEE';
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'ASSIGNMENT', NULL, CAST(i.assignee_id AS VARCHAR), i.created_at
+FROM incident i JOIN hu74_incidents h ON h.description = i.description WHERE i.assignee_id IS NOT NULL;
+
+INSERT INTO incident_history (incident_id, author_id, change_type, previous_value, new_value, created_at)
+SELECT i.id, NULL, 'STATUS', 'OPEN', i.status, i.created_at
+FROM incident i JOIN hu74_incidents h ON h.description = i.description WHERE i.status <> 'OPEN';
+
+CREATE LOCAL TEMPORARY TABLE hu74_reservations (nif VARCHAR(20), facility_name VARCHAR(100), start_at TIMESTAMP);
+INSERT INTO hu74_reservations
+SELECT t.nif, t.facility_name, DATEADD('HOUR', t.start_hour, c.monday)
+FROM hu74_clock c CROSS JOIN (VALUES
+    ('HU74-EMISION', 'HU74 Emision', 10),
+    ('HU74-AMPLIA', 'HU74 Ampliacion', 10),
+    ('HU74-CIERRE', 'HU74 Cierre anticipado', 10)
+) t(nif, facility_name, start_hour);
+INSERT INTO hu74_reservations SELECT 'HU74-CURSO', 'HU74 Actividad en curso', ongoing_start FROM hu74_clock;
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT f.id, h.start_at, 1, m.id FROM hu74_reservations h
+JOIN facility f ON f.name = h.facility_name JOIN club_member m ON m.nif = h.nif;
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM hu74_reservations h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = h.facility_name
+JOIN reservation r ON r.facility_id = f.id AND r.organizer_member_id = m.id AND r.start_datetime = h.start_at
+WHERE h.nif <> 'HU74-CIERRE';
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at, refunded_at)
+SELECT v.id, f.id, r.id, m.id, DATEADD('DAY', -7, CURRENT_TIMESTAMP),
+       CASE WHEN h.nif = 'HU74-CIERRE' THEN CURRENT_TIMESTAMP ELSE NULL END
+FROM hu74_reservations h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = h.facility_name
+JOIN reservation r ON r.facility_id = f.id AND r.organizer_member_id = m.id AND r.start_datetime = h.start_at
+JOIN voucher_purchase vp ON vp.member_id = m.id JOIN voucher v ON v.purchase_id = vp.id
+JOIN voucher_type vt ON vt.id = v.voucher_type_id AND vt.facility_type = f.type;
+
+INSERT INTO course (name, sport, description, start_date, end_date, monday, tuesday, wednesday,
+                    thursday, friday, saturday, start_time, end_time, max_places, trainer_id, facility_id)
+SELECT t.name, 'Entrenamiento funcional', 'HU74 sesión afectada por reparación', CAST(c.monday AS DATE),
+       CAST(c.monday AS DATE), TRUE, FALSE, FALSE, FALSE, FALSE, FALSE,
+       t.start_time, t.end_time, 1, e.id, f.id
+FROM hu74_clock c CROSS JOIN (VALUES
+    ('HU74 Cursillo emision', 'HU74 Emision', TIME '12:00', TIME '13:00'),
+    ('HU74 Cursillo ampliacion', 'HU74 Ampliacion', TIME '11:00', TIME '12:00')
+) t(name, facility_name, start_time, end_time)
+JOIN facility f ON f.name = t.facility_name
+JOIN employee e ON e.name = 'Entrenadora HU70' AND e.role = 'TRAINER';
+
+INSERT INTO facility_rental (facility_id, external_customer_id, created_by_employee_id,
+    start_datetime, end_datetime, usage_price, compensation_amount, single_use_price, deposit_amount, status, deposit_status)
+SELECT f.id, ec.id, admin.id, DATEADD('DAY', t.day_offset, c.monday),
+       DATEADD('SECOND', -1, DATEADD('DAY', t.day_offset + 1, c.monday)),
+       600, 0, 2, 300, 'CONFIRMED', 'CHARGED'
+FROM hu74_clock c CROSS JOIN (VALUES ('HU74 Alquiler', 2), ('HU74 Ampliacion', 1)) t(facility_name, day_offset)
+JOIN facility f ON f.name = t.facility_name
+JOIN external_customer ec ON ec.tax_id = 'B12345678'
+JOIN employee admin ON admin.name = 'Administrador' AND admin.role = 'ADMIN';
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours)
+SELECT i.id, i.assignee_id, DATEADD('DAY', -1, CURRENT_TIMESTAMP),
+       DATEADD('HOUR', t.start_hour, DATEADD('DAY', t.day_offset, c.monday)),
+       DATEADD('MINUTE', t.end_minute, DATEADD('DAY', t.day_offset, c.monday)), t.hours
+FROM hu74_clock c CROSS JOIN (VALUES
+    ('HU74 ampliar: reserva cursillo y alquiler', 0, 8, 570, 1.00),
+    ('HU74 intervalos: primera incidencia', 1, 10, 660, 1.00),
+    ('HU74 intervalos: segunda incidencia', 1, 13, 840, 1.00),
+    ('HU74 cerrar sin recuperar cancelaciones', 0, 8, 720, 4.00),
+    ('HU74 reasignar orden abierta a Bruno', 2, 8, 600, 2.00)
+) t(description, day_offset, start_hour, end_minute, hours)
+JOIN incident i ON i.description = t.description;
+
+INSERT INTO repair_order_extension (repair_order_id, created_by_employee_id, created_at, additional_person_hours)
+SELECT ro.id, ro.created_by_employee_id, DATEADD('HOUR', -12, CURRENT_TIMESTAMP), 0.50
+FROM repair_order ro JOIN incident i ON i.id = ro.incident_id
+WHERE i.description = 'HU74 ampliar: reserva cursillo y alquiler';
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours)
+SELECT i.id, i.assignee_id, CURRENT_TIMESTAMP, c.automatic_start, DATEADD('MINUTE', 3, c.automatic_start), 0.05
+FROM incident i CROSS JOIN hu74_clock c WHERE i.description = 'HU74 cierre automatico';
+
+INSERT INTO repair_order (incident_id, created_by_employee_id, created_at, starts_at, estimated_end_at, estimated_person_hours, completed_at)
+SELECT i.id, i.assignee_id, DATEADD('MINUTE', 470, c.last_open_day), DATEADD('HOUR', 8, c.last_open_day),
+       DATEADD('HOUR', 10, c.last_open_day), 2.00, DATEADD('HOUR', 9, c.last_open_day)
+FROM incident i CROSS JOIN hu74_clock c WHERE i.description = 'HU74 emitir tras orden cerrada';
+
+INSERT INTO reservation_cancellation (reservation_id, member_id, reason, status, requested_at, resolved_at, repair_order_id)
+SELECT r.id, m.id, 'MAINTENANCE', 'COMPLETED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ro.id
+FROM hu74_reservations h JOIN club_member m ON m.nif = h.nif
+JOIN facility f ON f.name = h.facility_name
+JOIN reservation r ON r.facility_id = f.id AND r.organizer_member_id = m.id AND r.start_datetime = h.start_at
+JOIN incident i ON i.facility_id = f.id AND i.description = 'HU74 cerrar sin recuperar cancelaciones'
+JOIN repair_order ro ON ro.incident_id = i.id WHERE h.nif = 'HU74-CIERRE';
+
+INSERT INTO voucher_compensation (cancellation_id, voucher_id)
+SELECT rc.id, vu.voucher_id FROM reservation_cancellation rc
+JOIN voucher_use vu ON vu.reservation_id = rc.reservation_id AND vu.member_id = rc.member_id
+JOIN club_member m ON m.id = rc.member_id WHERE m.nif = 'HU74-CIERRE' AND rc.reason = 'MAINTENANCE';
+
+DROP TABLE hu74_reservations;
+DROP TABLE hu74_incidents;
+DROP TABLE hu74_clock;
+DROP TABLE hu74_members;
+COMMIT;
+
+-- Socio con datos relacionados para probar la consulta y exportacion de datos.
+INSERT INTO club_member (name, birth_date, large_family, iban, nif, data_terms_accepted, created_at)
+VALUES ('Berta García', '1995-01-15', FALSE, 'ES9121000418450200051332', '11223344B', TRUE,
+        DATEADD('MONTH', -3, CURRENT_TIMESTAMP));
+
+INSERT INTO inscriptions (member_id, course_id, inscription_date, inscription_month)
+SELECT id, 2, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+       DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE))
+FROM club_member WHERE nif = '11223344B';
+
+INSERT INTO receipt (id, member_id, emission_date, value_date, amount, status)
+SELECT 12, id, DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)),
+       DATEADD('MONTH', -1, CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE)), 25.00, 'ACCEPTED'
+FROM club_member WHERE nif = '11223344B';
+
+INSERT INTO receipt_course (receipt_id, course_id, amount)
+VALUES (12, 2, 25.00);
+
+INSERT INTO voucher_purchase (member_id, purchased_at, subtotal, quantity_discount_pct, member_discount_pct, total_paid)
+SELECT m.id, DATEADD('DAY', -15, CURRENT_TIMESTAMP), vt.price, 0, 0, vt.price
+FROM club_member m JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5
+WHERE m.nif = '11223344B';
+
+INSERT INTO voucher (purchase_id, voucher_type_id, unit_price)
+SELECT vp.id, vt.id, vt.price FROM club_member m
+JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher_type vt ON vt.facility_type = 'GYM' AND vt.included_uses = 5
+WHERE m.nif = '11223344B';
+
+INSERT INTO reservation (facility_id, start_datetime, duration_hours, organizer_member_id)
+SELECT 4, DATEADD('HOUR', 9, CAST(DATEADD('DAY', -10, CURRENT_DATE) AS TIMESTAMP)), 1, id
+FROM club_member WHERE nif = '11223344B';
+
+INSERT INTO reservation_member (reservation_id, member_id)
+SELECT r.id, m.id FROM club_member m JOIN reservation r ON r.organizer_member_id = m.id
+WHERE m.nif = '11223344B';
+
+INSERT INTO voucher_use (voucher_id, facility_id, reservation_id, member_id, used_at)
+SELECT v.id, r.facility_id, r.id, m.id, DATEADD('DAY', -11, CURRENT_TIMESTAMP)
+FROM club_member m JOIN voucher_purchase vp ON vp.member_id = m.id
+JOIN voucher v ON v.purchase_id = vp.id JOIN reservation r ON r.organizer_member_id = m.id
+WHERE m.nif = '11223344B';
+
+-- Solicitud pendiente fuera de plazo para probar su tramitacion.
+INSERT INTO data_deletion_request (member_id, requested_at)
+SELECT id, DATEADD('DAY', -8, CURRENT_TIMESTAMP)
+FROM club_member WHERE nif = '11223344B';
+
+COMMIT;

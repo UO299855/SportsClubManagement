@@ -1,7 +1,7 @@
 package ips.clubmanagement.db.tdg.incident;
 
 import ips.clubmanagement.db.exception.PersistenceException;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 
 import java.sql.Connection;
 import java.sql.Timestamp;
@@ -50,6 +50,8 @@ public interface IncidentGateway {
     void addReporter(int incidentId, int employeeId, Connection conn) throws PersistenceException;
 
     List<IncidentRecord> findAll(Connection conn) throws PersistenceException;
+    List<IncidentRecord> findDuring(LocalDate start, LocalDate end, Connection conn) throws PersistenceException;
+
 
     void assign(
             int incidentId,
@@ -81,6 +83,8 @@ public interface IncidentGateway {
 
     List<IncidentDto> findByAssignee(int employeeId, Connection conn) throws PersistenceException;
     String findStatusIfAssignee(int incidentId, int employeeId, Connection conn)
+            throws PersistenceException;
+    String lockStatusIfAssignee(int incidentId, int employeeId, Connection conn)
             throws PersistenceException;
     int updateStatusIfAssigned(int incidenId, int employeeId, String newStatus, Connection conn)
             throws PersistenceException;

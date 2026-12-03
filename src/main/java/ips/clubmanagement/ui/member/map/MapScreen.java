@@ -1,13 +1,19 @@
 package ips.clubmanagement.ui.member.map;
 
+import ips.clubmanagement.db.tdg.incident.RepairOrderGateway;
 import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Course;
 import ips.clubmanagement.model.entity.Facility;
 import ips.clubmanagement.model.entity.Member;
 import ips.clubmanagement.model.entity.Reservation;
+import ips.clubmanagement.model.entity.Schedule;
 import ips.clubmanagement.model.service.course.CourseService;
 import ips.clubmanagement.model.service.facilty.FacilityService;
 import ips.clubmanagement.model.service.reservation.ReservationService;
+import ips.clubmanagement.model.service.incident.IncidentService;
+import ips.clubmanagement.model.service.rental.RentalService;
+import ips.clubmanagement.model.entity.rental.RentalStatus;
+import ips.clubmanagement.model.type.TimeInterval;
 import ips.clubmanagement.ui.component.SearchableCombo;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
@@ -28,9 +34,13 @@ import java.util.stream.Collectors;
 
 public class MapScreen extends AbstractTerminalScreen<Member> {
 
+    public static final String SCREEN_NAME = "Plano interactivo de las instalaciones";
+
     private final static FacilityService facilityService = Factories.service.createFacilityService();
     private final static ReservationService reservationService = Factories.service.createReservationService();
     private final static CourseService courseService = Factories.service.createCourseService();
+    private final static RentalService rentalService = Factories.service.createRentalService();
+    private final static IncidentService incidentService = Factories.service.forIncident();
 
     private final JavaBridge javaBridge = new JavaBridge(this);
     private Map<String, Facility> facilitiesWithSupport;
@@ -85,7 +95,8 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
 
     private FacilitySidePanel getFacilitySidePanel() {
         if(this.facilitySidePanel != null) return this.facilitySidePanel;
-        this.facilitySidePanel = new FacilitySidePanel(f -> this.javaBridge.highlight(f.getAlias()));
+        this.facilitySidePanel = new FacilitySidePanel(
+                f -> this.javaBridge.highlight(f.getAlias()), this::externalOccupiedIntervals);
         return this.facilitySidePanel;
     }
 
@@ -125,7 +136,7 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
 
     @Override
     public String getScreenTitle() {
-        return "Plano interactivo de las instalaciones";
+        return SCREEN_NAME;
     }
 
     @Override
@@ -208,6 +219,33 @@ public class MapScreen extends AbstractTerminalScreen<Member> {
                 coursesByFacility.get(f.getAlias()),
                 reservationsByFacility.get(f.getAlias())
         );
+    }
+
+    private List<TimeInterval> externalOccupiedIntervals(Facility facility, LocalDate date) {
+        var rentals = rentalService.findRentals(facility.getId(), date, null).stream()
+                .filter(r -> r.status() == RentalStatus.CONFIRMED
+                        || r.status() == RentalStatus.PENDING_INSPECTION)
+                .map(r -> new TimeInterval(r.start().toLocalTime(), r.end().toLocalTime()))
+                .toList();
+
+        var repairs = incidentService.findOpenRepairsForFacilityOn(facility.getId(), date).stream()
+                .map(r -> displayedRepairInterval(r, date))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+
+        return java.util.stream.Stream.concat(rentals.stream(), repairs.stream()).toList();
+    }
+
+    private TimeInterval displayedRepairInterval(
+            RepairOrderGateway.FacilityRepairDto repair,
+            LocalDate date) {
+        var start = repair.startsAt().toLocalDate().isBefore(date)
+                ? Schedule.OPENING_TIME : repair.startsAt().toLocalTime();
+        var end = repair.estimatedEndAt() == null || repair.estimatedEndAt().toLocalDate().isAfter(date)
+                ? Schedule.CLOSING_TIME : repair.estimatedEndAt().toLocalTime();
+        var clippedStart = start.isBefore(Schedule.OPENING_TIME) ? Schedule.OPENING_TIME : start;
+        var clippedEnd = end.isAfter(Schedule.CLOSING_TIME) ? Schedule.CLOSING_TIME : end;
+        return clippedStart.isBefore(clippedEnd) ? new TimeInterval(clippedStart, clippedEnd) : null;
     }
 
 

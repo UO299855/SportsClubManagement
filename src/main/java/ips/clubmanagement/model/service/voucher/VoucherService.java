@@ -1,12 +1,14 @@
 package ips.clubmanagement.model.service.voucher;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 import ips.clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherTypeGateway.VoucherTypeDto;
 import ips.clubmanagement.db.tdg.voucher.VoucherGateway.VoucherBalanceDto;
+import ips.clubmanagement.model.entity.VoucherUse;
 
 public interface VoucherService {
 
@@ -50,4 +52,6 @@ public interface VoucherService {
             int memberId,
             Map<Integer, Integer> quantities
     );
+
+    List<VoucherUse> findDuring(LocalDate start, LocalDate end);
 }

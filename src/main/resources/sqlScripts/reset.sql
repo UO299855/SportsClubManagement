@@ -2,9 +2,25 @@
 -- ELIMINAR TABLAS
 -- ==========================================
 
+DROP TABLE IF EXISTS idx_facility_rental_status;
+DROP TABLE IF EXISTS idx_facility_rental_facility_dates;
+DROP TABLE IF EXISTS voucher_compensation;
+DROP TABLE IF EXISTS reservation_cancellation;
+DROP TABLE IF EXISTS facility_rental_refund;
+DROP TABLE IF EXISTS facility_rental;
+DROP TABLE IF EXISTS external_customer;
+DROP TABLE IF EXISTS data_deletion_request;
+DROP TABLE IF EXISTS data_deletion_request;
+DROP TABLE IF EXISTS data_rectification_change;
+DROP TABLE IF EXISTS data_rectification_request;
+DROP TABLE IF EXISTS voucher_compensation;
+DROP TABLE IF EXISTS reservation_cancellation;
+DROP TABLE IF EXISTS course_session_exception;
+DROP TABLE IF EXISTS repair_order_extension;
+DROP TABLE IF EXISTS repair_order;
+DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS reservation_member;
 DROP TABLE IF EXISTS reservation;
-DROP TABLE IF EXISTS voucher_use;
 DROP TABLE IF EXISTS voucher;
 DROP TABLE IF EXISTS voucher_purchase;
 DROP TABLE IF EXISTS voucher_type;
@@ -31,6 +47,8 @@ DROP TABLE IF EXISTS facility;
 DROP TABLE IF EXISTS employee;
 DROP TABLE IF EXISTS team;
 DROP TABLE IF EXISTS client;
+DROP TABLE IF EXISTS MADE_INCOME;
+DROP TABLE IF EXISTS FORESEEN_INCOME;
 
 
 -- ==========================================
@@ -84,7 +102,46 @@ CREATE TABLE club_member (
                              birth_date DATE,
                              large_family BOOLEAN NOT NULL DEFAULT FALSE,
                              iban VARCHAR(34),
-                             nif VARCHAR(20)
+                             nif VARCHAR(20),
+                             is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                             data_terms_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+                             created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Solicitudes de rectificación y cambios agrupados en cada solicitud
+CREATE TABLE data_deletion_request (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP,
+    reviewed_by_employee_id INT,
+    FOREIGN KEY (member_id) REFERENCES club_member(id),
+    FOREIGN KEY (reviewed_by_employee_id) REFERENCES employee(id),
+    UNIQUE (member_id)
+);
+
+CREATE TABLE data_rectification_request (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_by_employee_id INT,
+    reviewed_at TIMESTAMP,
+    review_reason VARCHAR(300),
+    notification_read_at TIMESTAMP,
+    FOREIGN KEY (member_id) REFERENCES club_member(id),
+    FOREIGN KEY (reviewed_by_employee_id) REFERENCES employee(id),
+    CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
+    CHECK (status <> 'REJECTED' OR (review_reason IS NOT NULL AND LENGTH(TRIM(review_reason)) > 0))
+);
+
+CREATE TABLE data_rectification_change (
+    request_id INT NOT NULL,
+    field_name VARCHAR(100) NOT NULL,
+    original_value VARCHAR(1000),
+    proposed_value VARCHAR(1000),
+    PRIMARY KEY (request_id, field_name),
+    FOREIGN KEY (request_id) REFERENCES data_rectification_request(id)
 );
 
 
@@ -178,6 +235,8 @@ CREATE TABLE voucher_purchase (
                                   quantity_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   member_discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
                                   total_paid DECIMAL(12,2) NOT NULL CHECK (total_paid >= 0),
+                                  origin VARCHAR(20) NOT NULL DEFAULT 'PURCHASE'
+                                      CHECK (origin IN ('PURCHASE', 'COMPENSATION')),
 
                                   FOREIGN KEY (member_id) REFERENCES club_member(id),
 
@@ -199,21 +258,6 @@ CREATE TABLE voucher (
 
                          FOREIGN KEY (purchase_id) REFERENCES voucher_purchase(id),
                          FOREIGN KEY (voucher_type_id) REFERENCES voucher_type(id)
-);
-
-
--- ==========================================
--- USOS DE BONOS (HU 35924)
--- ==========================================
-
-CREATE TABLE voucher_use (
-                             id INT AUTO_INCREMENT PRIMARY KEY,
-                             voucher_id INT NOT NULL,
-                             facility_id INT NOT NULL,
-                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
-                             FOREIGN KEY (facility_id) REFERENCES facility(id)
 );
 
 
@@ -270,6 +314,45 @@ CREATE TABLE incident (
                           FOREIGN KEY (facility_id) REFERENCES facility(id),
                           FOREIGN KEY (creator_id) REFERENCES employee(id),
                           FOREIGN KEY (assignee_id) REFERENCES employee(id)
+);
+
+
+-- ==========================================
+-- ÓRDENES DE REPARACIÓN (HU 36874)
+-- ==========================================
+
+CREATE TABLE repair_order (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    incident_id INT NOT NULL REFERENCES incident(id),
+    created_by_employee_id INT NOT NULL REFERENCES employee(id),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    starts_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estimated_end_at DATETIME,
+    estimated_person_hours DECIMAL(10,2) NOT NULL CHECK (estimated_person_hours > 0),
+    completed_at DATETIME,
+    open_incident_id INT GENERATED ALWAYS AS (CASE WHEN completed_at IS NULL THEN incident_id ELSE NULL END),
+    status VARCHAR(20) GENERATED ALWAYS AS
+        (CASE WHEN completed_at IS NULL THEN 'OPEN' ELSE 'CLOSED' END),
+    CONSTRAINT uq_repair_order_open_incident UNIQUE (open_incident_id),
+    CHECK (completed_at >= created_at)
+);
+
+CREATE INDEX idx_repair_order_incident_status ON repair_order (incident_id, status);
+
+CREATE TABLE repair_order_extension (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    repair_order_id INT NOT NULL REFERENCES repair_order(id),
+    created_by_employee_id INT NOT NULL REFERENCES employee(id),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    additional_person_hours DECIMAL(10,2) NOT NULL CHECK (additional_person_hours > 0)
+);
+
+CREATE TABLE course_session_exception (
+    course_id INT NOT NULL REFERENCES course(id),
+    session_date DATE NOT NULL,
+    repair_order_id INT NOT NULL REFERENCES repair_order(id),
+    recorded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (course_id, session_date)
 );
 
 
@@ -372,7 +455,9 @@ CREATE TABLE receipt (
                          value_date DATE NOT NULL,
                          amount DECIMAL(10,2) NOT NULL,
                          status VARCHAR(20) NOT NULL,
-                         UNIQUE (member_id, value_date),
+                         claim_count INT NOT NULL DEFAULT 0,
+                         CHECK (claim_count >= 0),
+                         UNIQUE (member_id, value_date, claim_count),
                          FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
 
@@ -452,15 +537,15 @@ CREATE TABLE bank_files (
 -- ==========================================
 
 CREATE TABLE reservation (
-                             id INT AUTO_INCREMENT PRIMARY KEY,
-                             facility_id INT NOT NULL,
-                             start_datetime DATETIME NOT NULL,
-                             duration_hours INT NOT NULL,
-                             organizer_member_id INT,
+     id INT AUTO_INCREMENT PRIMARY KEY,
+     facility_id INT NOT NULL,
+     start_datetime DATETIME NOT NULL,
+     duration_hours INT NOT NULL,
+     organizer_member_id INT,
 
-                             FOREIGN KEY (facility_id) REFERENCES facility(id),
-                             CONSTRAINT fk_reservation_organizer
-                                 FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
+     FOREIGN KEY (facility_id) REFERENCES facility(id),
+     CONSTRAINT fk_reservation_organizer
+         FOREIGN KEY (organizer_member_id) REFERENCES club_member(id)
 );
 
 
@@ -476,5 +561,175 @@ CREATE TABLE reservation_member (
                                     FOREIGN KEY (reservation_id) REFERENCES reservation(id),
                                     FOREIGN KEY (member_id) REFERENCES club_member(id)
 );
+
+-- ==========================================
+-- USOS DE BONOS (HU 35924 / HU 36870)
+-- ==========================================
+
+CREATE TABLE voucher_use (
+                             id INT AUTO_INCREMENT PRIMARY KEY,
+                             voucher_id INT NOT NULL,
+                             facility_id INT NOT NULL,
+                             reservation_id INT,
+                             member_id INT,
+                             used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                             refunded_at DATETIME,
+
+                             FOREIGN KEY (voucher_id) REFERENCES voucher(id),
+                             FOREIGN KEY (facility_id) REFERENCES facility(id),
+                             CONSTRAINT fk_voucher_use_reservation
+                                 FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                             CONSTRAINT fk_voucher_use_member
+                                 FOREIGN KEY (member_id) REFERENCES club_member(id),
+                             CONSTRAINT uq_voucher_use_reservation_member
+                                 UNIQUE (reservation_id, member_id)
+);
+
+
+-- ==========================================
+-- ALQUILER DE INSTALACIONES A TERCEROS
+--
+-- ==========================================
+
+CREATE TABLE external_customer (
+                                   id INT AUTO_INCREMENT PRIMARY KEY,
+                                   legal_name VARCHAR(150) NOT NULL,
+                                   tax_id VARCHAR(30) NOT NULL UNIQUE,
+                                   contact_email VARCHAR(150) NOT NULL,
+                                   contact_phone VARCHAR(30) NOT NULL,
+                                   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE facility_rental (
+                                 id INT AUTO_INCREMENT PRIMARY KEY,
+                                 facility_id INT NOT NULL,
+                                 external_customer_id INT NOT NULL,
+                                 created_by_employee_id INT NOT NULL,
+                                 start_datetime DATETIME NOT NULL,
+                                 end_datetime DATETIME NOT NULL,
+                                 usage_price DECIMAL(10,2) NOT NULL,
+                                 compensation_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+                                 single_use_price DECIMAL(10,2) NOT NULL,
+                                 deposit_amount DECIMAL(10,2) NOT NULL,
+                                 status VARCHAR(30) NOT NULL DEFAULT 'CONFIRMED',
+                                 deposit_status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+                                 inspection_result VARCHAR(20),
+                                 inspected_by_employee_id INT,
+                                 closed_at DATETIME,
+                                 cancelled_at DATETIME,
+                                 cancellation_reason VARCHAR(20),
+                                 cancellation_reference_id INT,
+                                 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+                                 FOREIGN KEY (facility_id) REFERENCES facility(id),
+                                 FOREIGN KEY (external_customer_id) REFERENCES external_customer(id),
+                                 FOREIGN KEY (created_by_employee_id) REFERENCES employee(id),
+                                 FOREIGN KEY (inspected_by_employee_id) REFERENCES employee(id),
+
+                                 CONSTRAINT ck_facility_rental_dates
+                                     CHECK (start_datetime < end_datetime),
+                                 CONSTRAINT ck_facility_rental_amounts
+                                     CHECK (usage_price >= 0 AND compensation_amount >= 0
+                                         AND single_use_price >= 0 AND deposit_amount >= 0),
+                                 CONSTRAINT ck_facility_rental_status
+                                     CHECK (status IN ('CONFIRMED', 'CANCELLED', 'PENDING_INSPECTION', 'COMPLETED')),
+                                 CONSTRAINT ck_facility_rental_deposit
+                                     CHECK (deposit_status IN ('PENDING', 'NOT_CHARGED', 'CHARGED')),
+                                 CONSTRAINT ck_facility_rental_inspection
+                                     CHECK (inspection_result IS NULL OR inspection_result IN ('GOOD', 'BAD')),
+                                 CONSTRAINT ck_facility_rental_cancellation
+                                     CHECK ((status = 'CANCELLED' AND cancelled_at IS NOT NULL
+                                         AND cancellation_reason IN ('OBRA', 'CURSO')
+                                         AND cancellation_reference_id IS NOT NULL)
+                                         OR (status <> 'CANCELLED' AND cancelled_at IS NULL
+                                         AND cancellation_reason IS NULL AND cancellation_reference_id IS NULL))
+);
+
+CREATE INDEX idx_facility_rental_facility_dates
+    ON facility_rental (facility_id, start_datetime, end_datetime);
+
+CREATE INDEX idx_facility_rental_status
+    ON facility_rental (status);
+
+CREATE TABLE facility_rental_refund (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    rental_id INT NOT NULL UNIQUE REFERENCES facility_rental(id),
+    usage_amount DECIMAL(10,2) NOT NULL CHECK (usage_amount >= 0),
+    deposit_amount DECIMAL(10,2) NOT NULL CHECK (deposit_amount >= 0),
+    requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_at DATETIME,
+    approved_by_employee_id INT REFERENCES employee(id),
+    CHECK ((approved_at IS NULL AND approved_by_employee_id IS NULL)
+        OR (approved_at IS NOT NULL AND approved_by_employee_id IS NOT NULL))
+);
+
+
+-- ==========================================
+-- SOLICITUDES E HISTORIAL DE CANCELACION (HU 36870)
+-- El hecho de solicitar NO elimina la participacion de la reserva.
+-- ==========================================
+
+CREATE TABLE reservation_cancellation (
+                                          id INT AUTO_INCREMENT PRIMARY KEY,
+                                          reservation_id INT NOT NULL,
+                                          member_id INT NOT NULL,
+                                          reason VARCHAR(20) NOT NULL,
+                                          status VARCHAR(20) NOT NULL DEFAULT 'REQUESTED',
+                                          requested_at TIMESTAMP(9) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                          resolved_at DATETIME,
+                                          repair_order_id INT REFERENCES repair_order(id),
+                                          facility_rental_id INT REFERENCES facility_rental(id),
+
+                                          UNIQUE (reservation_id, member_id, reason),
+                                          CONSTRAINT ck_reservation_cancellation_repair_order
+                                              CHECK (repair_order_id IS NULL OR
+                                                  (reason = 'MAINTENANCE' AND status = 'COMPLETED')),
+                                          CONSTRAINT ck_reservation_cancellation_facility_rental
+                                              CHECK (facility_rental_id IS NULL OR
+                                                  (reason = 'THIRD_PARTY' AND status = 'COMPLETED')),
+                                          CONSTRAINT fk_reservation_cancellation_reservation
+                                              FOREIGN KEY (reservation_id) REFERENCES reservation(id),
+                                          CONSTRAINT fk_reservation_cancellation_member
+                                              FOREIGN KEY (member_id) REFERENCES club_member(id),
+                                          CONSTRAINT ck_reservation_cancellation_reason
+                                              CHECK (reason IN ('VOLUNTARY', 'MAINTENANCE', 'COURSE', 'THIRD_PARTY')),
+                                          CONSTRAINT ck_reservation_cancellation_status
+                                              CHECK (status IN ('REQUESTED', 'COMPLETED', 'WITHDRAWN', 'EXPIRED')),
+                                          CONSTRAINT ck_reservation_cancellation_resolved
+                                              CHECK ((status = 'REQUESTED' AND resolved_at IS NULL)
+                                                  OR (status <> 'REQUESTED' AND resolved_at IS NOT NULL))
+);
+
+CREATE TABLE voucher_compensation (
+                                      id INT AUTO_INCREMENT PRIMARY KEY,
+                                      cancellation_id INT NOT NULL UNIQUE,
+                                      voucher_id INT NOT NULL,
+                                      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                      FOREIGN KEY (cancellation_id) REFERENCES reservation_cancellation(id),
+                                      FOREIGN KEY (voucher_id) REFERENCES voucher(id)
+);
+
+CREATE TABLE FORESEEN_INCOME(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(30) NOT NULL,
+    entity_id INT NOT NULL,
+    amount DECIMAL(19,2) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE MADE_INCOME(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    foreseen_income_id INT NOT NULL,
+    description VARCHAR,
+    made_income DECIMAL(19,2),
+    made_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(foreseen_income_id) REFERENCES FORESEEN_INCOME(id)
+);
+
+CREATE INDEX idx_reservation_cancellation_reservation
+    ON reservation_cancellation (reservation_id, status);
+
+CREATE INDEX idx_reservation_cancellation_member
+    ON reservation_cancellation (member_id, reason, status, resolved_at);
 
 COMMIT;

@@ -2,7 +2,6 @@ package ips.clubmanagement.db.tdg.voucher;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
-import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,6 +21,9 @@ public interface VoucherPurchaseGateway {
             BigDecimal totalPaid
     ) {}
 
+    int addCompensationPurchase(int memberId, Connection conn)
+            throws PersistenceException;
+
     int add(
             int memberId,
             BigDecimal subtotal,
@@ -36,12 +38,7 @@ public interface VoucherPurchaseGateway {
             Connection conn
     ) throws PersistenceException;
 
-    /** Both start and end are included */
     List<VoucherPurchaseDto> findInTimeInterval(LocalDate start, LocalDate end, Connection conn);
 
-    /**
-     * Both start and end are included
-     * @return The ids (may be repeated) of voucher types purchased during the time interval
-     */
     List<Integer> voucherTypesInTimeInterval(LocalDate start, LocalDate end, Connection conn);
 }

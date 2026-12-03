@@ -96,7 +96,11 @@ public class CheckReservationVouchers implements Command<Boolean> {
                         voucher.id(), conn
                 );
 
-                if (usedUses < type.includedUses()) {
+                long bonusUses = vouchers.countCompensationUsesByVoucherId(
+                        voucher.id(), conn
+                );
+
+                if (usedUses < type.includedUses() + bonusUses) {
                     hasAvailableVoucher = true;
                     break;
                 }

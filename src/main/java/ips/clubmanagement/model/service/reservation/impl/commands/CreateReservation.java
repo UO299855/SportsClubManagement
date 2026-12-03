@@ -103,6 +103,16 @@ public class CreateReservation implements Command<Integer> {
                 .orElseThrow(() -> new BusinessException(
                         "Facility does not exist"));
 
+        if (Factories.persistence.createRepairOrderGateway()
+                .hasOverlappingForFacility(facilityId, start, end, conn)) {
+            throw new BusinessException("La instalación está cerrada por una reparación en ese horario.");
+        }
+
+        if (Factories.persistence.createFacilityRentalGateway()
+                .hasActiveOverlap(facilityId, start, end, conn)) {
+            throw new BusinessException("La instalación está alquilada a un tercero en ese horario.");
+        }
+
         if (!new CheckReservationParticipants(facilityId, memberIds)
                 .execute(conn)) {
             throw new BusinessException(
@@ -166,9 +176,11 @@ public class CreateReservation implements Command<Integer> {
                         "Could not register participant");
             }
 
-            int used = vouchers.addUse(
+            int used = vouchers.addReservationUse(
                     selectedVouchers.get(memberId),
                     facilityId,
+                    reservationId,
+                    memberId,
                     conn
             );
 
@@ -202,7 +214,11 @@ public class CreateReservation implements Command<Integer> {
             long used = vouchers.countUsesByVoucherId(
                     voucher.id(), conn);
 
-            if (used < type.includedUses()) {
+            long bonusUses = vouchers.countCompensationUsesByVoucherId(
+                    voucher.id(), conn
+            );
+
+            if (used < type.includedUses() + bonusUses) {
                 return voucher.id();
             }
         }

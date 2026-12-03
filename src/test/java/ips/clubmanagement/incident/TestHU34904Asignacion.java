@@ -2,7 +2,7 @@ package ips.clubmanagement.incident;
 
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.service.incident.IncidentService;
 
 import org.apache.commons.dbutils.QueryRunner;
@@ -65,6 +65,10 @@ public class TestHU34904Asignacion {
         Files.copy(
                 Path.of("src/main/resources/sqlScripts/reset.sql"),
                 resources.resolve("sqlScripts/reset.sql")
+        );
+        Files.copy(
+                Path.of("src/main/resources/sqlScripts/triggers.sql"),
+                resources.resolve("sqlScripts/triggers.sql")
         );
 
         try (var files = Files.list(Path.of("src/main/resources/queries"))) {

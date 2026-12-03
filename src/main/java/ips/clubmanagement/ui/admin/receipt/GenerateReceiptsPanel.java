@@ -4,15 +4,19 @@ import ips.clubmanagement.factory.Factories;
 import ips.clubmanagement.model.entity.Employee;
 import ips.clubmanagement.model.service.receipt.ReceiptService;
 import ips.clubmanagement.model.service.receipt.ReceiptService.CourseOption;
+import ips.clubmanagement.model.service.receipt.ReceiptService.GenerationResult;
 import ips.clubmanagement.model.service.receipt.ReceiptService.MemberOption;
 import ips.clubmanagement.model.service.receipt.ReceiptService.PendingReceipt;
 import ips.clubmanagement.model.service.receipt.ReceiptService.PendingReceiptKey;
+import ips.clubmanagement.model.service.receipt.ReceiptService.ReturnedReceipt;
+import ips.clubmanagement.model.service.receipt.SepaConfig;
 import ips.clubmanagement.ui.contract.AbstractTerminalScreen;
 import ips.clubmanagement.ui.contract.HostPanel;
-
+import ips.clubmanagement.ui.util.FileChooserUtil;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -25,15 +29,18 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +48,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+/**
+ * Pantalla unificada para generar recibos normales y reemitir los recibos
+ * devueltos por el banco. Al pulsar "Generar lote" se crean los recibos, el
+ * lote y el fichero SEPA en una única operación.
+ */
 public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
     private static final String SCREEN_TITLE = "Generar recibos";
@@ -48,27 +60,31 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("MM/yyyy");
     private static final NumberFormat CURRENCY_FORMAT = NumberFormat.getCurrencyInstance(
             Locale.forLanguageTag("es-ES"));
+    private static final Color REISSUE_BACKGROUND = new Color(255, 235, 235);
+    private static final Color REISSUE_FOREGROUND = new Color(120, 30, 30);
 
     private final ReceiptService service;
-    private final Map<String, PendingReceipt> selected;
+    private final Map<String, PendingReceipt> selected = new LinkedHashMap<>();
 
     private JPanel centerPanel;
     private JComboBox<MemberOption> memberCombo;
     private JComboBox<MonthOption> monthCombo;
     private JComboBox<CourseOption> courseCombo;
+    private JCheckBox includeIncorrientesCheck;
     private JTable pendingTable;
     private PendingTableModel pendingTableModel;
-    private JTable selectedTable;
-    private SelectedTableModel selectedTableModel;
+    private PreviewTable previewTable;
+    private PreviewTableModel previewTableModel;
     private JButton selectAllButton;
     private JButton generateButton;
     private JLabel statusLabel;
+    private List<ReturnedReceipt> returnedReceipts = List.of();
     private boolean updatingFilters;
+    private boolean monthFilterInitialized;
 
     public GenerateReceiptsPanel(HostPanel<Employee> parent) {
         super(parent);
         this.service = Factories.service.createReceiptService();
-        this.selected = new LinkedHashMap<>();
     }
 
     @Override
@@ -89,6 +105,7 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         memberCombo = new JComboBox<>();
         monthCombo = new JComboBox<>();
         courseCombo = new JComboBox<>();
+        includeIncorrientesCheck = new JCheckBox("Reemitir todos los recibos devueltos (0)");
 
         filtersPanel.add(new JLabel("Socio:"));
         filtersPanel.add(memberCombo);
@@ -96,6 +113,7 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         filtersPanel.add(monthCombo);
         filtersPanel.add(new JLabel("Cursillo:"));
         filtersPanel.add(courseCombo);
+        filtersPanel.add(includeIncorrientesCheck);
         centerPanel.add(filtersPanel, BorderLayout.NORTH);
 
         pendingTableModel = new PendingTableModel();
@@ -104,21 +122,21 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         pendingTable.setRowHeight(26);
         pendingTable.getColumnModel().getColumn(1)
                 .setCellRenderer(new MultilineTableCellRenderer());
-        configureButtonColumn(pendingTable, 4, "Añadir", this::addToSelection);
+        configureButtonColumn(pendingTable, 4, this::addToSelection);
 
-        selectedTableModel = new SelectedTableModel();
-        selectedTable = new JTable(selectedTableModel);
-        selectedTable.setFillsViewportHeight(true);
-        selectedTable.setRowHeight(26);
-        selectedTable.getColumnModel().getColumn(1)
+        previewTableModel = new PreviewTableModel();
+        previewTable = new PreviewTable(previewTableModel);
+        previewTable.setFillsViewportHeight(true);
+        previewTable.setRowHeight(28);
+        previewTable.getColumnModel().getColumn(2)
                 .setCellRenderer(new MultilineTableCellRenderer());
-        configureButtonColumn(selectedTable, 4, "Quitar", this::removeFromSelection);
+        configureButtonColumn(previewTable, 6, this::removePreviewRow);
 
         selectAllButton = new JButton("Seleccionar todo");
         selectAllButton.addActionListener(event -> selectAll());
 
-        generateButton = new JButton("Generar seleccionados");
-        generateButton.addActionListener(event -> generateSelected());
+        generateButton = new JButton("Generar lote");
+        generateButton.addActionListener(event -> generateBatch());
 
         JPanel pendingPanel = new JPanel(new BorderLayout(5, 5));
         pendingPanel.setBorder(BorderFactory.createTitledBorder("Recibos pendientes"));
@@ -128,17 +146,18 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         pendingPanel.add(pendingHeader, BorderLayout.NORTH);
         pendingPanel.add(new JScrollPane(pendingTable), BorderLayout.CENTER);
 
-        JPanel selectedPanel = new JPanel(new BorderLayout(5, 5));
-        selectedPanel.setBorder(BorderFactory.createTitledBorder("Recibos seleccionados"));
-        JPanel selectedHeader = new JPanel(new BorderLayout());
-        selectedHeader.add(new JLabel("Se generarán al pulsar el botón"), BorderLayout.WEST);
-        selectedHeader.add(generateButton, BorderLayout.EAST);
-        selectedPanel.add(selectedHeader, BorderLayout.NORTH);
-        selectedPanel.add(new JScrollPane(selectedTable), BorderLayout.CENTER);
+        JPanel previewPanel = new JPanel(new BorderLayout(5, 5));
+        previewPanel.setBorder(BorderFactory.createTitledBorder(
+                "Recibos seleccionados y reemisiones"));
+        JPanel previewHeader = new JPanel(new BorderLayout());
+        previewHeader.add(new JLabel("Se generarán al pulsar \"Generar lote\""), BorderLayout.WEST);
+        previewHeader.add(generateButton, BorderLayout.EAST);
+        previewPanel.add(previewHeader, BorderLayout.NORTH);
+        previewPanel.add(new JScrollPane(previewTable), BorderLayout.CENTER);
 
         JPanel tablesPanel = new JPanel(new GridLayout(2, 1, 10, 10));
         tablesPanel.add(pendingPanel);
-        tablesPanel.add(selectedPanel);
+        tablesPanel.add(previewPanel);
         centerPanel.add(tablesPanel, BorderLayout.CENTER);
 
         statusLabel = new JLabel(" ");
@@ -154,9 +173,14 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         courseCombo.addActionListener(event -> {
             if (!updatingFilters) loadPendingTable();
         });
+        includeIncorrientesCheck.addActionListener(event -> {
+            refreshPreviewTable();
+            updateButtons();
+            updateStatus();
+        });
 
         pendingTableModel.addTableModelListener(event -> updateButtons());
-        selectedTableModel.addTableModelListener(event -> updateButtons());
+        previewTableModel.addTableModelListener(event -> updateButtons());
 
         updateButtons();
         return centerPanel;
@@ -167,7 +191,9 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         try {
             loadFilterOptions();
             loadPendingTable();
-            refreshSelectedTable();
+            loadReturnedReceipts();
+            refreshPreviewTable();
+            updateStatus();
         } catch (RuntimeException exception) {
             statusLabel.setText("No se han podido cargar los datos de recibos.");
         }
@@ -177,6 +203,10 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         Integer selectedMemberId = getSelectedMemberId();
         YearMonth selectedMonth = getSelectedMonth();
         Integer selectedCourseId = getSelectedCourseId();
+        if (!monthFilterInitialized) {
+            selectedMonth = YearMonth.now();
+            monthFilterInitialized = true;
+        }
 
         updatingFilters = true;
         try {
@@ -189,8 +219,17 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
                 memberCombo.addItem(member);
             }
 
+            List<YearMonth> months = new ArrayList<>(service.findPendingMonths());
+            if (!months.contains(YearMonth.now())) {
+                months.add(YearMonth.now());
+            }
+            if (selectedMonth != null && !months.contains(selectedMonth)) {
+                months.add(selectedMonth);
+            }
+            months.sort(Comparator.reverseOrder());
+
             monthCombo.addItem(new MonthOption(null, "Todos"));
-            for (YearMonth month : service.findPendingMonths()) {
+            for (YearMonth month : months) {
                 monthCombo.addItem(new MonthOption(month, month.format(MONTH_FORMATTER)));
             }
 
@@ -226,9 +265,7 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
             }
 
             pendingTableModel.setRows(visible);
-            statusLabel.setText(visible.isEmpty()
-                    ? "No hay recibos pendientes con los filtros seleccionados."
-                    : "Recibos pendientes: " + visible.size());
+            updateStatus();
             updateButtons();
         } catch (RuntimeException exception) {
             pendingTableModel.setRows(List.of());
@@ -237,8 +274,38 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         }
     }
 
-    private void refreshSelectedTable() {
-        selectedTableModel.setRows(new ArrayList<>(selected.values()));
+    private void loadReturnedReceipts() {
+        try {
+            returnedReceipts = service.findReturnedReceipts();
+        } catch (RuntimeException exception) {
+            returnedReceipts = List.of();
+            statusLabel.setText("No se han podido cargar los recibos devueltos.");
+        }
+        includeIncorrientesCheck.setText(
+                "Reemitir todos los recibos devueltos (" + returnedReceipts.size() + ")");
+    }
+
+    private void refreshPreviewTable() {
+        if (previewTableModel == null) {
+            return;
+        }
+
+        List<PreviewItem> rows = new ArrayList<>();
+        for (PendingReceipt pending : selected.values()) {
+            rows.add(PreviewItem.normal(pending));
+        }
+        if (includeIncorrientesCheck.isSelected()) {
+            for (ReturnedReceipt returned : returnedReceipts) {
+                rows.add(PreviewItem.reissue(returned));
+            }
+        }
+
+        rows.sort(Comparator
+                .comparing(PreviewItem::type)
+                .thenComparing(PreviewItem::memberName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(PreviewItem::valueDate)
+                .thenComparingInt(PreviewItem::claimCount));
+        previewTableModel.setRows(rows);
         updateButtons();
     }
 
@@ -250,21 +317,23 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
         if (selected.putIfAbsent(pending.key(), pending) == null) {
             pendingTableModel.removeRow(row);
-            refreshSelectedTable();
+            refreshPreviewTable();
+            updateStatus();
             statusLabel.setText("Recibo añadido a la selección.");
         }
         updateButtons();
     }
 
-    private void removeFromSelection(int row) {
-        PendingReceipt pending = selectedTableModel.getSelectedAt(row);
-        if (pending == null) {
+    private void removePreviewRow(int row) {
+        PreviewItem item = previewTableModel.getItemAt(row);
+        if (item == null || item.returned() != null) {
             return;
         }
 
-        selected.remove(pending.key());
-        refreshSelectedTable();
+        selected.remove(item.key());
+        refreshPreviewTable();
         loadPendingTable();
+        updateStatus();
         statusLabel.setText("Recibo devuelto a pendientes.");
     }
 
@@ -278,13 +347,20 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
             selected.putIfAbsent(pending.key(), pending);
         }
         pendingTableModel.setRows(List.of());
-        refreshSelectedTable();
+        refreshPreviewTable();
+        updateStatus();
         statusLabel.setText("Todos los recibos del filtro se han añadido a la selección.");
         updateButtons();
     }
 
-    private void generateSelected() {
-        if (selected.isEmpty()) {
+    private void generateBatch() {
+        boolean include = includeIncorrientesCheck.isSelected();
+        if (include) {
+            loadReturnedReceipts();
+            refreshPreviewTable();
+        }
+
+        if (selected.isEmpty() && !include) {
             JOptionPane.showMessageDialog(
                     centerPanel,
                     "No hay recibos seleccionados.",
@@ -293,30 +369,84 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
             return;
         }
 
+        if (include && selected.isEmpty() && returnedReceipts.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    centerPanel,
+                    "No hay recibos seleccionados ni recibos devueltos que reemitir. "
+                            + "No se generará ningún recibo.",
+                    "Aviso",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (include && !selected.isEmpty() && returnedReceipts.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    centerPanel,
+                    "No hay recibos devueltos por el banco. "
+                            + "Se generarán únicamente los recibos normales seleccionados.",
+                    "Aviso",
+                    JOptionPane.WARNING_MESSAGE);
+        }
+
+        Path exportDirectory = FileChooserUtil.chooseDirectory(
+                        hostPanel.getParentWindow(),
+                        "Seleccionar carpeta para guardar el fichero SEPA",
+                        SepaConfig.exportDirectory())
+                .orElse(null);
+        if (exportDirectory == null) {
+            return;
+        }
+
         try {
             List<PendingReceiptKey> keys = new ArrayList<>();
             for (PendingReceipt pending : selected.values()) {
                 keys.add(new PendingReceiptKey(pending.memberId(), pending.valueDate()));
             }
-            int generated = service.generateReceipts(keys);
+
+            GenerationResult result = service.generateAndIssueBatch(
+                    keys, include, exportDirectory);
+
             selected.clear();
-            refreshSelectedTable();
             loadFilterOptions();
             loadPendingTable();
+            loadReturnedReceipts();
+            refreshPreviewTable();
+            updateStatus();
+
+            StringBuilder message = new StringBuilder();
+            message.append("Lote ").append(result.batchId()).append(" creado correctamente.\n");
+            message.append("Recibos normales: ").append(result.normalCount()).append('\n');
+            message.append("Reemisiones: ").append(result.incorrienteCount()).append('\n');
+            message.append("Importe total: ")
+                    .append(CURRENCY_FORMAT.format(result.totalAmount())).append('\n');
+            message.append("Fichero SEPA generado:\n");
+            for (String fileName : result.fileNames()) {
+                message.append(" - ").append(exportDirectory.resolve(fileName)).append('\n');
+            }
 
             JOptionPane.showMessageDialog(
                     centerPanel,
-                    "Se han generado " + generated + " recibos correctamente.",
-                    "Recibos generados",
+                    message.toString(),
+                    "Lote generado",
                     JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException exception) {
             String detail = exception.getMessage() == null ? "" : "\n" + exception.getMessage();
+            statusLabel.setText("No se ha podido generar el lote.");
             JOptionPane.showMessageDialog(
                     centerPanel,
-                    "No se han podido generar los recibos." + detail,
+                    "No se ha podido generar el lote." + detail,
                     "Error",
                     JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private void updateStatus() {
+        if (statusLabel == null || pendingTableModel == null) {
+            return;
+        }
+        statusLabel.setText("Pendientes: " + pendingTableModel.getRowCount()
+                + " · Seleccionados: " + selected.size()
+                + " · Devoluciones: " + returnedReceipts.size());
     }
 
     private Integer getSelectedMemberId() {
@@ -366,18 +496,20 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
     private void updateButtons() {
         if (selectAllButton != null) {
-            selectAllButton.setEnabled(pendingTableModel != null && pendingTableModel.getRowCount() > 0);
+            selectAllButton.setEnabled(
+                    pendingTableModel != null && pendingTableModel.getRowCount() > 0);
         }
         if (generateButton != null) {
-            generateButton.setEnabled(!selected.isEmpty());
+            generateButton.setEnabled(!selected.isEmpty()
+                    || (includeIncorrientesCheck != null
+                    && includeIncorrientesCheck.isSelected()));
         }
     }
 
-    private void configureButtonColumn(JTable table, int columnIndex, String label,
-                                       Consumer<Integer> action) {
+    private void configureButtonColumn(JTable table, int columnIndex, Consumer<Integer> action) {
         TableColumn column = table.getColumnModel().getColumn(columnIndex);
-        column.setCellRenderer(new ButtonRenderer(label));
-        column.setPreferredWidth(90);
+        column.setCellRenderer(new ButtonRenderer());
+        column.setPreferredWidth(100);
         column.setMaxWidth(110);
 
         table.addMouseListener(new MouseAdapter() {
@@ -399,6 +531,46 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         @Override
         public String toString() {
             return label;
+        }
+    }
+
+    private record PreviewItem(
+            String type,
+            Integer memberId,
+            String memberName,
+            String concept,
+            java.time.LocalDate valueDate,
+            double amount,
+            int claimCount,
+            String key,
+            ReturnedReceipt returned
+    ) {
+        private static PreviewItem normal(PendingReceipt pending) {
+            return new PreviewItem(
+                    "Normal",
+                    pending.memberId(),
+                    pending.memberName(),
+                    pending.concept(),
+                    pending.valueDate(),
+                    pending.amount(),
+                    0,
+                    pending.key(),
+                    null
+            );
+        }
+
+        private static PreviewItem reissue(ReturnedReceipt returned) {
+            return new PreviewItem(
+                    "Reemisión",
+                    returned.memberId(),
+                    returned.memberName(),
+                    returned.concept(),
+                    returned.valueDate(),
+                    returned.newAmount(),
+                    returned.claimCount(),
+                    "returned:" + returned.id(),
+                    returned
+            );
         }
     }
 
@@ -469,13 +641,14 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
         }
     }
 
-    private static final class SelectedTableModel extends AbstractTableModel {
+    private static final class PreviewTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Socio", "Concepto", "Fecha de valor", "Importe", "Quitar"
+                "Tipo", "Socio", "Concepto", "Fecha de valor", "Importe",
+                "Nº reclamación", "Acción"
         };
 
-        private List<PendingReceipt> rows = new ArrayList<>();
+        private List<PreviewItem> rows = new ArrayList<>();
 
         @Override
         public int getRowCount() {
@@ -504,32 +677,59 @@ public class GenerateReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
         @Override
         public Object getValueAt(int rowIndex, int columnIndex) {
-            PendingReceipt pending = rows.get(rowIndex);
+            PreviewItem item = rows.get(rowIndex);
             return switch (columnIndex) {
-                case 0 -> pending.memberName();
-                case 1 -> pending.concept();
-                case 2 -> pending.valueDate().format(DATE_FORMATTER);
-                case 3 -> CURRENCY_FORMAT.format(pending.amount());
-                case 4 -> "Quitar";
+                case 0 -> item.type();
+                case 1 -> item.memberName();
+                case 2 -> item.concept();
+                case 3 -> item.valueDate().format(DATE_FORMATTER);
+                case 4 -> CURRENCY_FORMAT.format(item.amount());
+                case 5 -> String.valueOf(item.claimCount());
+                case 6 -> item.returned() == null ? "Quitar" : "Automática";
                 default -> "";
             };
         }
 
-        private PendingReceipt getSelectedAt(int row) {
+        private PreviewItem getItemAt(int row) {
             if (row < 0 || row >= rows.size()) return null;
             return rows.get(row);
         }
 
-        private void setRows(List<PendingReceipt> newRows) {
+        private void setRows(List<PreviewItem> newRows) {
             this.rows = new ArrayList<>(newRows);
             fireTableDataChanged();
         }
     }
 
+    private static final class PreviewTable extends JTable {
+
+        private final PreviewTableModel model;
+
+        private PreviewTable(PreviewTableModel model) {
+            super(model);
+            this.model = model;
+        }
+
+        @Override
+        public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
+            Component component = super.prepareRenderer(renderer, row, column);
+            if (!isRowSelected(row)) {
+                PreviewItem item = model.getItemAt(row);
+                if (item != null && item.returned() != null) {
+                    component.setBackground(REISSUE_BACKGROUND);
+                    component.setForeground(REISSUE_FOREGROUND);
+                } else {
+                    component.setBackground(getBackground());
+                    component.setForeground(getForeground());
+                }
+            }
+            return component;
+        }
+    }
+
     private static final class ButtonRenderer extends JButton implements TableCellRenderer {
 
-        private ButtonRenderer(String label) {
-            super(label);
+        private ButtonRenderer() {
             setOpaque(true);
         }
 

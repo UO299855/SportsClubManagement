@@ -3,7 +3,7 @@ package ips.clubmanagement.incident;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway.IncidentDto;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.service.incident.IncidentService;
 
 import org.apache.commons.dbutils.QueryRunner;
@@ -105,6 +105,8 @@ public class TestHU34905 {
 
         Files.copy(Path.of("src/main/resources/sqlScripts/reset.sql"),
                 resources.resolve("sqlScripts/reset.sql"));
+        Files.copy(Path.of("src/main/resources/sqlScripts/triggers.sql"),
+                resources.resolve("sqlScripts/triggers.sql"));
 
         try (var stream = Files.list(Path.of("src/main/resources/queries"))) {
             for (Path source : stream

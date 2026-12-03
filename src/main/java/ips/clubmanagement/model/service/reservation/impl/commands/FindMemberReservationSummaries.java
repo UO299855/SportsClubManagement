@@ -32,6 +32,7 @@ public class FindMemberReservationSummaries
     public List<MemberReservationSummary> execute(Connection conn)
             throws PersistenceException {
 
+        new ResolvePendingCancellations().execute(conn);
         List<MemberReservationRowDto> rows =
                 reservations.findMemberReservationRows(memberId, conn);
 

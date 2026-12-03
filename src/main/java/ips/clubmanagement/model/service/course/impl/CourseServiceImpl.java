@@ -14,6 +14,7 @@ import ips.clubmanagement.model.service.course.commands.RemoveMemberFromCourse;
 import ips.clubmanagement.model.service.course.commands.GetCourseWaitingList;
 import ips.clubmanagement.model.service.course.commands.FindCourses;
 import ips.clubmanagement.model.service.course.commands.FindMemberCourses;
+import ips.clubmanagement.model.service.course.commands.FindMemberCourseHistory;
 import ips.clubmanagement.model.service.course.commands.FindEnrolledMembers;
 import ips.clubmanagement.model.service.course.impl.commands.findInTimeInterval;
 
@@ -77,6 +78,11 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public List<MemberCourse> findCoursesForMember(int memberId, String sport) {
         return CommandExecutor.execute(new FindMemberCourses(memberId, sport));
+    }
+
+    @Override
+    public List<MemberCourseHistory> findMemberCourseHistory(int memberId) {
+        return CommandExecutor.execute(new FindMemberCourseHistory(memberId));
     }
 
     @Override

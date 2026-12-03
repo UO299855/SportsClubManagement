@@ -39,10 +39,15 @@ public class GetAvailablePlaces implements Command<Integer> {
         for (LocalDate date = course.getStartDate(); !date.isAfter(course.getEndDate()); date = date.plusDays(1)) {
             if (!course.getDaysOfWeek().contains(date.getDayOfWeek())) continue;
             hasSession = true;
+            if (Factories.persistence.createRepairOrderGateway().hasOverlappingForFacility(
+                    facility.id(), date.atTime(course.getStartTime()), date.atTime(course.getEndTime()), conn)) {
+                return 0;
+            }
             Map<LocalTime, Long> events = new TreeMap<>();
             for (CourseCapacityDto other : overlapping) {
                 if (date.isBefore(other.startDate()) || date.isAfter(other.endDate())
-                        || !runsOn(other, date.getDayOfWeek())) continue;
+                        || !other.runsOn(date.getDayOfWeek())) continue;
+                if (Factories.persistence.createCourseGateway().isSessionCancelled(other.id(), date, conn)) continue;
                 LocalTime start = other.startTime().isBefore(course.getStartTime())
                         ? course.getStartTime() : other.startTime();
                 LocalTime end = other.endTime().isAfter(course.getEndTime())
@@ -81,17 +86,5 @@ public class GetAvailablePlaces implements Command<Integer> {
             throw new BusinessException("El horario del cursillo debe estar entre las "
                     + ClubOpeningHours.OPENING_TIME + " y las " + ClubOpeningHours.CLOSING_TIME + ".");
         }
-    }
-
-    private boolean runsOn(CourseCapacityDto other, DayOfWeek day) {
-        return switch (day) {
-            case MONDAY -> other.monday();
-            case TUESDAY -> other.tuesday();
-            case WEDNESDAY -> other.wednesday();
-            case THURSDAY -> other.thursday();
-            case FRIDAY -> other.friday();
-            case SATURDAY -> other.saturday();
-            case SUNDAY -> false;
-        };
     }
 }

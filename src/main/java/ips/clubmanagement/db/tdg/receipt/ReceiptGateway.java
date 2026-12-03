@@ -12,7 +12,8 @@ public interface ReceiptGateway {
             LocalDate emissionDate,
             LocalDate valueDate,
             Double amount,
-            String status
+            String status,
+            Integer claimCount
     ) {
     }
 

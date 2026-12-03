@@ -10,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -19,7 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.service.incident.commands.FindIncidentDetailsForAdmin;
 import ips.clubmanagement.model.service.incident.commands.FindIncidentsForAdmin;
 import ips.clubmanagement.model.service.incident.commands.FindReassignmentsForAdmin;
@@ -65,7 +66,9 @@ class TestHU35922ConsultarReasignar {
         sql("INSERT INTO facility(id,name,type,team_id,capacity) VALUES "
                         + "(1,'Piscina','POOL',1,30), (2,'Gimnasio','GYM',2,40)");
 
-        base = LocalDateTime.now().withNano(0).minusDays(5);
+        // Anclar la fixture al inicio del día evita que plusHours(1) cruce
+        // de fecha cuando la prueba se ejecuta cerca de medianoche.
+        base = LocalDate.now().minusDays(5).atStartOfDay();
         incident(1, 1, ANA, BRUNO, "FACILITIES", "ASSIGNED", base.plusHours(1));
         incident(2, 1, ANA, BRUNO, "PLATFORM", "PENDING_REPLY", base.plusDays(1));
         incident(3, 1, ANA, null, "OTHER", "OPEN", base.plusDays(2));

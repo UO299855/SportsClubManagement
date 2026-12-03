@@ -7,11 +7,13 @@ import ips.clubmanagement.db.tdg.receipt.ReceiptGateway.ReceiptDto;
 import ips.clubmanagement.db.tdg.receipt_course.ReceiptCourseGateway.ReceiptCourseDto;
 import ips.clubmanagement.db.tdg.retroactive_fee.RetroactiveFeeGateway.RetroactiveFeeDto;
 import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.BusinessException;
 import ips.clubmanagement.model.entity.ReceiptStatus;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.receipt.ReceiptService.ReceiptView;
 
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -64,8 +66,24 @@ public class FindReceipts implements Command<List<ReceiptView>> {
                     .add(fee);
         }
 
+        List<ReceiptDto> allReceipts = Factories.persistence.createReceiptGateway().findAll(conn);
+        Map<BaseKey, ReceiptDto> baseByKey = new HashMap<>();
+        Map<ClaimKey, ReceiptDto> receiptByClaim = new HashMap<>();
+        for (ReceiptDto receipt : allReceipts) {
+            int claimCount = safeClaimCount(receipt);
+            receiptByClaim.put(
+                    new ClaimKey(receipt.memberId(), receipt.valueDate(), claimCount),
+                    receipt);
+            if (claimCount == 0) {
+                baseByKey.put(new BaseKey(receipt.memberId(), receipt.valueDate()), receipt);
+            }
+        }
+
         List<ReceiptView> receipts = new ArrayList<>();
-        for (ReceiptDto receipt : Factories.persistence.createReceiptGateway().findAll(conn)) {
+        for (ReceiptDto receipt : allReceipts) {
+            if (!memberNames.containsKey(receipt.memberId())) {
+                continue;
+            }
             if (memberId != null && !memberId.equals(receipt.memberId())) {
                 continue;
             }
@@ -76,8 +94,18 @@ public class FindReceipts implements Command<List<ReceiptView>> {
                 continue;
             }
 
-            List<ReceiptCourseDto> lines = linesByReceipt.getOrDefault(receipt.id(), List.of());
-            List<RetroactiveFeeDto> fees = feesByReceipt.getOrDefault(receipt.id(), List.of());
+            int claimCount = safeClaimCount(receipt);
+            ReceiptDto base = claimCount == 0
+                    ? receipt
+                    : baseByKey.get(new BaseKey(receipt.memberId(), receipt.valueDate()));
+            if (base == null) {
+                throw new BusinessException("No se encuentra el recibo base del socio "
+                        + receipt.memberId() + " para la fecha de valor "
+                        + receipt.valueDate() + ".");
+            }
+
+            List<ReceiptCourseDto> lines = linesByReceipt.getOrDefault(base.id(), List.of());
+            List<RetroactiveFeeDto> fees = feesByReceipt.getOrDefault(base.id(), List.of());
 
             Set<Integer> receiptCourseIds = new LinkedHashSet<>();
             for (ReceiptCourseDto line : lines) {
@@ -91,24 +119,56 @@ public class FindReceipts implements Command<List<ReceiptView>> {
                 continue;
             }
 
+            double surcharge = 0;
+            if (claimCount > 0) {
+                ReceiptDto previous = receiptByClaim.get(new ClaimKey(
+                        receipt.memberId(), receipt.valueDate(), claimCount - 1));
+                if (previous == null) {
+                    throw new BusinessException("No se encuentra la reclamación anterior del socio "
+                            + receipt.memberId() + " para la fecha de valor "
+                            + receipt.valueDate() + ".");
+                }
+                surcharge = receipt.amount() - previous.amount();
+            }
+
+            String concept = claimCount == 0
+                    ? ReceiptConcept.format(lines, fees, courseNames)
+                    : ReceiptConcept.formatIncorriente(
+                            lines,
+                            fees,
+                            courseNames,
+                            surcharge);
+
             receipts.add(new ReceiptView(
                     receipt.id(),
                     receipt.memberId(),
                     memberNames.getOrDefault(receipt.memberId(), "Socio desconocido"),
                     new ArrayList<>(receiptCourseIds),
-                    ReceiptConcept.format(lines, fees, courseNames),
+                    concept,
                     receipt.emissionDate(),
                     receipt.valueDate(),
                     receipt.amount(),
-                    ReceiptStatus.valueOf(receipt.status())
+                    ReceiptStatus.valueOf(receipt.status()),
+                    claimCount
             ));
         }
 
         receipts.sort(Comparator
-                .comparing(ReceiptView::valueDate)
-                .thenComparing(ReceiptView::id)
-                .reversed());
+                .comparing(ReceiptView::valueDate, Comparator.reverseOrder())
+                .thenComparing(ReceiptView::memberName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparingInt(ReceiptView::claimCount)
+                .thenComparing(ReceiptView::id));
 
         return receipts;
+    }
+
+    private static int safeClaimCount(ReceiptDto receipt) {
+        return receipt.claimCount() == null ? 0 : receipt.claimCount();
+    }
+
+    private record BaseKey(Integer memberId, LocalDate valueDate) {
+    }
+
+    private record ClaimKey(Integer memberId, LocalDate valueDate, int claimCount) {
     }
 }

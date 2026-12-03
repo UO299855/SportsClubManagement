@@ -10,13 +10,46 @@ import ips.clubmanagement.model.service.reservation.impl.commands.FindMemberRese
 import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationCooldown;
 import ips.clubmanagement.model.service.reservation.impl.commands.CheckReservationVouchers;
 import ips.clubmanagement.model.service.reservation.impl.commands.CreateReservation;
+import ips.clubmanagement.model.service.reservation.impl.commands.CancelReservation;
+import ips.clubmanagement.model.service.reservation.impl.commands.ForceCancelReservations;
+import ips.clubmanagement.model.service.reservation.impl.commands.FindMemberCancellationOverview;
 import ips.clubmanagement.model.service.reservation.impl.commands.IsTimeSlotFree;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForFacility;
 import ips.clubmanagement.model.service.reservation.impl.commands.ReservationsForMember;
+import ips.clubmanagement.model.service.reservation.impl.commands.ResolvePendingCancellations;
 
 import java.time.LocalDate;
 
 public class ReservationServiceImpl implements ReservationService {
+
+    @Override
+    public int resolvePendingCancellations() {
+        return CommandExecutor.execute(new ResolvePendingCancellations());
+    }
+
+    @Override
+    public ForcedCancellationResult forceCancelReservation(
+            int reservationId, ForcedCancellationReason reason) {
+        return CommandExecutor.execute(new ForceCancelReservations(reservationId, reason));
+    }
+
+    @Override
+    public ForcedCancellationResult forceCancelFacilityReservations(
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            ForcedCancellationReason reason) {
+        return CommandExecutor.execute(
+                new ForceCancelReservations(facilityId, from, to, reason));
+    }
+
+    @Override
+    public CancellationOverview findCancellationOverview(int memberId) {
+        return CommandExecutor.execute(new FindMemberCancellationOverview(memberId));
+    }
+
+    @Override
+    public CancellationResult requestCancellation(int reservationId, int memberId) {
+        return CommandExecutor.execute(new CancelReservation(reservationId, memberId));
+    }
 
     @Override
     public List<MemberReservationSummary> findMemberReservationSummaries(int memberId) {

@@ -1,6 +1,9 @@
 package ips.clubmanagement.ui;
 
 import ips.clubmanagement.db.AppDatabase;
+import ips.clubmanagement.db.DatabaseWarmUp;
+import ips.clubmanagement.factory.Factories;
+import ips.clubmanagement.model.service.member.RectificationService;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
 import ips.clubmanagement.ui.util.DialogUtil;
@@ -16,6 +19,10 @@ import java.io.InputStream;
 import java.net.URI;
 import java.net.URL;
 import java.sql.SQLException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.LoggerFactory;
 
 public class AppSwingMain {
 
@@ -36,7 +43,11 @@ public class AppSwingMain {
         Platform.setImplicitExit(false);
         // Load default theme on startup
         applyTheme(DEFAULT_THEME);
+        startCancellationProcessing();
+        startRepairOrderProcessing();
 
+        DatabaseWarmUp.startSync();
+        startDataRequestProcessing();
         EventQueue.invokeLater(() -> {
             try {
                 AppSwingMain window = new AppSwingMain();
@@ -45,6 +56,64 @@ public class AppSwingMain {
                 e.printStackTrace();
             }
         });
+    }
+
+    private static void startRepairOrderProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "ordenes-reparacion");
+            thread.setDaemon(true);
+            return thread;
+        });
+        var service = Factories.service.forIncident();
+        var failureReported = new AtomicBoolean();
+        worker.scheduleWithFixedDelay(() -> {
+            try {
+                service.resolveDueRepairOrders();
+                failureReported.set(false);
+            } catch (RuntimeException ex) {
+                if (failureReported.compareAndSet(false, true)) {
+                    LoggerFactory.getLogger(AppSwingMain.class)
+                            .warn("No se han podido cerrar las órdenes de reparación vencidas", ex);
+                }
+            }
+        }, 0, 1, TimeUnit.SECONDS);
+    }
+
+    private static void startDataRequestProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "solicitudes-datos");
+            thread.setDaemon(true);
+            return thread;
+        });
+        worker.scheduleWithFixedDelay(() -> {
+            try {
+                new RectificationService().rejectExpiredRequests();
+            } catch (RuntimeException ex) {
+                LoggerFactory.getLogger(AppSwingMain.class)
+                        .warn("No se han podido rechazar las solicitudes de rectificación vencidas", ex);
+            }
+        }, 0, 1, TimeUnit.MINUTES);
+    }
+
+    private static void startCancellationProcessing() {
+        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
+            var thread = new Thread(task, "cancelaciones-pendientes");
+            thread.setDaemon(true);
+            return thread;
+        });
+        var service = Factories.service.createReservationService();
+        Runnable resolve = () -> {
+            try {
+                service.resolvePendingCancellations();
+            } catch (RuntimeException ex) {
+                LoggerFactory.getLogger(AppSwingMain.class)
+                        .warn("No se han podido resolver las cancelaciones pendientes", ex);
+            }
+        };
+        worker.execute(resolve);
+        long minute = TimeUnit.MINUTES.toMillis(1);
+        worker.scheduleAtFixedRate(resolve, minute - System.currentTimeMillis() % minute,
+                minute, TimeUnit.MILLISECONDS);
     }
 
     public AppSwingMain() {
@@ -129,6 +198,7 @@ public class AppSwingMain {
         panel.add(getInspectDB());
         panel.add(getLaunchEmployeeApp());
         panel.add(getLaunchMemberApp());
+        panel.add(getLaunchAuditorApp());
     }
 
     private JButton getResetDbButton() {
@@ -164,6 +234,16 @@ public class AppSwingMain {
         JButton button = new JButton("Lanzar la aplicación de socios");
         button.addActionListener(event -> {
             var window = new ClubMemberWindow();
+            DialogUtil.setDefaultParent(window);
+            window.setVisible(true);
+        });
+        return button;
+    }
+
+    private JButton getLaunchAuditorApp() {
+        JButton button = new JButton("Lanzar la aplicación de auditores");
+        button.addActionListener(event -> {
+            var window = new AuditorWindow();
             DialogUtil.setDefaultParent(window);
             window.setVisible(true);
         });

@@ -3,11 +3,12 @@ package ips.clubmanagement.db.tdg.incident.impl;
 import ips.clubmanagement.db.AppDatabase;
 import ips.clubmanagement.db.exception.PersistenceException;
 import ips.clubmanagement.db.util.PropertiesUtil;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ArrayListHandler;
+import org.apache.commons.dbutils.handlers.ScalarHandler;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -27,6 +28,19 @@ public class IncidentGatewayImpl implements IncidentGateway {
     public List<IncidentRecord> findAll(Connection conn) throws PersistenceException {
         String sql = QUERIES.getProperty("incident.findAll");
         return AppDatabase.executeQueryPojo(IncidentRecord.class, sql, conn);
+    }
+
+    @Override
+    public List<IncidentRecord> findDuring(LocalDate start, LocalDate end, Connection conn) throws PersistenceException {
+        var startTime = start.atStartOfDay();
+        var endTime = end.atTime(23,59,59);
+        var sql = QUERIES.getProperty("incident.findDuring");
+        return AppDatabase.executeQueryPojo(
+                IncidentRecord.class,
+                sql,
+                conn,
+                startTime,
+                endTime);
     }
 
     @Override
@@ -197,6 +211,16 @@ public class IncidentGatewayImpl implements IncidentGateway {
 
             return (String) result.get(0)[0];
         } catch (SQLException e){
+            throw new PersistenceException(e);
+        }
+    }
+
+    @Override
+    public String lockStatusIfAssignee(int incidentId, int employeeId, Connection conn) throws PersistenceException {
+        String sql = QUERIES.getProperty("incident.findStatusIfAssignee") + " FOR UPDATE";
+        try {
+            return new QueryRunner().query(conn, sql, new ScalarHandler<String>(), incidentId, employeeId);
+        } catch (SQLException e) {
             throw new PersistenceException(e);
         }
     }

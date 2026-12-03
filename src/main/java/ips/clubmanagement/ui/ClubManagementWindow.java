@@ -36,9 +36,6 @@ public class ClubManagementWindow extends AbstractAppWindow<Employee> {
         ComboUtil.setComboBoxDisplay(employeeCombo, (employee ->
                 String.format("%s (%s)", employee.getName(), employee.getRole().name)
         ));
-        employeeCombo.addActionListener((event) -> {
-            getLoginButton().setEnabled(true);
-        });
         return employeeCombo;
     }
 
@@ -46,14 +43,14 @@ public class ClubManagementWindow extends AbstractAppWindow<Employee> {
     protected String screenToShowFromSelected(Employee selectedEmployee) {
         return switch (selectedEmployee.getRole()) {
             case ADMIN -> AdminPanel.SCREEN_NAME;
-            case EMPLOYEE, TRAINER -> EmployeePanel.SCREEN_NAME;
+            case EMPLOYEE, TRAINER, DATA_MANAGER -> EmployeePanel.SCREEN_NAME;
         };
     }
 
     @Override
     protected List<Employee> computeLoginComboValues() {
         Collator collator = Collator.getInstance(Locale.forLanguageTag("es-ES"));
-       return this.employeeService
+       return employeeService
            .findAllEmployees()
            .stream()
            .sorted((a, b) -> {

@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface ReservationGateway {
     record ReservationDto(
@@ -27,10 +28,35 @@ public interface ReservationGateway {
             String participantName
     ) {}
 
+    record CancellationReservationDto(
+            Integer id,
+            int facilityId,
+            String facilityType,
+            LocalDateTime start,
+            Integer durationHours,
+            Integer organizerMemberId
+    ) {}
+
+    record ParticipantDto(Integer memberId) {}
+
+    record ReservationIdDto(Integer id) {}
+
+    List<ReservationIdDto> findOverlappingActiveReservations(
+            int facilityId, LocalDateTime from, LocalDateTime to,
+            Connection conn) throws PersistenceException;
+
+    Optional<CancellationReservationDto> findForCancellation(
+            int reservationId, Connection conn) throws PersistenceException;
+
+    List<ParticipantDto> findParticipants(
+            int reservationId, Connection conn) throws PersistenceException;
+
+    int removeMember(int reservationId, int memberId, Connection conn)
+            throws PersistenceException;
+
     List<ReservationDto> findByMemberId(int memberId, Connection conn);
     List<ReservationDto> findByFacilityId(int facilityId, Connection conn);
     List<ReservationDto> findInInterval(LocalDate start, LocalDate end, Connection conn);
-    // Cada fila representa un participante de una reserva del socio consultado.
 
     List<MemberReservationRowDto> findMemberReservationRows(
             int memberId, Connection conn
@@ -40,14 +66,12 @@ public interface ReservationGateway {
             int reservationId, int organizerMemberId, Connection conn
     ) throws PersistenceException;
 
-    // Lock members and facility in the current reservation transaction
     void lockForBooking(
             int facilityId,
             List<Integer> memberIds,
             Connection conn
     ) throws PersistenceException;
 
-    // Insert the reservation and return its generated ID
     int add(
             int facilityId,
             LocalDateTime start,
@@ -55,7 +79,6 @@ public interface ReservationGateway {
             Connection conn
     ) throws PersistenceException;
 
-    // Link a participant to the reservation
     int addMember(
             int reservationId,
             int memberId,

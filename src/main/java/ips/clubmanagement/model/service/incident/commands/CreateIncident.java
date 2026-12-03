@@ -10,9 +10,9 @@ import ips.clubmanagement.db.tdg.incident.IncidentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentCommentGateway;
 import ips.clubmanagement.db.tdg.incident.IncidentHistoryGateway;
 import ips.clubmanagement.factory.Factories;
-import ips.clubmanagement.model.entity.IncidentChangeType;
-import ips.clubmanagement.model.entity.IncidentStatus;
-import ips.clubmanagement.model.entity.IncidentType;
+import ips.clubmanagement.model.entity.incident.IncidentChangeType;
+import ips.clubmanagement.model.entity.incident.IncidentStatus;
+import ips.clubmanagement.model.entity.incident.IncidentType;
 import ips.clubmanagement.model.service.command.Command;
 import ips.clubmanagement.model.service.incident.IncidentNotificationPublisher;
 

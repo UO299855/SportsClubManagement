@@ -18,6 +18,16 @@ public interface VoucherGateway {
     ) {}
 
     record VoucherUseCountDto(Long usedUses) {}
+    record VoucherCompensationCountDto(Long bonusUses) {}
+
+    record ReservationVoucherDto(Integer voucherId, Integer voucherTypeId) {}
+
+    Optional<ReservationVoucherDto> findReservationVoucher(
+            int reservationId, int memberId, Connection conn)
+            throws PersistenceException;
+
+    int addCompensation(int cancellationId, int voucherId,
+                        Connection conn) throws PersistenceException;
 
     record VoucherBalanceDto(
             Integer id,
@@ -67,9 +77,25 @@ public interface VoucherGateway {
             Connection conn
     ) throws PersistenceException;
 
+    long countCompensationUsesByVoucherId(
+            int voucherId,
+            Connection conn
+    ) throws PersistenceException;
+
     int addUse(
             int voucherId,
             int facilityId,
+            Connection conn
+    ) throws PersistenceException;
+
+    int refundReservationUse(int reservationId, int memberId, Connection conn)
+            throws PersistenceException;
+
+    int addReservationUse(
+            int voucherId,
+            int facilityId,
+            int reservationId,
+            int memberId,
             Connection conn
     ) throws PersistenceException;
 }

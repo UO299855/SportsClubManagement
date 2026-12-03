@@ -31,7 +31,7 @@ import java.util.Objects;
 
 public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
-    private static final String SCREEN_TITLE = "Consultar recibos";
+    public static final String SCREEN_NAME = "Consultar recibos";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("MM/yyyy");
     private static final NumberFormat CURRENCY_FORMAT = NumberFormat.getCurrencyInstance(
@@ -55,7 +55,7 @@ public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
     @Override
     public String getScreenTitle() {
-        return SCREEN_TITLE;
+        return SCREEN_NAME;
     }
 
     @Override
@@ -247,10 +247,10 @@ public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
     private static String statusDisplayName(ReceiptStatus status) {
         return switch (status) {
-            case GENERATED -> "Generado";
             case ISSUED -> "Emitido";
             case ACCEPTED -> "Aceptado";
             case RETURNED -> "Devuelto";
+            case RECLAMADO -> "Reclamado";
         };
     }
 
@@ -272,7 +272,7 @@ public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
 
         private static final String[] COLUMNS = {
                 "Nº recibo", "Socio", "Concepto", "Fecha de emisión",
-                "Fecha de valor", "Importe", "Estado"
+                "Fecha de valor", "Importe", "Tipo", "Nº reclamación", "Estado"
         };
 
         private List<ReceiptView> rows = new ArrayList<>();
@@ -312,7 +312,9 @@ public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
                 case 3 -> receipt.emissionDate().format(DATE_FORMATTER);
                 case 4 -> receipt.valueDate().format(DATE_FORMATTER);
                 case 5 -> CURRENCY_FORMAT.format(receipt.amount());
-                case 6 -> statusDisplayName(receipt.status());
+                case 6 -> receipt.isIncorriente() ? "Reemisión" : "Normal";
+                case 7 -> String.valueOf(receipt.claimCount());
+                case 8 -> statusDisplayName(receipt.status());
                 default -> "";
             };
         }
