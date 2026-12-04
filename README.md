@@ -5,6 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Java-17-b07219?style=for-the-badge&amp;logo=openjdk&amp;logoColor=white" alt="Java 17" />
   <img src="https://img.shields.io/badge/Swing-Desktop-4e6eac?style=for-the-badge" alt="Swing desktop application" />
+  <img src="https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&amp;logo=leaflet&amp;logoColor=white" alt="Leaflet 1.9.4" />
   <img src="https://img.shields.io/badge/H2-2.3.232-4479A1?style=for-the-badge" alt="H2 2.3.232" />
   <img src="https://img.shields.io/badge/Maven-Build-C71A36?style=for-the-badge&amp;logo=apachemaven&amp;logoColor=white" alt="Maven" />
   <img src="https://img.shields.io/badge/Tests-JUnit-25A162?style=for-the-badge" alt="JUnit tests" />
@@ -23,6 +24,8 @@
 ## Project overview
 
 **Sports Club Management** is a desktop application for managing the facilities, members and activities of a sports club. It provides dedicated areas for members, employees, administrators and auditors.
+
+The club manages shared facilities such as swimming pools, gyms and sports courts. Members use vouchers to book facilities and can enrol in courses, while external customers can rent facilities. Employees report and handle incidents that affect the club. For a facility incident, the assigned employee can issue a **repair order**: a record of the planned maintenance work and its estimated duration. The facility is unavailable during the repair, so overlapping bookings, course sessions and rentals may be cancelled. Affected members can receive voucher compensation, and refunds for external customers require administrator approval. Auditors can review the resulting records.
 
 - Members can book facilities, manage vouchers and view their courses.
 - Employees can manage incidents, repair orders and leave requests.
@@ -92,6 +95,7 @@ flowchart TD
 
 - **Java 17** and **Maven**.
 - **Swing** for the desktop interface, with JavaFX components and FlatLaf.
+- **Leaflet 1.9.4** and **JavaScript** for the interactive facility map, displayed through a JavaFX WebView and using OpenStreetMap tiles.
 - **H2** as the local database and JDBC for data access.
 - **JUnit** and **Mockito** for testing; **JaCoCo** for coverage reports.
 
@@ -99,7 +103,7 @@ flowchart TD
 
 - JDK 17 and Maven. An IDE that supports Maven projects, such as IntelliJ IDEA or Eclipse, makes it easier to run the application.
 - A graphical desktop environment.
-- An Internet connection to download Maven dependencies the first time.
+- An Internet connection to download Maven dependencies the first time and to load Leaflet and OpenStreetMap tiles for the map.
 
 ## Getting started
 
@@ -133,7 +137,7 @@ After populating the database, you can select profiles such as:
 | Members | `Berta García` | Member with course, booking and personal data records. |
 | Auditors | `Auditor` | Demo profile for reviewing audit records. |
 
-[`populate.sql`](src/main/resources/sqlScripts/populate.sql) also includes facilities, courses, bookings, incidents, repair orders and third-party rentals. Some dates are relative to when the data is loaded, so records may change status as time passes. The seed includes completed rentals awaiting inspection, which can be reviewed from the administrator's rental area.
+[`populate.sql`](src/main/resources/sqlScripts/populate.sql) also includes facilities, courses, bookings, incidents, repair orders and third-party rentals. Some dates are relative to when the data is loaded, so records may change status as time passes. The example data includes past rentals awaiting inspection, which can be reviewed from the administrator's rental area.
 
 ## Database
 
@@ -163,11 +167,20 @@ src/
 
 ## Architecture
 
-The desktop interface calls business services. Services execute commands, which use gateways to read and update the database. SQL queries are stored in resource files, and the command executor manages transactions for service operations.
+The application separates the user interface, business logic and data access:
+
+- **Presentation (`ui`)**: Swing windows and panels collect user input and display results. The facility map uses Leaflet in a JavaFX WebView, with a Java bridge for communication between the map and the desktop interface.
+- **Business logic (`model`)**: entities represent club data, while services coordinate operations such as bookings and repair orders. Many operations are implemented as commands that validate the request and apply the relevant rules.
+- **Data access (`db`)**: gateways execute SQL queries and return data to the business layer. Query definitions are stored in `.properties` files, while H2 stores the application data locally.
+- **Resources**: configuration, map files and SQL scripts are kept under `src/main/resources`. The scripts define the schema, database triggers and example data.
+
+For example, when an employee issues a repair order, the interface passes the request to the incident service. The command checks the incident and employee, records the order and processes affected activities through related commands and gateways. The command executor commits the transaction when it succeeds and rolls it back if an error occurs.
 
 ```mermaid
 flowchart LR
     User["Club user"] --> UI["Desktop interface<br/>Swing / JavaFX"]
+    UI --> Map["Facility map<br/>Leaflet / WebView"]
+    Map --> Tiles["OpenStreetMap tiles"]
     UI --> Services["Business services"]
     Services --> Commands["Commands<br/>and transactions"]
     Commands --> Gateways["Data gateways"]
