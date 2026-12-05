@@ -1,0 +1,10 @@
+package clubmanagement.model.service.income;
+
+import clubmanagement.model.entity.income.ForeseenIncome;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public interface IncomeService {
+    List<ForeseenIncome> finInTimeInterval(LocalDate start, LocalDate end);
+}

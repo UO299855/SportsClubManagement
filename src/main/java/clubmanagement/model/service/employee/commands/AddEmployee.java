@@ -1,0 +1,65 @@
+package clubmanagement.model.service.employee.commands;
+
+import clubmanagement.db.exception.PersistenceException;
+import clubmanagement.db.tdg.employee.EmployeeGateway;
+import clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import clubmanagement.db.tdg.schedule.ScheduleGateway;
+import clubmanagement.db.tdg.schedule.ScheduleGateway.ScheduleDto;
+import clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
+import clubmanagement.factory.Factories;
+import clubmanagement.model.BusinessException;
+import clubmanagement.model.entity.Employee;
+import clubmanagement.model.entity.Schedule;import clubmanagement.model.service.command.Command;
+import clubmanagement.model.service.employee.validators.EmployeeValidator;
+
+import java.sql.Connection;
+import java.time.DayOfWeek;
+
+public class AddEmployee implements Command<Void> {
+
+    private final Employee employee;
+    private final Schedule schedule;
+
+    public AddEmployee(Employee employee, Schedule schedule) {
+        this.employee = employee;
+        this.schedule = schedule;
+    }
+
+    @Override
+    public Void execute(Connection conn) throws PersistenceException {
+        validateEmployee(employee, schedule);
+
+        EmployeeGateway employeeGateway = Factories.persistence.createEmployeeGateway();
+        EmployeeValidator.validateUniqueDataManager(employee, employeeGateway, conn);
+        ScheduleGateway scheduleGateway = Factories.persistence.createScheduleGateway();
+        EmployeeDto dto = new EmployeeDtoBuilder()
+                .withName(employee.getName().trim())
+                .withRole(employee.getRole().name())
+                .withIsActive(employee.isActive())
+                .withVacationDays(employee.getVacationDays())
+                .withPersonalLeaveDays(employee.getPersonalLeaveDays())
+                .build();
+        int employeeId = employeeGateway.insert(dto, conn);
+
+        ScheduleDto scheduleDto = new ScheduleDto(null, employeeId,
+                schedule.getStartDate(), schedule.getEndDate(), schedule.getShiftType().name(),
+                schedule.getStartTime(DayOfWeek.MONDAY), schedule.getStartTime(DayOfWeek.TUESDAY),
+                schedule.getStartTime(DayOfWeek.WEDNESDAY), schedule.getStartTime(DayOfWeek.THURSDAY),
+                schedule.getStartTime(DayOfWeek.FRIDAY), schedule.getStartTime(DayOfWeek.SATURDAY),
+                schedule.getStartTime(DayOfWeek.SUNDAY));
+        scheduleGateway.insert(scheduleDto, conn);
+        return null;
+    }
+
+    private void validateEmployee(Employee employee, Schedule schedule) {
+        EmployeeValidator.validatePersonalData(employee);
+        if (employee.getId() != null) {
+            throw new BusinessException("El empleado ya tiene un identificador; no se puede dar de alta de nuevo.");
+        }
+
+        EmployeeValidator.validateSchedule(schedule);
+        if (schedule.getId() != null) {
+            throw new BusinessException("La jornada debe ser nueva.");
+        }
+    }
+}
