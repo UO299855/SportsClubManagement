@@ -1,6 +1,6 @@
 <h1 align="center">Sports Club Management</h1>
 
-<p align="center"><i>Software Process Engineering · University of Oviedo</i></p>
+<p align="center"><i>A desktop application for sports club management</i></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Java-17-b07219?style=for-the-badge&amp;logo=openjdk&amp;logoColor=white" alt="Java 17" />
@@ -107,15 +107,9 @@ flowchart TD
 
 ## Getting started
 
-1. Clone the repository and enter its directory:
-
-   ```bash
-   git clone https://github.com/UO299855/IPS2026-PL42.git
-   cd IPS2026-PL42
-   ```
-
+1. On GitHub, use **Code** to copy the repository URL. Clone it with Git or your IDE, then open the cloned directory.
 2. Open the project in your IDE and import it as a Maven project using `pom.xml`. Configure JDK 17 and wait for the dependencies to load.
-3. Run the `main` method of `ips.clubmanagement.ui.AppSwingMain`, located at `src/main/java/ips/clubmanagement/ui/AppSwingMain.java`, with the project root as the working directory.
+3. Run the `main` method of `clubmanagement.ui.AppSwingMain`, located at `src/main/java/clubmanagement/ui/AppSwingMain.java`, with the project root as the working directory.
 4. In the initial window, click **Rellenar la BBDD** (populate the database) to create the tables and load the example data. This button also resets the database, so use it only if you want to replace its current contents.
 5. Open the employee, member or auditor application using the corresponding button. Select a profile from the list and click **Iniciar sesión** (sign in).
 
@@ -154,7 +148,7 @@ The connection is configured in [`db.properties`](src/main/resources/config/db.p
 ```text
 src/
 ├── main/
-│   ├── java/ips/clubmanagement/
+│   ├── java/clubmanagement/
 │   │   ├── db/              Data access, gateways and triggers
 │   │   ├── model/           Entities, services and business logic
 │   │   └── ui/              Application windows and panels
@@ -191,24 +185,7 @@ flowchart LR
 
 ## Data model
 
-The diagram below shows the main relationships between facilities, bookings and repairs. It is an overview; [`reset.sql`](src/main/resources/sqlScripts/reset.sql) defines the complete schema and its constraints.
-
-```mermaid
-erDiagram
-    FACILITY ||--o{ INCIDENT : has
-    INCIDENT ||--o{ REPAIR_ORDER : has
-    REPAIR_ORDER ||--o{ REPAIR_ORDER_EXTENSION : has
-    FACILITY ||--o{ RESERVATION : hosts
-    RESERVATION ||--o{ RESERVATION_MEMBER : includes
-    CLUB_MEMBER ||--o{ RESERVATION_MEMBER : participates
-    RESERVATION ||--o{ RESERVATION_CANCELLATION : records
-    VOUCHER ||--o{ VOUCHER_USE : records
-    FACILITY ||--o{ COURSE : hosts
-    FACILITY ||--o{ FACILITY_RENTAL : hosts
-    EXTERNAL_CUSTOMER ||--o{ FACILITY_RENTAL : rents
-```
-
-A more detailed project diagram is available in [`Sprint_III.svg`](src/main/resources/db_model/Sprint_III.svg).
+The [editable data model](src/main/resources/db_model/Data_Model.xml) is a diagrams.net XML file based on [`reset.sql`](src/main/resources/sqlScripts/reset.sql). It contains a complete diagram and detailed views grouped by area, covering **40 tables, 258 columns and 69 foreign keys**. See `reset.sql` for the complete constraints and indexes.
 
 ## Tests
 

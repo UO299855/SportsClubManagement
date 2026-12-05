@@ -1,0 +1,36 @@
+package clubmanagement.model.entity.creation;
+
+import clubmanagement.model.entity.Employee;
+import clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
+import clubmanagement.model.entity.Role;
+import clubmanagement.model.entity.Team;
+
+
+public class EmployeeCreator {
+
+    public static Employee createEmployee(EmployeeDto dto) {
+        Employee employee = createWitoutTeam(dto);
+        employee.setTeam(TeamCreator.fromEmployee(dto));
+        return employee;
+    }
+
+    public static Employee createEmployee(EmployeeDto dto, Team team) {
+        Employee employee = createWitoutTeam(dto);
+        employee.setTeam(team);
+        return employee;
+    }
+
+    //Es el usado en la creacion de un empleado desde el dto, de primeras nunca tiene un equipo asignado (team==null)
+    public static Employee createWitoutTeam(EmployeeDto dto) {
+        Employee employee = new Employee();
+        employee.setName(dto.name());
+        employee.setActive(dto.isActive());
+        employee.setId(dto.id());
+        employee.setPersonalLeaveDays(dto.personalLeaveDays());
+        employee.setVacationDays(dto.vacationDays());
+        employee.setRole(Role.valueOf(dto.role()));
+        return employee;
+    }
+
+
+}
