@@ -4,5 +4,6 @@ public enum ReceiptStatus {
     ISSUED,
     ACCEPTED,
     RETURNED,
-    RECLAMADO
+    RECLAMADO,
+    GENERATED
 }

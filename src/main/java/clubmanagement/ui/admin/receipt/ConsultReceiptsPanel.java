@@ -251,6 +251,7 @@ public class ConsultReceiptsPanel extends AbstractTerminalScreen<Employee> {
             case ACCEPTED -> "Aceptado";
             case RETURNED -> "Devuelto";
             case RECLAMADO -> "Reclamado";
+            case GENERATED -> "Generado";
         };
     }
 
