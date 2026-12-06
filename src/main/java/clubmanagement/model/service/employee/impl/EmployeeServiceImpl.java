@@ -23,7 +23,13 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public void addEmployee(Employee employee, Schedule schedule) {
-        CommandExecutor.execute(new AddEmployee(employee, schedule));
+        addEmployee(employee, schedule, null, null);
+    }
+
+    @Override
+    public void addEmployee(Employee employee, Schedule schedule,
+                            String username, String password) {
+        CommandExecutor.execute(new AddEmployee(employee, schedule, username, password));
     }
 
     @Override
@@ -46,6 +52,20 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (employee == null && schedule == null) {
             throw new BusinessException("Debes proporcionar o datos personales o una jornada para modificar.");
         }
+        int employeeId = employee != null
+                ? employee.getId()
+                : schedule.getEmployee().getId();
+        modificateEmployeeAndSchedule(employee, schedule, employeeId, null, null);
+    }
+
+    @Override
+    public void modificateEmployeeAndSchedule(Employee employee, Schedule schedule,
+                                              int employeeId, String username,
+                                              String newPassword) {
+        boolean credentialsChanged = username != null || newPassword != null;
+        if (employee == null && schedule == null && !credentialsChanged) {
+            throw new BusinessException("Debes proporcionar o datos personales o una jornada para modificar.");
+        }
         if (employee != null && schedule != null && schedule.getEmployee() != null
                 && !Objects.equals(employee.getId(), schedule.getEmployee().getId())) {
             throw new BusinessException("La jornada no pertenece al empleado seleccionado.");
@@ -57,6 +77,9 @@ public class EmployeeServiceImpl implements EmployeeService {
             }
             if (schedule != null) {
                 new ModificateSchedule(schedule).execute(conn);
+            }
+            if (credentialsChanged) {
+                new UpdateEmployeeCredentials(employeeId, username, newPassword).execute(conn);
             }
             return null;
         });

@@ -858,6 +858,30 @@
         <mxCell id="c_EMPLOYEE__TEAM_ID" value="FK  ? TEAM_ID  ·  INTEGER" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_EMPLOYEE">
           <mxGeometry x="0.0" y="265.3" width="397.1" height="38.7" as="geometry" />
         </mxCell>
+        <mxCell id="n_APP_USER" value="APP_USER" style="swimlane;html=1;startSize=33;rounded=0;fillColor=#155e75;swimlaneFillColor=#ffffff;strokeColor=#cbd5e1;fontColor=#ffffff;fontStyle=1;fontSize=14;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="2810.0" y="2061.3" width="380.0" height="226.5" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__ID" value="PK / auto  ! ID  ·  INTEGER" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="33.0" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__USERNAME" value="! USERNAME  ·  VARCHAR(50)" style="text;html=1;fillColor=#f4f7fb;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="71.7" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__PASSWORD_HASH" value="! PASSWORD_HASH  ·  VARCHAR(255)" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="110.4" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__EMPLOYEE_ID" value="FK  ? EMPLOYEE_ID  ·  INTEGER" style="text;html=1;fillColor=#f4f7fb;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="149.1" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__MEMBER_ID" value="FK  ? MEMBER_ID  ·  INTEGER" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="187.8" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_app_user_employee" style="edgeStyle=none;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;endArrow=block;endFill=1;endSize=7;strokeColor=#718298;strokeWidth=1.2;dashed=1;" edge="1" parent="1" source="c_APP_USER__EMPLOYEE_ID" target="c_EMPLOYEE__ID">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_app_user_member" style="edgeStyle=none;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;endArrow=block;endFill=1;endSize=7;strokeColor=#718298;strokeWidth=1.2;dashed=1;" edge="1" parent="1" source="c_APP_USER__MEMBER_ID" target="c_CLUB_MEMBER__ID">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="n_FACILITY" value="FACILITY" style="swimlane;html=1;startSize=33;rounded=0;fillColor=#155e75;swimlaneFillColor=#ffffff;strokeColor=#cbd5e1;fontColor=#ffffff;fontStyle=1;fontSize=14;align=left;spacingLeft=8;" vertex="1" parent="1">
           <mxGeometry x="2399.1" y="3532.6" width="280.7" height="266.9" as="geometry" />
         </mxCell>
@@ -1730,10 +1754,10 @@
         <mxCell id="title" value="Sports Club · Data model" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=26;fontStyle=1;fontColor=#132640;" vertex="1" parent="1">
           <mxGeometry x="35.0" y="25.0" width="1000.0" height="42.0" as="geometry" />
         </mxCell>
-        <mxCell id="subtitle" value="40 tables · 69 foreign keys · generated from reset.sql" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=15;fontColor=#516278;" vertex="1" parent="1">
+        <mxCell id="subtitle" value="41 tables · 71 foreign keys · generated from reset.sql" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=15;fontColor=#516278;" vertex="1" parent="1">
           <mxGeometry x="35.0" y="70.0" width="1000.0" height="28.0" as="geometry" />
         </mxCell>
-        <mxCell id="group_0" value="&lt;b&gt;People and facilities&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;TEAM&lt;br/&gt;EMPLOYEE&lt;br/&gt;FACILITY&lt;br/&gt;CLUB_MEMBER&lt;br/&gt;SCHEDULE&lt;br/&gt;LEAVE_REQUEST&lt;br/&gt;WATER_MEASUREMENT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ced9e7;align=left;verticalAlign=top;spacingLeft=16;spacingTop=14;fontSize=14;fontColor=#155e75;" vertex="1" parent="1">
+        <mxCell id="group_0" value="&lt;b&gt;People and facilities&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;TEAM&lt;br/&gt;EMPLOYEE&lt;br/&gt;FACILITY&lt;br/&gt;CLUB_MEMBER&lt;br/&gt;APP_USER&lt;br/&gt;SCHEDULE&lt;br/&gt;LEAVE_REQUEST&lt;br/&gt;WATER_MEASUREMENT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ced9e7;align=left;verticalAlign=top;spacingLeft=16;spacingTop=14;fontSize=14;fontColor=#155e75;" vertex="1" parent="1">
           <mxGeometry x="35.0" y="125.0" width="490.0" height="300.0" as="geometry" />
         </mxCell>
         <mxCell id="group_1" value="&lt;b&gt;Incidents and repairs&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;INCIDENT&lt;br/&gt;INCIDENT_REPORTER&lt;br/&gt;INCIDENT_HISTORY&lt;br/&gt;INCIDENT_COMMENT&lt;br/&gt;NOTIFICATION&lt;br/&gt;REPAIR_ORDER&lt;br/&gt;REPAIR_ORDER_EXTENSION&lt;br/&gt;COURSE_SESSION_EXCEPTION" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ced9e7;align=left;verticalAlign=top;spacingLeft=16;spacingTop=14;fontSize=14;fontColor=#a43b36;" vertex="1" parent="1">
@@ -1914,6 +1938,30 @@
         </mxCell>
         <mxCell id="c_CLUB_MEMBER__CREATED_AT" value="? CREATED_AT  ·  TIMESTAMP" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_CLUB_MEMBER">
           <mxGeometry x="0.0" y="339.9" width="396.1" height="38.4" as="geometry" />
+        </mxCell>
+        <mxCell id="n_APP_USER" value="APP_USER" style="swimlane;html=1;startSize=33;rounded=0;fillColor=#155e75;swimlaneFillColor=#ffffff;strokeColor=#cbd5e1;fontColor=#ffffff;fontStyle=1;fontSize=14;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="500.0" y="210.7" width="380.0" height="226.5" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__ID" value="PK / auto  ! ID  ·  INTEGER" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="33.0" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__USERNAME" value="! USERNAME  ·  VARCHAR(50)" style="text;html=1;fillColor=#f4f7fb;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="71.7" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__PASSWORD_HASH" value="! PASSWORD_HASH  ·  VARCHAR(255)" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="110.4" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__EMPLOYEE_ID" value="FK  ? EMPLOYEE_ID  ·  INTEGER" style="text;html=1;fillColor=#f4f7fb;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="149.1" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="c_APP_USER__MEMBER_ID" value="FK  ? MEMBER_ID  ·  INTEGER" style="text;html=1;fillColor=#ffffff;strokeColor=none;align=left;verticalAlign=middle;spacingLeft=7;whiteSpace=wrap;overflow=hidden;fontSize=14;fontColor=#243449;" vertex="1" parent="n_APP_USER">
+          <mxGeometry x="0.0" y="187.8" width="380.0" height="38.7" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_app_user_employee" style="edgeStyle=none;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=block;endFill=1;endSize=7;strokeColor=#718298;strokeWidth=1.2;dashed=1;" edge="1" parent="1" source="c_APP_USER__EMPLOYEE_ID" target="c_EMPLOYEE__ID">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_app_user_member" style="edgeStyle=none;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;endArrow=block;endFill=1;endSize=7;strokeColor=#718298;strokeWidth=1.2;dashed=1;" edge="1" parent="1" source="c_APP_USER__MEMBER_ID" target="c_CLUB_MEMBER__ID">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="n_SCHEDULE" value="SCHEDULE" style="swimlane;html=1;startSize=33;rounded=0;fillColor=#155e75;swimlaneFillColor=#ffffff;strokeColor=#cbd5e1;fontColor=#ffffff;fontStyle=1;fontSize=14;align=left;spacingLeft=8;" vertex="1" parent="1">
           <mxGeometry x="74.0" y="983.8" width="348.1" height="489.6" as="geometry" />

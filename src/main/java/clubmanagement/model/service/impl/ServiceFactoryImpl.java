@@ -1,6 +1,8 @@
 package clubmanagement.model.service.impl;
 
 import clubmanagement.model.service.ServiceFactory;
+import clubmanagement.model.service.auth.AuthService;
+import clubmanagement.model.service.auth.impl.AuthServiceImpl;
 import clubmanagement.model.service.course.CourseService;
 import clubmanagement.model.service.course.impl.CourseServiceImpl;
 import clubmanagement.model.service.employee.EmployeeService;
@@ -44,6 +46,9 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
     private static final ServiceFactory INSTANCE =
             new ServiceFactoryImpl();
+
+    private final AuthService authService =
+            new AuthServiceImpl();
 
     private final ScheduleService scheduleService =
             new ScheduleServiceImpl();
@@ -108,6 +113,11 @@ public class ServiceFactoryImpl implements ServiceFactory {
 
     public static ServiceFactory getInstance() {
         return INSTANCE;
+    }
+
+    @Override
+    public AuthService createAuthService() {
+        return this.authService;
     }
 
     @Override

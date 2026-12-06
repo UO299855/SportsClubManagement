@@ -1,9 +1,13 @@
 package clubmanagement.model.service.member.impl;
 
+import clubmanagement.db.tdg.app_user.AppUserGateway;
+import clubmanagement.db.tdg.app_user.AppUserGateway.AppUserDto;
 import clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import clubmanagement.factory.Factories;
 import clubmanagement.model.BusinessException;
 import clubmanagement.model.entity.Member;
+import clubmanagement.model.service.auth.Credentials;
+import clubmanagement.model.service.auth.PasswordHasher;
 import clubmanagement.model.service.command.CommandExecutor;
 import clubmanagement.model.service.member.MemberService;
 import clubmanagement.model.service.member.command.FindAllMembers;
@@ -15,6 +19,38 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public void addMember(Member member) {
+        addMember(member, null, null);
+    }
+
+    @Override
+    public void addMember(Member member, String username, String password) {
+        MemberDto dto = validateAndBuildDto(member);
+        boolean credentialsProvided = username != null || password != null;
+        String normalized = null;
+        if (credentialsProvided) {
+            Credentials.validateUsername(username);
+            Credentials.validatePassword(password);
+            normalized = Credentials.normalizeUsername(username);
+        }
+        final String finalUsername = normalized;
+
+        int id = CommandExecutor.execute(conn -> {
+            int memberId = Factories.persistence.createMemberGateway().insert(dto, conn);
+            if (credentialsProvided) {
+                AppUserGateway gateway = Factories.persistence.createAppUserGateway();
+                if (gateway.findByUsername(finalUsername, conn).isPresent()) {
+                    throw new BusinessException("Ese nombre de usuario ya está en uso.");
+                }
+                gateway.insert(new AppUserDto(null, finalUsername, PasswordHasher.hash(password),
+                        null, memberId), conn);
+            }
+            return memberId;
+        });
+        member.setId(id);
+        member.setName(dto.name());
+    }
+
+    private MemberDto validateAndBuildDto(Member member) {
         if (member == null || member.getName() == null || member.getName().isBlank()) {
             throw new BusinessException("El nombre del socio es obligatorio.");
         }
@@ -40,13 +76,9 @@ public class MemberServiceImpl implements MemberService {
             throw new BusinessException("El NIF no puede superar los 20 caracteres.");
         }
 
-        MemberDto dto = new MemberDto(null, name, member.getBirthDate(), member.isLargeFamily(),
+        return new MemberDto(null, name, member.getBirthDate(), member.isLargeFamily(),
                 iban == null || iban.isEmpty() ? null : iban,
                 nif);
-        int id = CommandExecutor.execute(conn ->
-                Factories.persistence.createMemberGateway().insert(dto, conn));
-        member.setId(id);
-        member.setName(name);
     }
 
     public List<Member> findAll() {

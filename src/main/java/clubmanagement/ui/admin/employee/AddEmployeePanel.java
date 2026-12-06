@@ -33,6 +33,8 @@ public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
     private JPanel centerPanel;
 
     private final JTextField nameField = new JTextField(20);
+    private final JTextField usernameField = new JTextField(20);
+    private final JPasswordField passwordField = new JPasswordField(20);
     private final JComboBox<Role> roleComboBox =
             ComboUtil.comboFromValues(Arrays.stream(Role.values())
                     .filter(role -> role != Role.ADMIN).toList(), DEFAULT_ROLE);
@@ -67,6 +69,7 @@ public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
     public AddEmployeePanel(AbstractSectionPanel<Employee> parent) {
         super(parent);
         ComboUtil.setComboBoxDisplay(this.roleComboBox, role -> role.name);
+        passwordField.setToolTipText("La contraseña debe tener al menos 4 caracteres.");
 
         ((JSpinner.NumberEditor) vacationDaysSpinner.getEditor())
                 .getTextField().setHorizontalAlignment(JTextField.LEFT);
@@ -81,7 +84,7 @@ public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
     public void onShow(Employee employee) {
         Window window = hostPanel.getParentWindow();
         this.lastWindowSize = window.getSize();
-        window.setMinimumSize(new Dimension(850, 650));
+        window.setMinimumSize(new Dimension(900, 720));
     }
 
     @Override
@@ -125,28 +128,30 @@ public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
         constraints.anchor = GridBagConstraints.WEST;
 
         addFormRow(formPanel, constraints, 0, "Nombre:", nameField);
-        addFormRow(formPanel, constraints, 1, "Rol:", roleComboBox);
+        addFormRow(formPanel, constraints, 1, "Usuario:", usernameField);
+        addFormRow(formPanel, constraints, 2, "Contraseña:", passwordField);
+        addFormRow(formPanel, constraints, 3, "Rol:", roleComboBox);
         addFormRow(
                 formPanel,
                 constraints,
-                2,
+                4,
                 "Días de vacaciones:",
                 vacationDaysSpinner
         );
         addFormRow(
                 formPanel,
                 constraints,
-                3,
+                5,
                 "Días de asuntos propios:",
                 personalLeaveDaysSpinner
         );
-        addFormRow(formPanel, constraints, 4, "Tipo de jornada:", shiftTypeComboBox);
-        addFormRow(formPanel, constraints, 5, "Inicio de vigencia:", startDateSpinner);
-        addFormRow(formPanel, constraints, 6, "Fin de vigencia:", endDateSpinner);
+        addFormRow(formPanel, constraints, 6, "Tipo de jornada:", shiftTypeComboBox);
+        addFormRow(formPanel, constraints, 7, "Inicio de vigencia:", startDateSpinner);
+        addFormRow(formPanel, constraints, 8, "Fin de vigencia:", endDateSpinner);
 
         JPanel schedulePanel = createSchedulePanel();
         constraints.gridx = 0;
-        constraints.gridy = 7;
+        constraints.gridy = 9;
         constraints.gridwidth = 2;
         constraints.weightx = 1;
         formPanel.add(schedulePanel, constraints);
@@ -310,8 +315,13 @@ public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
                 showError("La jornada debe tener una vigencia mínima de una semana (7 días).");
                 return;
             }
-            // El servicio valida los datos y guarda el empleado junto con su jornada.
-            Factories.service.createEmployeeService().addEmployee(employee, schedule);
+            // El servicio valida los datos y guarda el empleado, su jornada y sus credenciales.
+            Factories.service.createEmployeeService().addEmployee(
+                    employee,
+                    schedule,
+                    usernameField.getText(),
+                    new String(passwordField.getPassword())
+            );
 
             JOptionPane.showMessageDialog(
                     hostPanel.getParentWindow(),
@@ -344,6 +354,8 @@ public class AddEmployeePanel extends AbstractTerminalScreen<Employee> {
 
     private void clearForm() {
         nameField.setText("");
+        usernameField.setText("");
+        passwordField.setText("");
         roleComboBox.setSelectedItem(DEFAULT_ROLE);
         vacationDaysSpinner.setValue(22);
         personalLeaveDaysSpinner.setValue(11);

@@ -3,10 +3,13 @@ package clubmanagement.ui.admin.employee;
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
 import clubmanagement.factory.Factories;
+import clubmanagement.model.BusinessException;
 import clubmanagement.model.entity.Employee;
 import clubmanagement.model.entity.Role;
 import clubmanagement.model.entity.Schedule;
 import clubmanagement.model.entity.ShiftType;
+import clubmanagement.model.service.auth.AuthService;
+import clubmanagement.model.service.auth.Credentials;
 import clubmanagement.model.service.employee.EmployeeService;
 import clubmanagement.model.service.schedule.ScheduleService;
 import clubmanagement.ui.component.ThemeAwareDatePicker;
@@ -33,6 +36,8 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
     private JPanel centerPanel;
     private final JComboBox<Employee> employeeComboBox = new JComboBox<>();
     private final JTextField nameField = new JTextField(25);
+    private final JTextField usernameField = new JTextField(25);
+    private final JPasswordField passwordField = new JPasswordField(25);
     private final JComboBox<Role> roleComboBox = new JComboBox<>(Arrays.stream(Role.values())
             .filter(role -> role != Role.ADMIN).toArray(Role[]::new));
     private final JSpinner vacationDaysSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 365, 1));
@@ -51,6 +56,8 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
     private final JButton resetScheduleButton = new JButton("Restablecer formulario");
     private final EmployeeService employeeService = Factories.service.createEmployeeService();
     private final ScheduleService scheduleService = Factories.service.createScheduleService();
+    private final AuthService authService = Factories.service.createAuthService();
+    private String loadedUsername = "";
             //Usada unicamente para mostrar todos los schedules del empleado
     private Map<Employee, List<Schedule>> schedulesByEmployee = Map.of();
 
@@ -74,12 +81,15 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
 
         JPanel personalData = new JPanel(new GridBagLayout());
         addRow(personalData, 0, "Nombre:", nameField);
-        addRow(personalData, 1, "Rol:", roleComboBox);
-        addRow(personalData, 2, "Días de vacaciones:", vacationDaysSpinner);
-        addRow(personalData, 3, "Días de asuntos propios:", personalLeaveDaysSpinner);
+        addRow(personalData, 1, "Usuario:", usernameField);
+        addRow(personalData, 2, "Contraseña:", passwordField);
+        addRow(personalData, 3, "Rol:", roleComboBox);
+        addRow(personalData, 4, "Días de vacaciones:", vacationDaysSpinner);
+        addRow(personalData, 5, "Días de asuntos propios:", personalLeaveDaysSpinner);
+        passwordField.setToolTipText("Déjala en blanco para mantener la contraseña actual.");
         resetPersonalDataButton.setMargin(new Insets(3, 8, 3, 8));
         resetPersonalDataButton.addActionListener(event -> resetPersonalData());
-        addRow(personalData, 4, "", resetPersonalDataButton);
+        addRow(personalData, 6, "", resetPersonalDataButton);
         tabs.addTab("Datos personales", personalData);
         tabs.addTab("Jornadas laborales",
                 PanelUtil.scrollFromSpeed(createSchedulePanel(),48));
@@ -99,6 +109,8 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
         shiftTypeComboBox.addActionListener(event -> updateTimes());
         updateTimes();
         listenForChanges(nameField);
+        listenForChanges(usernameField);
+        listenForChanges(passwordField);
         roleComboBox.addActionListener(event -> updateModifiedTabs());
         for (JSpinner spinner : List.of(vacationDaysSpinner, personalLeaveDaysSpinner)) {
             listenForChanges(((JSpinner.DefaultEditor) spinner.getEditor()).getTextField());
@@ -202,7 +214,19 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
 
     private void resetPersonalData() {
         Employee employee = (Employee) employeeComboBox.getSelectedItem();
+        loadedUsername = "";
+        if (employee != null && employee.getId() != null) {
+            try {
+                loadedUsername = authService.findUsernameForEmployee(employee.getId()).orElse("");
+            } catch (BusinessException exception) {
+                // La vista sigue siendo utilizable aunque no se pueda consultar el usuario
+                // (por ejemplo, en una base de datos de pruebas sin la tabla app_user).
+                loadedUsername = "";
+            }
+        }
         nameField.setText(employee == null ? "" : employee.getName());
+        usernameField.setText(loadedUsername);
+        passwordField.setText("");
         roleComboBox.setSelectedItem(employee == null ? null : employee.getRole());
         resetSpinnerValue(vacationDaysSpinner, employee == null ? 0 : employee.getVacationDays());
         resetSpinnerValue(personalLeaveDaysSpinner, employee == null ? 0 : employee.getPersonalLeaveDays());
@@ -228,6 +252,8 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
     private void updateFormEnabled() {
         boolean employeeSelected = employeeComboBox.getSelectedItem() != null;
         nameField.setEnabled(employeeSelected);
+        usernameField.setEnabled(employeeSelected);
+        passwordField.setEnabled(employeeSelected);
         roleComboBox.setEnabled(employeeSelected);
         vacationDaysSpinner.setEnabled(employeeSelected);
         personalLeaveDaysSpinner.setEnabled(employeeSelected);
@@ -255,7 +281,9 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
         for (int index = 0; index < tabs.getTabCount(); index++) {
             boolean modified;
             try {
-                modified = index == 0 ? hasPersonalDataChanges() : hasScheduleChanges();
+                modified = index == 0
+                        ? hasPersonalDataChanges() || hasCredentialChanges()
+                        : hasScheduleChanges();
             } catch (ParseException exception) {
                 // Un número o fecha a medio escribir también es un cambio pendiente.
                 modified = true;
@@ -290,6 +318,15 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
                 || original.getPersonalLeaveDays() != edited.getPersonalLeaveDays();
     }
 
+    private boolean hasCredentialChanges() {
+        if (employeeComboBox.getSelectedItem() == null) return false;
+        String editedUsername = Credentials.normalizeUsername(usernameField.getText());
+        boolean usernameChanged = !editedUsername.isEmpty()
+                && !Objects.equals(loadedUsername, editedUsername);
+        boolean passwordChanged = passwordField.getPassword().length > 0;
+        return usernameChanged || passwordChanged;
+    }
+
     private boolean hasScheduleChanges() throws ParseException {
         Employee employee = (Employee) employeeComboBox.getSelectedItem();
         Schedule original = (Schedule) scheduleComboBox.getSelectedItem();
@@ -321,14 +358,20 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
             personalLeaveDaysSpinner.commitEdit();
             boolean personalDataChanged = hasPersonalDataChanges();
             boolean scheduleChanged = hasScheduleChanges();
-            if (!personalDataChanged && !scheduleChanged) {
+            boolean credentialsChanged = hasCredentialChanges();
+            if (!personalDataChanged && !scheduleChanged && !credentialsChanged) {
                 showNoChanges();
                 return;
             }
             Employee selected = (Employee) employeeComboBox.getSelectedItem();
             Employee employee = personalDataChanged ? buildEmployee() : null;
             Schedule schedule = scheduleChanged ? buildSchedule(selected) : null;
-            employeeService.modificateEmployeeAndSchedule(employee, schedule);
+            String username = credentialsChanged ? usernameField.getText() : null;
+            String password = credentialsChanged
+                    ? new String(passwordField.getPassword())
+                    : null;
+            employeeService.modificateEmployeeAndSchedule(
+                    employee, schedule, selected.getId(), username, password);
         } catch (java.text.ParseException exception) {
             showError("Debes introducir números y fechas válidos (dd/MM/yyyy).");
             return;
@@ -422,7 +465,7 @@ public class ModifyEmployeeAndSchedulesPanel extends AbstractTerminalScreen<Empl
     @Override
     public void onShow(Employee employee) {
         Window window = hostPanel.getParentWindow();
-        if (window != null) window.setMinimumSize(new Dimension(850, 660));
+        if (window != null) window.setMinimumSize(new Dimension(900, 700));
         schedulesByEmployee = Map.of();
         setEmployees(List.of());
         tabs.setSelectedIndex(0);
