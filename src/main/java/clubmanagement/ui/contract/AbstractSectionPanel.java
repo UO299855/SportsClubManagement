@@ -134,7 +134,7 @@ public abstract class AbstractSectionPanel<T> extends JPanel implements GuestPan
 
     private JPanel getReturnToLoginPanel() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton button = new JButton("Volver");
+        JButton button = new JButton("Cerrar sesión");
         button.addActionListener(event -> returnToLogin());
         panel.add(button);
         return panel;

@@ -1,5 +1,6 @@
 package clubmanagement.model.service;
 
+import clubmanagement.model.service.auth.AuthService;
 import clubmanagement.model.service.course.CourseService;
 import clubmanagement.model.service.employee.EmployeeService;
 import clubmanagement.model.service.facilty.FacilityService;
@@ -21,6 +22,7 @@ import clubmanagement.model.service.voucher.VoucherService;
 import clubmanagement.model.service.summary.InfoSummaryService;
 
 public interface ServiceFactory {
+    AuthService createAuthService();
     CourseService createCourseService();
     IncidentService forIncident();
     FacilityService createFacilityService();

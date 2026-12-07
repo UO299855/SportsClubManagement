@@ -2,6 +2,9 @@ package clubmanagement.db.tdg.impl;
 
 import clubmanagement.db.tdg.GatewayFactory;
 
+import clubmanagement.db.tdg.app_user.AppUserGateway;
+import clubmanagement.db.tdg.app_user.impl.AppUserGatewayImpl;
+
 import clubmanagement.db.tdg.bank_file.BankFileGateway;
 import clubmanagement.db.tdg.bank_file.impl.BankFileGatewayImpl;
 
@@ -85,6 +88,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
     private static final GatewayFactory INSTANCE =
             new GatewayFactoryImpl();
 
+    private final AppUserGateway appUserGateway;
     private final CourseGateway courseGateway;
     private final EmployeeGateway employeeGateway;
     private final TeamGateway teamGateway;
@@ -120,6 +124,7 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     private GatewayFactoryImpl() {
 
+        this.appUserGateway = new AppUserGatewayImpl();
         this.courseGateway = new CourseGatewayImpl();
         this.employeeGateway = new EmployeeGatewayImpl();
         this.teamGateway = new TeamGatewayImpl();
@@ -157,6 +162,11 @@ public class GatewayFactoryImpl implements GatewayFactory {
 
     public static GatewayFactory getInstance() {
         return INSTANCE;
+    }
+
+    @Override
+    public AppUserGateway createAppUserGateway() {
+        return appUserGateway;
     }
 
     @Override

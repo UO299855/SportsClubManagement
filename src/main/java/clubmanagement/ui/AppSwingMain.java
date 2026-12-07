@@ -3,6 +3,7 @@ package clubmanagement.ui;
 import clubmanagement.db.AppDatabase;
 import clubmanagement.db.DatabaseWarmUp;
 import clubmanagement.factory.Factories;
+import clubmanagement.model.service.auth.AuthenticatedUser;
 import clubmanagement.model.service.member.RectificationService;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.IntelliJTheme;
@@ -196,9 +197,8 @@ public class AppSwingMain {
         panel.add(getResetDbButton());
         panel.add(getPopulateDb());
         panel.add(getInspectDB());
-        panel.add(getLaunchEmployeeApp());
-        panel.add(getLaunchMemberApp());
-        panel.add(getLaunchAuditorApp());
+        panel.add(getLoginButton());
+        panel.add(getAuditButton());
     }
 
     private JButton getResetDbButton() {
@@ -220,34 +220,51 @@ public class AppSwingMain {
         return button;
     }
 
-    private JButton getLaunchEmployeeApp() {
-        JButton button = new JButton("Lanzar la aplicación de empleados");
+    private JButton getLoginButton() {
+        JButton button = new JButton("Iniciar sesión");
         button.addActionListener(event -> {
-            ClubManagementWindow window = new ClubManagementWindow();
-            DialogUtil.setDefaultParent(window);
-            window.setVisible(true);
+            LoginDialog dialog = new LoginDialog(this.frame);
+            dialog.setVisible(true);
+            AuthenticatedUser user = dialog.getAuthenticatedUser();
+            if (user != null) {
+                openApplication(user);
+            }
         });
         return button;
     }
 
-    private JButton getLaunchMemberApp() {
-        JButton button = new JButton("Lanzar la aplicación de socios");
-        button.addActionListener(event -> {
-            var window = new ClubMemberWindow();
-            DialogUtil.setDefaultParent(window);
-            window.setVisible(true);
-        });
+    private JButton getAuditButton() {
+        JButton button = new JButton("Auditar");
+        button.addActionListener(event -> openAuditorApplication());
         return button;
     }
 
-    private JButton getLaunchAuditorApp() {
-        JButton button = new JButton("Lanzar la aplicación de auditores");
-        button.addActionListener(event -> {
-            var window = new AuditorWindow();
-            DialogUtil.setDefaultParent(window);
-            window.setVisible(true);
-        });
-        return button;
+    private void openApplication(AuthenticatedUser user) {
+        JFrame window;
+        if (user.isEmployee()) {
+            window = new ClubManagementWindow(user.employee(), this::showLauncher);
+        } else if (user.isMember()) {
+            window = new ClubMemberWindow(user.member(), this::showLauncher);
+        } else {
+            showLauncher();
+            return;
+        }
+        this.frame.setVisible(false);
+        DialogUtil.setDefaultParent(window);
+        window.setVisible(true);
+    }
+
+    private void openAuditorApplication() {
+        AuditorWindow window = new AuditorWindow(this::showLauncher);
+        this.frame.setVisible(false);
+        DialogUtil.setDefaultParent(window);
+        window.setVisible(true);
+    }
+
+    private void showLauncher() {
+        this.frame.setVisible(true);
+        this.frame.toFront();
+        this.frame.requestFocus();
     }
 
     private JButton getInspectDB() {
