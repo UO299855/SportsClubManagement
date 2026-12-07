@@ -5,7 +5,7 @@ import java.util.Optional;
 public interface AuthService {
 
     /**
-     * Authenticates an employee or member account.
+     * Authenticates an employee, member or auditor account.
      *
      * @throws clubmanagement.model.BusinessException when the credentials are
      *         incorrect, the employee account is inactive or the member account

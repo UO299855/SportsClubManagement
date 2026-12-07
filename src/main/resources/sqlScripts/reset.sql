@@ -35,6 +35,7 @@ DROP TABLE IF EXISTS course_waiting_list;
 DROP TABLE IF EXISTS inscriptions;
 DROP TABLE IF EXISTS course;
 DROP TABLE IF EXISTS app_user;
+DROP TABLE IF EXISTS auditor;
 DROP TABLE IF EXISTS club_member;
 DROP TABLE IF EXISTS member;
 DROP TABLE IF EXISTS water_measurement;
@@ -110,8 +111,18 @@ CREATE TABLE club_member (
 );
 
 -- ==========================================
+-- AUDITORES
+-- ==========================================
+
+CREATE TABLE auditor (
+                         id INT AUTO_INCREMENT PRIMARY KEY,
+                         name VARCHAR(100) NOT NULL
+);
+
+
+-- ==========================================
 -- CREDENCIALES DE ACCESO
--- Una cuenta pertenece exactamente a un empleado o a un socio.
+-- Una cuenta pertenece exactamente a un empleado, a un socio o a un auditor.
 -- ==========================================
 
 CREATE TABLE app_user (
@@ -120,11 +131,14 @@ CREATE TABLE app_user (
                           password_hash VARCHAR(255) NOT NULL,
                           employee_id INT,
                           member_id INT,
+                          auditor_id INT,
                           FOREIGN KEY (employee_id) REFERENCES employee(id),
                           FOREIGN KEY (member_id) REFERENCES club_member(id),
+                          FOREIGN KEY (auditor_id) REFERENCES auditor(id),
                           CONSTRAINT chk_app_user_principal CHECK (
-                              (employee_id IS NOT NULL AND member_id IS NULL)
-                              OR (employee_id IS NULL AND member_id IS NOT NULL)
+                              (employee_id IS NOT NULL AND member_id IS NULL AND auditor_id IS NULL)
+                              OR (employee_id IS NULL AND member_id IS NOT NULL AND auditor_id IS NULL)
+                              OR (employee_id IS NULL AND member_id IS NULL AND auditor_id IS NOT NULL)
                           )
 );
 

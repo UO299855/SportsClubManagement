@@ -39,7 +39,9 @@ public interface AppUserGateway {
             Boolean memberLargeFamily,
             String memberIban,
             String memberNif,
-            Boolean memberActive
+            Boolean memberActive,
+            Integer auditorId,
+            String auditorName
     ) {
     }
 

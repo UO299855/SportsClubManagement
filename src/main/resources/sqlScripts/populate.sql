@@ -1849,7 +1849,14 @@ JOIN employee e ON e.name = 'Administrador' AND e.role = 'ADMIN';
 -- Todas las cuentas de demostración usan la contraseña demo1234.
 -- Los empleados y los socios comparten el mismo espacio de nombres de
 -- usuario; cuando el nombre de pila ya está ocupado se usa nombre.apellido.
+-- El auditor también accede con usuario y contraseña, como cualquier perfil.
 -- =========================================================
+
+INSERT INTO auditor (name) VALUES ('Auditor');
+
+INSERT INTO app_user (username, password_hash, auditor_id) VALUES
+    ('auditor', 'pbkdf2_sha256$120000$Lelf3Y_asggnmzRbzEKJ9Q$K0_lkTxBorUkhe4eTFssV1ksjHU_3UqUVkaQ3pJYSTY',
+        (SELECT id FROM auditor WHERE name = 'Auditor'));
 
 INSERT INTO app_user (username, password_hash, employee_id, member_id) VALUES
     ('admin', 'pbkdf2_sha256$120000$Lelf3Y_asggnmzRbzEKJ9Q$K0_lkTxBorUkhe4eTFssV1ksjHU_3UqUVkaQ3pJYSTY',

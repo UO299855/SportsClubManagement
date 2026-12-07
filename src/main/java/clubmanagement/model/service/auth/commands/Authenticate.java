@@ -8,6 +8,7 @@ import clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import clubmanagement.db.tdg.member.MemberGateway.MemberDto;
 import clubmanagement.factory.Factories;
 import clubmanagement.model.BusinessException;
+import clubmanagement.model.entity.Auditor;
 import clubmanagement.model.entity.Employee;
 import clubmanagement.model.entity.Member;
 import clubmanagement.model.entity.creation.EmployeeCreator;
@@ -62,7 +63,7 @@ public class Authenticate implements Command<AuthenticatedUser> {
                     .withTeamName(user.employeeTeamName())
                     .build();
             Employee employee = EmployeeCreator.createEmployee(dto);
-            return new AuthenticatedUser(normalized, employee, null);
+            return new AuthenticatedUser(normalized, employee, null, null);
         }
         if (user.memberId() != null) {
             if (!Boolean.TRUE.equals(user.memberActive())) {
@@ -78,7 +79,11 @@ public class Authenticate implements Command<AuthenticatedUser> {
                     user.memberActive()
             );
             Member member = MemberCreator.fromDto(dto);
-            return new AuthenticatedUser(normalized, null, member);
+            return new AuthenticatedUser(normalized, null, member, null);
+        }
+        if (user.auditorId() != null) {
+            Auditor auditor = new Auditor(user.auditorName());
+            return new AuthenticatedUser(normalized, null, null, auditor);
         }
         throw new BusinessException(INVALID_CREDENTIALS);
     }
