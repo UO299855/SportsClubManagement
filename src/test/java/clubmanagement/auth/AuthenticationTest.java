@@ -101,6 +101,21 @@ class AuthenticationTest {
     }
 
     @Test
+    void autenticaAuditor() throws Exception {
+        sql("INSERT INTO auditor(id,name) VALUES(1,'Auditor')");
+        sql("INSERT INTO app_user(username,password_hash,auditor_id) VALUES(?,?,1)",
+                "auditor", PasswordHasher.hash("demo1234"));
+        conn.commit();
+
+        AuthenticatedUser user = new Authenticate("auditor", "demo1234").execute(conn);
+
+        assertTrue(user.isAuditor());
+        assertFalse(user.isEmployee());
+        assertFalse(user.isMember());
+        assertEquals("Auditor", user.auditor().name());
+    }
+
+    @Test
     void rechazaCredencialesIncorrectasConMensajeGenerico() throws Exception {
         sql("INSERT INTO employee(id,name,role,is_active) VALUES(1,'Administrador','ADMIN',TRUE)");
         insertAppUser("admin", "demo1234", 1, null);
@@ -200,16 +215,18 @@ class AuthenticationTest {
     }
 
     @Test
-    void datosDemoTienenCredencialesParaTodosLosEmpleadosYSocios() throws Exception {
+    void datosDemoTienenCredencialesParaTodosLosPerfiles() throws Exception {
         runScript("populate.sql");
         conn.commit();
 
         assertEquals(13L, count("SELECT COUNT(*) FROM employee"));
         assertEquals(23L, count("SELECT COUNT(*) FROM club_member"));
-        assertEquals(36L, count("SELECT COUNT(*) FROM app_user"));
+        assertEquals(1L, count("SELECT COUNT(*) FROM auditor"));
+        assertEquals(37L, count("SELECT COUNT(*) FROM app_user"));
         assertEquals(13L, count("SELECT COUNT(*) FROM app_user WHERE employee_id IS NOT NULL"));
         assertEquals(23L, count("SELECT COUNT(*) FROM app_user WHERE member_id IS NOT NULL"));
-        assertEquals(36L, count("SELECT COUNT(DISTINCT username) FROM app_user"));
+        assertEquals(1L, count("SELECT COUNT(*) FROM app_user WHERE auditor_id IS NOT NULL"));
+        assertEquals(37L, count("SELECT COUNT(DISTINCT username) FROM app_user"));
 
         String hash = (String) value("SELECT password_hash FROM app_user WHERE username='admin'");
         assertTrue(PasswordHasher.verify("demo1234", hash));
@@ -218,6 +235,8 @@ class AuthenticationTest {
         assertEquals("Administrador", admin.employee().getName());
         AuthenticatedUser member = new Authenticate("berta", "demo1234").execute(conn);
         assertEquals("Berta García", member.member().getName());
+        AuthenticatedUser auditor = new Authenticate("auditor", "demo1234").execute(conn);
+        assertEquals("Auditor", auditor.auditor().name());
     }
 
     private Employee newEmployee(String name) {

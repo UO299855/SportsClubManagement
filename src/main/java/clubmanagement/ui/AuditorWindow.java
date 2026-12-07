@@ -9,8 +9,12 @@ import java.util.List;
 
 public class AuditorWindow extends AbstractAppWindow<Auditor> {
 
+    public AuditorWindow(Auditor auditor, Runnable onClose) {
+        super(auditor, onClose);
+    }
+
     public AuditorWindow(Runnable onClose) {
-        super(new Auditor("Auditor"), onClose);
+        this(new Auditor("Auditor"), onClose);
     }
 
     @Override

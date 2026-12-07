@@ -23,7 +23,7 @@
 
 ## Project overview
 
-**Sports Club Management** is a desktop application for managing the facilities, members and activities of a sports club. It provides dedicated areas for members, employees, administrators and auditors. A single sign-in form authenticates employees and members, while auditors can open their area without credentials for demonstration purposes.
+**Sports Club Management** is a desktop application for managing the facilities, members and activities of a sports club. It provides dedicated areas for members, employees, administrators and auditors. A single sign-in form authenticates employees, members and auditors, and opens the area that corresponds to the account.
 
 The club manages shared facilities such as swimming pools, gyms and sports courts. Members use vouchers to book facilities and can enrol in courses, while external customers can rent facilities. Employees report and handle incidents that affect the club. For a facility incident, the assigned employee can issue a **repair order**: a record of the planned maintenance work and its estimated duration. The facility is unavailable during the repair, so overlapping bookings, course sessions and rentals may be cancelled. Affected members can receive voucher compensation, and refunds for external customers require administrator approval. Auditors can review the resulting records.
 
@@ -31,7 +31,7 @@ The club manages shared facilities such as swimming pools, gyms and sports court
 - Employees can manage incidents, repair orders and leave requests.
 - Administrators can manage club operations, including courses, receipts and third-party rentals.
 - Auditors can review records of club activity.
-- Employees and members sign in with a global username and password. The application opens the area that matches the account.
+- Employees, members and auditors sign in with a global username and password. The application opens the area that matches the account.
 
 ## Team
 
@@ -61,7 +61,7 @@ The club manages shared facilities such as swimming pools, gyms and sports court
 
 | Profile | Main features |
 | --- | --- |
-| All users | Sign in from the launcher with a username and password. The application opens the administrator, employee or member area according to the account. |
+| All users | Sign in with a username and password. The application opens the administrator, employee, member or auditor area according to the account. |
 | Member | Explore the facility map, purchase and view vouchers, make and cancel bookings, view courses and submit requests concerning personal data. |
 | Employee | Report and view incidents, manage assigned incidents and their repair orders, request leave and view notifications. |
 | Trainer | Access the employee area and view assigned courses. |
@@ -77,15 +77,19 @@ Screenshots of the desktop application are not currently included in the reposit
 
 ## Navigation
 
-The launcher exposes five actions: reset the database, populate the database, inspect the database, sign in and audit. Signing in authenticates an employee or member and opens the corresponding application. The launcher is hidden while the application is open and reappears when the session is closed. The **Auditar** (audit) button opens the auditor application with the demo profile and does not require credentials.
+The application has two entry points:
+
+- `clubmanagement.ui.AppLoginMain` is the normal entry point. It prepares the database if it has not been populated yet and shows the sign-in dialog directly. When the session is closed, it returns to sign-in.
+- `clubmanagement.ui.AppSwingMain` is the developer entry point. Its launcher offers reset, populate and inspect database actions in addition to sign-in.
+
+Every profile, including the auditor, signs in with a username and password. The application opens the area that matches the account.
 
 ```mermaid
 flowchart TD
-    Start["Launcher"]
-    Start --> Login["Sign in<br/>username + password"]
-    Start --> Audit["Auditar<br/>no credentials"]
-    Login --> Staff["Employee application"]
-    Login --> Members["Member application"]
+    Start["Sign in<br/>username + password"]
+    Start --> Staff["Employee application"]
+    Start --> Members["Member application"]
+    Start --> Audit["Auditor application"]
     Staff --> Admin["Administrator area"]
     Staff --> Employee["Employee, trainer and data manager area"]
     Admin --> Operations["Club operations, rentals and statistics"]
@@ -94,7 +98,7 @@ flowchart TD
     Audit --> Records["Incidents, income and cancellation records"]
     Staff -->|Close session| Start
     Members -->|Close session| Start
-    Audit -->|Close window| Start
+    Audit -->|Close session| Start
 ```
 
 ## Technologies
@@ -116,9 +120,11 @@ flowchart TD
 
 1. On GitHub, use **Code** to copy the repository URL. Clone it with Git or your IDE, then open the cloned directory.
 2. Open the project in your IDE and import it as a Maven project using `pom.xml`. Configure JDK 17 and wait for the dependencies to load.
-3. Run the `main` method of `clubmanagement.ui.AppSwingMain`, located at `src/main/java/clubmanagement/ui/AppSwingMain.java`, with the project root as the working directory.
-4. In the initial window, click **Rellenar la BBDD** (populate the database) to create the tables and load the example data. This button also resets the database, so use it only if you want to replace its current contents.
-5. Click **Iniciar sesión** (sign in) and enter a demo username and the password `demo1234`. To open the auditor area, click **Auditar** (audit); it does not require credentials.
+3. Run the `main` method of `clubmanagement.ui.AppLoginMain`, located at `src/main/java/clubmanagement/ui/AppLoginMain.java`, with the project root as the working directory.
+4. The first time, the application creates the tables and loads the example data automatically, then shows the sign-in dialog.
+5. Enter a demo username and the password `demo1234`. The auditor profile uses the username `auditor`.
+
+To reset, populate or inspect the database, run `clubmanagement.ui.AppSwingMain` instead. Its **Rellenar la BBDD** (populate) action also resets the database, so use it only if you want to replace its current contents.
 
 Usernames are global, case-insensitive and ignore surrounding spaces. All demo accounts use the password `demo1234`.
 
@@ -136,9 +142,9 @@ After populating the database, sign in with a username and password. All demo ac
 | Members | `Carlos García` | `carlos.garcia` | Example member. |
 | Members | `Laura Martínez` | `laura.martinez` | Member with a gym voucher and an upcoming booking. |
 | Members | `Berta García` | `berta` | Member with course, booking and personal data records. |
-| Auditors | `Auditor` | — | Opened with **Auditar**; no credentials are required. |
+| Auditors | `Auditor` | `auditor` | Review incidents, income, cancellations and personal data requests. |
 
-Every employee and member in the sample data has an account. The username is the first name in lower case; if that name is already taken, it is `first.last` (for example, `carlos` is the employee and `carlos.garcia` the member).
+Every employee and member in the sample data has an account, and there is a single `auditor` account. The username is the first name in lower case; if that name is already taken, it is `first.last` (for example, `carlos` is the employee and `carlos.garcia` the member).
 
 [`populate.sql`](src/main/resources/sqlScripts/populate.sql) also includes facilities, courses, bookings, incidents, repair orders and third-party rentals. Some dates are relative to when the data is loaded, so records may change status as time passes. The example data includes past rentals awaiting inspection, which can be reviewed from the administrator's rental area.
 
@@ -150,7 +156,9 @@ The connection is configured in [`db.properties`](src/main/resources/config/db.p
 - **Rellenar la BBDD** (populate the database) recreates the schema, configures the triggers and runs `populate.sql` to load example data.
 - **Inspeccionar la BBDD** (inspect the database) opens the H2 console for querying data.
 
-Credentials are stored in the `app_user` table. Each row belongs to exactly one employee or member, and passwords are stored as PBKDF2 hashes rather than plain text.
+These actions are available from the developer entry point (`AppSwingMain`). The normal entry point uses `database-state.properties` to remember whether the database has already been populated. Both entry points update this value when the database is reset or populated.
+
+Credentials are stored in the `app_user` table. Each row belongs to exactly one employee, member or auditor, and passwords are stored as PBKDF2 hashes rather than plain text.
 
 **Resetting or populating removes the existing data from the configured database.** If you need to keep it, use a copy before choosing either option. The migration scripts in `sqlScripts` are intended for adapting existing databases and are not run automatically by these buttons.
 
@@ -174,8 +182,8 @@ src/
 
 The application separates the user interface, business logic and data access:
 
-- **Presentation (`ui`)**: Swing windows and panels collect user input and display results. The launcher opens a modal sign-in dialog; a successful sign-in hides the launcher and opens the employee or member application. Closing the session or the application window returns to the launcher. The facility map uses Leaflet in a JavaFX WebView, with a Java bridge for communication between the map and the desktop interface.
-- **Business logic (`model`)**: entities represent club data, while services coordinate operations such as sign-in, bookings and repair orders. Many operations are implemented as commands that validate the request and apply the relevant rules. Authentication commands verify PBKDF2 password hashes and load the corresponding employee or member profile.
+- **Presentation (`ui`)**: Swing windows and panels collect user input and display results. The normal entry point opens a modal sign-in dialog and, after a successful sign-in, opens the employee, member or auditor application. Closing the session or the application window returns to sign-in. The facility map uses Leaflet in a JavaFX WebView, with a Java bridge for communication between the map and the desktop interface.
+- **Business logic (`model`)**: entities represent club data, while services coordinate operations such as sign-in, bookings and repair orders. Many operations are implemented as commands that validate the request and apply the relevant rules. Authentication commands verify PBKDF2 password hashes and load the corresponding employee, member or auditor profile.
 - **Data access (`db`)**: gateways execute SQL queries and return data to the business layer. Query definitions are stored in `.properties` files, while H2 stores the application data locally. The `app_user` gateway provides the credential and profile lookup used during sign-in.
 - **Resources**: configuration, map files and SQL scripts are kept under `src/main/resources`. The scripts define the schema, database triggers and example data.
 
@@ -198,7 +206,7 @@ flowchart LR
 
 ## Data model
 
-The [editable data model](src/main/resources/db_model/Data_Model.xml) is a diagrams.net XML file based on [`reset.sql`](src/main/resources/sqlScripts/reset.sql). It contains a complete diagram and detailed views grouped by area, covering **41 tables, 263 columns and 71 foreign keys**. The `APP_USER` table stores credentials and links each account to exactly one employee or member. See `reset.sql` for the complete constraints and indexes.
+The [editable data model](src/main/resources/db_model/Data_Model.xml) is a diagrams.net XML file based on [`reset.sql`](src/main/resources/sqlScripts/reset.sql). It contains a complete diagram and detailed views grouped by area. The `APP_USER` table stores credentials and links each account to exactly one employee, member or auditor. See `reset.sql` for the complete constraints and indexes.
 
 ## Tests
 
@@ -208,7 +216,7 @@ To run the tests from the project root:
 mvn test
 ```
 
-The Maven configuration uses an in-memory H2 database for tests. The authentication tests cover password hashing, employee and member sign-in, inactive or anonymised accounts, credential creation and duplicate usernames. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
+The Maven configuration uses an in-memory H2 database for tests. The authentication tests cover password hashing, employee, member and auditor sign-in, inactive or anonymised accounts, credential creation and duplicate usernames. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
 
 ## License
 

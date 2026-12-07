@@ -4,6 +4,9 @@ target/
 # SQLite databases
 *.db
 
+# Local database population state
+/database-state.properties
+
 # Generated SEPA files
 exports/
 
