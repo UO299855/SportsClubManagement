@@ -215,14 +215,18 @@ class AuthenticationTest {
     }
 
     @Test
-    void datosDemoTienenCredencialesParaTodosLosEmpleadosYSocios() throws Exception {
+    void datosDemoTienenCredencialesParaTodosLosPerfiles() throws Exception {
         runScript("populate.sql");
         conn.commit();
 
         assertEquals(13L, count("SELECT COUNT(*) FROM employee"));
         assertEquals(23L, count("SELECT COUNT(*) FROM club_member"));
+        assertEquals(1L, count("SELECT COUNT(*) FROM auditor"));
+        assertEquals(37L, count("SELECT COUNT(*) FROM app_user"));
         assertEquals(13L, count("SELECT COUNT(*) FROM app_user WHERE employee_id IS NOT NULL"));
         assertEquals(23L, count("SELECT COUNT(*) FROM app_user WHERE member_id IS NOT NULL"));
+        assertEquals(1L, count("SELECT COUNT(*) FROM app_user WHERE auditor_id IS NOT NULL"));
+        assertEquals(37L, count("SELECT COUNT(DISTINCT username) FROM app_user"));
 
         String hash = (String) value("SELECT password_hash FROM app_user WHERE username='admin'");
         assertTrue(PasswordHasher.verify("demo1234", hash));
@@ -231,6 +235,8 @@ class AuthenticationTest {
         assertEquals("Administrador", admin.employee().getName());
         AuthenticatedUser member = new Authenticate("berta", "demo1234").execute(conn);
         assertEquals("Berta García", member.member().getName());
+        AuthenticatedUser auditor = new Authenticate("auditor", "demo1234").execute(conn);
+        assertEquals("Auditor", auditor.auditor().name());
     }
 
     private Employee newEmployee(String name) {

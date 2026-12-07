@@ -1,31 +1,16 @@
 package clubmanagement.ui;
 
 import clubmanagement.db.AppDatabase;
-import clubmanagement.db.DatabaseWarmUp;
-import clubmanagement.factory.Factories;
-import clubmanagement.model.service.auth.AuthenticatedUser;
-import clubmanagement.model.service.member.RectificationService;
-import com.formdev.flatlaf.FlatLaf;
-import com.formdev.flatlaf.IntelliJTheme;
 import clubmanagement.db.DatabasePopulationState;
 import clubmanagement.model.service.auth.AuthenticatedUser;
 import clubmanagement.ui.util.DialogUtil;
-import javafx.application.Platform;
-import org.h2.tools.Server;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
-import java.io.InputStream;
-import java.net.URI;
 import java.net.URL;
-import java.sql.SQLException;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import org.slf4j.LoggerFactory;
 
 /**
  * Developer entry point.
@@ -36,28 +21,9 @@ import org.slf4j.LoggerFactory;
  */
 public class AppSwingMain {
 
-    private static final String THEMES_FOLDER = "/themes/";
-    private static final String DEFAULT_THEME = "light.theme.json";
-
-    // Mismo JDBC URL que db.properties
-    private static final String DB_JDBC_URL = "jdbc:h2:./AppDB;MODE=MySQL;AUTO_SERVER=TRUE";
-    private static final String H2_WEB_PORT = "8082";
-
-    private static Server dbInspector;
-
     private final JFrame frame;
 
     public static void main(String[] args) {
-        System.setProperty("prism.order", "sw");
-        // To ensure proper javaFx behaviour
-        Platform.setImplicitExit(false);
-        // Load default theme on startup
-        applyTheme(DEFAULT_THEME);
-        startCancellationProcessing();
-        startRepairOrderProcessing();
-
-        DatabaseWarmUp.startSync();
-        startDataRequestProcessing();
         AppBootstrap.initialize();
         EventQueue.invokeLater(() -> {
             try {
@@ -67,64 +33,6 @@ public class AppSwingMain {
                 e.printStackTrace();
             }
         });
-    }
-
-    private static void startRepairOrderProcessing() {
-        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
-            var thread = new Thread(task, "ordenes-reparacion");
-            thread.setDaemon(true);
-            return thread;
-        });
-        var service = Factories.service.forIncident();
-        var failureReported = new AtomicBoolean();
-        worker.scheduleWithFixedDelay(() -> {
-            try {
-                service.resolveDueRepairOrders();
-                failureReported.set(false);
-            } catch (RuntimeException ex) {
-                if (failureReported.compareAndSet(false, true)) {
-                    LoggerFactory.getLogger(AppSwingMain.class)
-                            .warn("No se han podido cerrar las órdenes de reparación vencidas", ex);
-                }
-            }
-        }, 0, 1, TimeUnit.SECONDS);
-    }
-
-    private static void startDataRequestProcessing() {
-        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
-            var thread = new Thread(task, "solicitudes-datos");
-            thread.setDaemon(true);
-            return thread;
-        });
-        worker.scheduleWithFixedDelay(() -> {
-            try {
-                new RectificationService().rejectExpiredRequests();
-            } catch (RuntimeException ex) {
-                LoggerFactory.getLogger(AppSwingMain.class)
-                        .warn("No se han podido rechazar las solicitudes de rectificación vencidas", ex);
-            }
-        }, 0, 1, TimeUnit.MINUTES);
-    }
-
-    private static void startCancellationProcessing() {
-        var worker = Executors.newSingleThreadScheduledExecutor(task -> {
-            var thread = new Thread(task, "cancelaciones-pendientes");
-            thread.setDaemon(true);
-            return thread;
-        });
-        var service = Factories.service.createReservationService();
-        Runnable resolve = () -> {
-            try {
-                service.resolvePendingCancellations();
-            } catch (RuntimeException ex) {
-                LoggerFactory.getLogger(AppSwingMain.class)
-                        .warn("No se han podido resolver las cancelaciones pendientes", ex);
-            }
-        };
-        worker.execute(resolve);
-        long minute = TimeUnit.MINUTES.toMillis(1);
-        worker.scheduleAtFixedRate(resolve, minute - System.currentTimeMillis() % minute,
-                minute, TimeUnit.MILLISECONDS);
     }
 
     public AppSwingMain() {
@@ -140,7 +48,7 @@ public class AppSwingMain {
         this.frame.add(northPanel, BorderLayout.NORTH);
 
         // Center panel containing existing action buttons
-        JPanel centerPanel = new JPanel(new GridLayout(5, 1, 5, 5));
+        JPanel centerPanel = new JPanel(new GridLayout(4, 1, 5, 5));
         addButtons(centerPanel);
         this.frame.add(centerPanel, BorderLayout.CENTER);
 
@@ -155,13 +63,13 @@ public class AppSwingMain {
         populateThemeComboBox(themeComboBox);
 
         // Select default theme in the combo box without triggering listener
-        themeComboBox.setSelectedItem(DEFAULT_THEME);
+        themeComboBox.setSelectedItem(AppBootstrap.DEFAULT_THEME);
 
         // Switch FlatLaf theme dynamically when user selects a new item
         themeComboBox.addActionListener(e -> {
             String selectedTheme = (String) themeComboBox.getSelectedItem();
             if (selectedTheme != null) {
-                applyTheme(selectedTheme);
+                AppBootstrap.applyTheme(selectedTheme);
             }
         });
 
@@ -171,7 +79,7 @@ public class AppSwingMain {
 
     private void populateThemeComboBox(JComboBox<String> comboBox) {
         try {
-            URL themesUrl = getClass().getResource(THEMES_FOLDER);
+            URL themesUrl = getClass().getResource(AppBootstrap.THEMES_FOLDER);
             if (themesUrl != null) {
                 File themesDir = new File(themesUrl.toURI());
                 if (themesDir.isDirectory()) {
@@ -186,20 +94,7 @@ public class AppSwingMain {
         } catch (Exception e) {
             System.err.println("Failed to scan themes directory: " + e.getMessage());
             // Fallback in case directory scanning fails
-            comboBox.addItem(DEFAULT_THEME);
-        }
-    }
-
-    private static void applyTheme(String themeFileName) {
-        try (InputStream stream = AppSwingMain.class.getResourceAsStream(THEMES_FOLDER + themeFileName)) {
-            if (stream != null) {
-                IntelliJTheme.setup(stream);
-                FlatLaf.updateUI();
-            } else {
-                System.err.println("Theme file not found: " + themeFileName);
-            }
-        } catch (Exception e) {
-            System.err.println("Error applying theme '" + themeFileName + "': " + e.getMessage());
+            comboBox.addItem(AppBootstrap.DEFAULT_THEME);
         }
     }
 
@@ -273,7 +168,6 @@ public class AppSwingMain {
         button.addActionListener(e -> AppDatabase.openSwingConsole());
         return button;
     }
-
 
     private void registerFxExitListener(JFrame frame) {
         frame.addWindowListener(new WindowAdapter() {
