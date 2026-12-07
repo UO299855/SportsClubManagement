@@ -23,7 +23,7 @@
 
 ## Project overview
 
-**Sports Club Management** is a desktop application for managing the facilities, members and activities of a sports club. It provides dedicated areas for members, employees, administrators and auditors. A single sign-in form authenticates employees, members and auditors, and opens the area that corresponds to the account.
+**Sports Club Management** is a desktop application for managing the facilities, members and activities of a sports club. It provides dedicated areas for members, employees, administrators and auditors. A single sign-in form authenticates employees and members, while auditors can open their area without credentials for demonstration purposes.
 
 The club manages shared facilities such as swimming pools, gyms and sports courts. Members use vouchers to book facilities and can enrol in courses, while external customers can rent facilities. Employees report and handle incidents that affect the club. For a facility incident, the assigned employee can issue a **repair order**: a record of the planned maintenance work and its estimated duration. The facility is unavailable during the repair, so overlapping bookings, course sessions and rentals may be cancelled. Affected members can receive voucher compensation, and refunds for external customers require administrator approval. Auditors can review the resulting records.
 
@@ -107,7 +107,6 @@ flowchart TD
 - **Swing** for the desktop interface, with JavaFX components and FlatLaf.
 - **Leaflet 1.9.4** and **JavaScript** for the interactive facility map, displayed through a JavaFX WebView and using OpenStreetMap tiles.
 - **H2** as the local database and JDBC for data access.
-- **PBKDF2 with HMAC-SHA256** from the JDK for password hashing.
 - **JUnit** and **Mockito** for testing; **JaCoCo** for coverage reports.
 
 ## Requirements
@@ -206,7 +205,7 @@ flowchart LR
 
 ## Data model
 
-The [editable data model](src/main/resources/db_model/Data_Model.xml) is a diagrams.net XML file based on [`reset.sql`](src/main/resources/sqlScripts/reset.sql). It contains a complete diagram and detailed views grouped by area. The `APP_USER` table stores credentials and links each account to exactly one employee, member or auditor. See `reset.sql` for the complete constraints and indexes.
+The [editable data model](src/main/resources/db_model/Data_Model.xml) is a diagrams.net XML file based on [`reset.sql`](src/main/resources/sqlScripts/reset.sql). It contains a complete diagram and detailed views grouped by area, covering **40 tables, 258 columns and 69 foreign keys**. See `reset.sql` for the complete constraints and indexes.
 
 ## Tests
 
@@ -216,7 +215,7 @@ To run the tests from the project root:
 mvn test
 ```
 
-The Maven configuration uses an in-memory H2 database for tests. The authentication tests cover password hashing, employee, member and auditor sign-in, inactive or anonymised accounts, credential creation and duplicate usernames. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
+The Maven configuration uses an in-memory H2 database for tests. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
 
 ## License
 
