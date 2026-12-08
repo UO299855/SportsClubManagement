@@ -106,13 +106,13 @@ public class SectionSidebar<T> extends JPanel {
         bottom.setLayout(new BoxLayout(bottom, BoxLayout.Y_AXIS));
         bottom.setBorder(new EmptyBorder(12, 10, 14, 10));
 
-        logout = new JButton("Cambiar de usuario");
+        logout = new JButton("Cerrar sesión");
         logout.setFocusPainted(false);
         logout.setBorder(new EmptyBorder(10, 8, 10, 8));
         logout.setFont(new Font("SansSerif", Font.PLAIN, 12));
         logout.setContentAreaFilled(false);
         logout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        logout.setToolTipText("Volver a la pantalla de inicio de sesión");
+        logout.setToolTipText("Volver al lanzador");
         logout.setAlignmentX(Component.LEFT_ALIGNMENT);
         logout.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         logout.addActionListener(event -> backToLogin.run());

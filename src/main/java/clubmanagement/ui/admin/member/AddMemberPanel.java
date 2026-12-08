@@ -26,6 +26,9 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
     private final JCheckBox largeFamilyCheckBox = new JCheckBox("Familia numerosa");
     private final JTextField ibanField = new JTextField(20);
     private final JTextField nifField = new JTextField(20);
+    private final JTextField usernameField = new JTextField(20);
+    private final JPasswordField passwordField = new JPasswordField(20);
+    private final JButton saveButton = new JButton("Guardar");
     private final JCheckBox termsCheckBox = new JCheckBox("El socio acepta los términos y condiciones");
 
     public AddMemberPanel(HostPanel<Employee> parent) {
@@ -43,6 +46,10 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
         form.add(largeFamilyCheckBox);
         form.add(new JLabel("NIF:"));
         form.add(nifField);
+        form.add(new JLabel("Usuario:"));
+        form.add(usernameField);
+        form.add(new JLabel("Contraseña:"));
+        form.add(passwordField);
         form.add(new JLabel("IBAN (opcional):"));
         form.add(ibanField);
         form.add(termsCheckBox);
@@ -50,27 +57,29 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
         termsButton.addActionListener(event -> DataTermsDialog.show(panel));
         form.add(termsButton);
         form.add(new JLabel());
-        JButton saveButton = new JButton("Guardar");
+        passwordField.setToolTipText("La contraseña debe tener al menos 4 caracteres.");
         saveButton.setEnabled(false);
-        DocumentListener listener = new DocumentListener() {
-            private void updateSaveButton() {
-                saveButton.setEnabled(!nameField.getText().isBlank() && !nifField.getText().isBlank()
+        Runnable updateSaveButton = () -> saveButton.setEnabled(
+                !nameField.getText().isBlank()
+                        && !nifField.getText().isBlank()
+                        && !usernameField.getText().isBlank()
+                        && passwordField.getPassword().length > 0
                         && termsCheckBox.isSelected());
-            }
+        DocumentListener listener = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) { updateSaveButton.run(); }
 
             @Override
-            public void insertUpdate(DocumentEvent event) { updateSaveButton(); }
+            public void removeUpdate(DocumentEvent event) { updateSaveButton.run(); }
 
             @Override
-            public void removeUpdate(DocumentEvent event) { updateSaveButton(); }
-
-            @Override
-            public void changedUpdate(DocumentEvent event) { updateSaveButton(); }
+            public void changedUpdate(DocumentEvent event) { updateSaveButton.run(); }
         };
         nameField.getDocument().addDocumentListener(listener);
         nifField.getDocument().addDocumentListener(listener);
-        termsCheckBox.addActionListener(event -> saveButton.setEnabled(!nameField.getText().isBlank()
-                && !nifField.getText().isBlank() && termsCheckBox.isSelected()));
+        usernameField.getDocument().addDocumentListener(listener);
+        passwordField.getDocument().addDocumentListener(listener);
+        termsCheckBox.addActionListener(event -> updateSaveButton.run());
         saveButton.addActionListener(event -> addMember(parent));
         form.add(saveButton);
         panel.add(form);
@@ -89,7 +98,11 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
             member.setIban(ibanField.getText().trim());
             member.setNif(nifField.getText().trim());
             member.setDataTermsAccepted(termsCheckBox.isSelected());
-            Factories.service.createMemberService().addMember(member);
+            Factories.service.createMemberService().addMember(
+                    member,
+                    usernameField.getText(),
+                    new String(passwordField.getPassword())
+            );
 
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), "El socio se ha creado correctamente.",
                     "Socio creado", JOptionPane.INFORMATION_MESSAGE);
@@ -98,7 +111,10 @@ public class AddMemberPanel extends AbstractTerminalScreen<Employee> {
             largeFamilyCheckBox.setSelected(false);
             ibanField.setText("");
             nifField.setText("");
+            usernameField.setText("");
+            passwordField.setText("");
             termsCheckBox.setSelected(false);
+            saveButton.setEnabled(false);
             parent.backToParent();
         } catch (RuntimeException exception) {
             JOptionPane.showMessageDialog(hostPanel.getParentWindow(), exception.getMessage(),

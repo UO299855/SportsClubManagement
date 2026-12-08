@@ -1,5 +1,6 @@
 package clubmanagement.db.tdg;
 
+import clubmanagement.db.tdg.app_user.AppUserGateway;
 import clubmanagement.db.tdg.bank_file.BankFileGateway;
 import clubmanagement.db.tdg.course.CourseGateway;
 import clubmanagement.db.tdg.course_waiting_list.CourseWaitingListGateway;
@@ -31,6 +32,8 @@ import clubmanagement.db.tdg.voucher.VoucherUseGateway;
 import clubmanagement.db.tdg.water_measurement.WaterMeasurementGateway;
 
 public interface GatewayFactory {
+
+    AppUserGateway createAppUserGateway();
 
     CourseGateway createCourseGateway();
 

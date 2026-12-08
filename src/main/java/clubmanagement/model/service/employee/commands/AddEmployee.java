@@ -1,6 +1,8 @@
 package clubmanagement.model.service.employee.commands;
 
 import clubmanagement.db.exception.PersistenceException;
+import clubmanagement.db.tdg.app_user.AppUserGateway;
+import clubmanagement.db.tdg.app_user.AppUserGateway.AppUserDto;
 import clubmanagement.db.tdg.employee.EmployeeGateway;
 import clubmanagement.db.tdg.employee.EmployeeGateway.EmployeeDto;
 import clubmanagement.db.tdg.schedule.ScheduleGateway;
@@ -9,7 +11,10 @@ import clubmanagement.db.tdg.employee.EmployeeDtoBuilder;
 import clubmanagement.factory.Factories;
 import clubmanagement.model.BusinessException;
 import clubmanagement.model.entity.Employee;
-import clubmanagement.model.entity.Schedule;import clubmanagement.model.service.command.Command;
+import clubmanagement.model.entity.Schedule;
+import clubmanagement.model.service.auth.Credentials;
+import clubmanagement.model.service.auth.PasswordHasher;
+import clubmanagement.model.service.command.Command;
 import clubmanagement.model.service.employee.validators.EmployeeValidator;
 
 import java.sql.Connection;
@@ -19,10 +24,18 @@ public class AddEmployee implements Command<Void> {
 
     private final Employee employee;
     private final Schedule schedule;
+    private final String username;
+    private final String password;
 
     public AddEmployee(Employee employee, Schedule schedule) {
+        this(employee, schedule, null, null);
+    }
+
+    public AddEmployee(Employee employee, Schedule schedule, String username, String password) {
         this.employee = employee;
         this.schedule = schedule;
+        this.username = username;
+        this.password = password;
     }
 
     @Override
@@ -48,7 +61,23 @@ public class AddEmployee implements Command<Void> {
                 schedule.getStartTime(DayOfWeek.FRIDAY), schedule.getStartTime(DayOfWeek.SATURDAY),
                 schedule.getStartTime(DayOfWeek.SUNDAY));
         scheduleGateway.insert(scheduleDto, conn);
+        insertCredentials(conn, employeeId);
         return null;
+    }
+
+    private void insertCredentials(Connection conn, int employeeId) throws PersistenceException {
+        if (username == null && password == null) {
+            return;
+        }
+        Credentials.validateUsername(username);
+        Credentials.validatePassword(password);
+        String normalized = Credentials.normalizeUsername(username);
+        AppUserGateway gateway = Factories.persistence.createAppUserGateway();
+        if (gateway.findByUsername(normalized, conn).isPresent()) {
+            throw new BusinessException("Ese nombre de usuario ya está en uso.");
+        }
+        gateway.insert(new AppUserDto(null, normalized, PasswordHasher.hash(password),
+                employeeId, null), conn);
     }
 
     private void validateEmployee(Employee employee, Schedule schedule) {

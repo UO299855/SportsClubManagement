@@ -4,43 +4,28 @@ import clubmanagement.model.entity.Auditor;
 import clubmanagement.ui.auditor.AuditorPanel;
 import clubmanagement.ui.contract.AbstractAppWindow;
 import clubmanagement.ui.contract.AbstractSectionPanel;
-import clubmanagement.ui.util.ComboUtil;
 
-import javax.swing.*;
 import java.util.List;
 
 public class AuditorWindow extends AbstractAppWindow<Auditor> {
 
-    private final static Auditor dummyAuditor = new Auditor("Auditor");
-    private List<AbstractSectionPanel<Auditor>> screens;
-    private JComboBox<Auditor> loginCombo;
+    public AuditorWindow(Auditor auditor, Runnable onClose) {
+        super(auditor, onClose);
+    }
+
+    public AuditorWindow(Runnable onClose) {
+        this(new Auditor("Auditor"), onClose);
+    }
 
     @Override
     protected List<AbstractSectionPanel<Auditor>> getSectionPanels() {
-        if(this.screens != null) return screens;
-
-        this.screens = List.of(
+        return List.of(
                 new AuditorPanel(this)
         );
-        return screens;
     }
 
     @Override
-    protected JComboBox<Auditor> getLoginCombo() {
-        if(this.loginCombo == null) {
-            this.loginCombo = new JComboBox<>();
-            ComboUtil.setComboBoxDisplay(loginCombo, Auditor::name);
-        }
-        return this.loginCombo;
-    }
-
-    @Override
-    protected String screenToShowFromSelected(Auditor selected) {
+    protected String initialScreenFor(Auditor auditor) {
         return AuditorPanel.SCREEN_NAME;
-    }
-
-    @Override
-    protected List<Auditor> computeLoginComboValues() {
-        return List.of(dummyAuditor);
     }
 }
