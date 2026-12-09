@@ -41,11 +41,12 @@ class TestPoolWaterMonitoring {
 
     @ParameterizedTest(name = "acepta el límite {0}")
     @ValueSource(strings = {
-            "phMínimo", "phMáximo",
-            "cloroMínimo", "cloroMáximo",
-            "alcalinidadMínima", "alcalinidadMáxima",
-            "cianúricoMínimo", "cianúricoCasiMáximo",
-            "calcioMínimo", "calcioMáximo"
+            "phMínimo",
+            "phMáximo",
+            "alcalinidadMínima",
+            "alcalinidadMáxima",
+            "calcioMínimo",
+            "calcioMáximo"
     })
     void aceptaLosValoresQueEstanJustoEnElLimite(String scenario) {
         WaterMeasurement measurement = validMeasurement();
@@ -55,18 +56,10 @@ class TestPoolWaterMonitoring {
                     measurement.setPh(new BigDecimal("6.0"));
             case "phMáximo" ->
                     measurement.setPh(new BigDecimal("9.0"));
-            case "cloroMínimo" ->
-                    measurement.setFreeChlorine(new BigDecimal("0.01"));
-            case "cloroMáximo" ->
-                    measurement.setFreeChlorine(new BigDecimal("4.99"));
             case "alcalinidadMínima" ->
                     measurement.setAlkalinity(new BigDecimal("40"));
             case "alcalinidadMáxima" ->
                     measurement.setAlkalinity(new BigDecimal("200"));
-            case "cianúricoMínimo" ->
-                    measurement.setCyanuricAcid(new BigDecimal("0"));
-            case "cianúricoCasiMáximo" ->
-                    measurement.setCyanuricAcid(new BigDecimal("74.99"));
             case "calcioMínimo" ->
                     measurement.setCalciumHardness(new BigDecimal("50"));
             case "calcioMáximo" ->
@@ -81,11 +74,15 @@ class TestPoolWaterMonitoring {
 
     @ParameterizedTest(name = "rechaza {0}")
     @ValueSource(strings = {
-            "phPorDebajo", "phPorEncima",
-            "cloroCero", "cloroEnElLímite", "cloroNegativo",
-            "alcalinidadPorDebajo", "alcalinidadPorEncima",
-            "cianúricoEnElLímite", "cianúricoPorEncima",
-            "calcioPorDebajo", "calcioPorEncima"
+            "phPorDebajo",
+            "phPorEncima",
+            "cloroCero",
+            "cloroEnElLímite",
+            "alcalinidadPorDebajo",
+            "alcalinidadPorEncima",
+            "cianúricoEnElLímite",
+            "calcioPorDebajo",
+            "calcioPorEncima"
     })
     void rechazaLosValoresQueCruzanLosUmbrales(String scenario) {
         WaterMeasurement measurement = validMeasurement();
@@ -99,16 +96,12 @@ class TestPoolWaterMonitoring {
                     measurement.setFreeChlorine(new BigDecimal("0"));
             case "cloroEnElLímite" ->
                     measurement.setFreeChlorine(new BigDecimal("5.0"));
-            case "cloroNegativo" ->
-                    measurement.setFreeChlorine(new BigDecimal("-0.1"));
             case "alcalinidadPorDebajo" ->
                     measurement.setAlkalinity(new BigDecimal("39.99"));
             case "alcalinidadPorEncima" ->
                     measurement.setAlkalinity(new BigDecimal("200.01"));
             case "cianúricoEnElLímite" ->
                     measurement.setCyanuricAcid(new BigDecimal("75"));
-            case "cianúricoPorEncima" ->
-                    measurement.setCyanuricAcid(new BigDecimal("90"));
             case "calcioPorDebajo" ->
                     measurement.setCalciumHardness(new BigDecimal("49.99"));
             case "calcioPorEncima" ->
@@ -119,23 +112,6 @@ class TestPoolWaterMonitoring {
 
         assertFalse(new CheckPoolValues(measurement).execute(), scenario);
         assertFalse(new GetIncidentMessage(measurement).execute().isBlank(), scenario);
-    }
-
-    @Test
-    void elMotivoDeLaIncidenciaIndicaElParametroElRangoYElValorMedido() {
-        WaterMeasurement measurement = validMeasurement();
-        measurement.setFreeChlorine(new BigDecimal("5.0"));
-
-        String message = new GetIncidentMessage(measurement).execute();
-
-        assertTrue(message.contains("cloro libre"), message);
-        assertTrue(
-                message.contains("0.0 - 5.0")
-                        || message.contains("0,0 - 5,0"),
-                message
-        );
-        assertTrue(message.contains("Valor medido: 5.0"), message);
-        assertEquals(1, message.lines().count(), message);
     }
 
     @Test

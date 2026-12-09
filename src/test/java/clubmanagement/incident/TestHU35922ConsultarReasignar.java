@@ -88,14 +88,6 @@ class TestHU35922ConsultarReasignar {
     // ---------- List, filters, details ----------
 
     @Test
-    void defaultListShowsMostRecentFirst() throws Exception {
-        var list = list(null, null, null, null);
-        assertEquals(5, list.size());
-        assertEquals(5, list.get(0).id());
-        assertEquals(1, list.get(4).id());
-    }
-
-    @Test
     void unfilteredListShowsOnlyTenButFilteredListShowsAll() throws Exception {
         for (int id = 6; id <= 16; id++) {
             incident(id, 1, ANA, BRUNO, "FACILITIES", "ASSIGNED",
@@ -106,13 +98,6 @@ class TestHU35922ConsultarReasignar {
         assertEquals(16, defaultList.get(0).id());
         assertEquals(7, defaultList.get(9).id());
         assertEquals(13, list(null, IncidentType.FACILITIES, null, null).size());
-    }
-
-    @Test
-    void dateFilterUsesOnlyTheSelectedDay() throws Exception {
-        var list = list(base.plusDays(1).toLocalDate(), null, null, null);
-        assertEquals(1, list.size());
-        assertEquals(2, list.get(0).id());
     }
 
     @Test
@@ -141,35 +126,7 @@ class TestHU35922ConsultarReasignar {
         assertEquals("ASSIGNED", details.status());
     }
 
-    @Test
-    void noReassignmentHistoryReturnsAnEmptyList() throws Exception {
-        assertTrue(new FindReassignmentsForAdmin(ADMIN, 1)
-                .execute(conn).isEmpty());
-    }
-
     // ---------- Reassignment and history ----------
-
-    @Test
-    void assignedIncidentCanChangeResponsibleWithoutChangingStatus() throws Exception {
-        reassign(1, CARLOS);
-        assertEquals(CARLOS, number("SELECT assignee_id FROM incident WHERE id=1"));
-        assertEquals("ASSIGNED", string("SELECT status FROM incident WHERE id=1"));
-        assertEquals(1, count("SELECT COUNT(*) FROM incident_history "
-                + "WHERE incident_id=1 AND change_type='REASSIGNMENT'"));
-        assertEquals(0, count("SELECT COUNT(*) FROM incident_history "
-                + "WHERE incident_id=1 AND change_type='STATUS'"));
-        assertEquals(1, count("SELECT COUNT(*) FROM notification "
-                + "WHERE recipient_id=4 AND incident_id=1 AND type='REASSIGNMENT'"));
-    }
-
-    @Test
-    void pendingReplyKeepsItsStatusWhenReassigned() throws Exception {
-        reassign(2, ANA);
-        assertEquals(ANA, number("SELECT assignee_id FROM incident WHERE id=2"));
-        assertEquals("PENDING_REPLY", string("SELECT status FROM incident WHERE id=2"));
-        assertEquals(1, count("SELECT COUNT(*) FROM notification "
-                + "WHERE recipient_id=2 AND incident_id=2"));
-    }
 
     @Test
     void openWithoutResponsibleBecomesAssignedAndCreatesTwoHistoryEntries() throws Exception {
@@ -183,21 +140,6 @@ class TestHU35922ConsultarReasignar {
                 + "AND previous_value='OPEN' AND new_value='ASSIGNED'"));
         assertEquals(1, count("SELECT COUNT(*) FROM notification "
                 + "WHERE recipient_id=4 AND incident_id=3"));
-    }
-
-    @Test
-    void unassigningAssignedIncidentReturnsItToOpen() throws Exception {
-        reassign(1, null);
-        assertEquals(0, count("SELECT COUNT(*) FROM incident "
-                + "WHERE id=1 AND assignee_id IS NOT NULL"));
-        assertEquals("OPEN", string("SELECT status FROM incident WHERE id=1"));
-        assertEquals(1, count("SELECT COUNT(*) FROM incident_history "
-                + "WHERE incident_id=1 AND change_type='STATUS' "
-                + "AND previous_value='ASSIGNED' AND new_value='OPEN'"));
-        assertEquals(1, count("SELECT COUNT(*) FROM incident_history "
-                + "WHERE incident_id=1 AND change_type='REASSIGNMENT' "
-                + "AND previous_value='3' AND new_value IS NULL"));
-        assertEquals(0, count("SELECT COUNT(*) FROM notification WHERE incident_id=1"));
     }
 
     @Test

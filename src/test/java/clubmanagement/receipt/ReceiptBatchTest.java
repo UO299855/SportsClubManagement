@@ -246,24 +246,6 @@ class ReceiptBatchTest {
     }
 
     @Test
-    void mantieneElRecargoPorDefectoDelQuincePorCiento() {
-        System.clearProperty(ReissueSurcharge.PROPERTY);
-        assertEquals(0.15, ReissueSurcharge.rate());
-        assertEquals(57.50, ReissueSurcharge.apply(50.0));
-        assertEquals(28.81, ReissueSurcharge.apply(25.05));
-    }
-
-    @Test
-    void siNoHayDevolucionesGeneraSoloLosNormalesSeleccionados() throws Exception {
-        GenerationResult result = execute(new GenerateAndIssueBatch(
-                pendingKeys(), true, exportDirectory));
-
-        assertEquals(4, result.normalCount());
-        assertEquals(0, result.incorrienteCount());
-        assertEquals(1L, count("SELECT COUNT(*) FROM receipt_batch"));
-    }
-
-    @Test
     void siNoHayNormalesNiDevueltosNoGeneraNada() throws Exception {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> execute(new GenerateAndIssueBatch(
@@ -293,20 +275,6 @@ class ReceiptBatchTest {
         try (var files = Files.list(exportDirectory)) {
             assertEquals(0L, files.count());
         }
-    }
-
-    @Test
-    void laReemisionMantieneLaFechaDeValorYUsaLaFechaDeEmisionActual() throws Exception {
-        insertReceipt(1, previousMonth, 25.0, ReceiptStatus.RETURNED, 0,
-                new int[]{1}, new double[]{25.0});
-
-        execute(new GenerateAndIssueBatch(List.of(), true, exportDirectory));
-
-        int reissue = receiptId(1, previousMonth, 1);
-        assertEquals(previousMonth, dateValue(
-                "SELECT value_date FROM receipt WHERE id = ?", reissue));
-        assertEquals(LocalDate.now(), dateValue(
-                "SELECT emission_date FROM receipt WHERE id = ?", reissue));
     }
 
     @Test

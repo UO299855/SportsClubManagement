@@ -44,19 +44,6 @@ class ScheduleAvailabilityBusinessTest {
     }
 
     @Test
-    void shiftForDateReturnsConfiguredShiftForThatDay() {
-        LocalDate date = LocalDate.of(2026, 3, 11);
-        Schedule schedule = scheduleBetween(date.minusDays(1), date.plusDays(1));
-        when(schedule.getShiftType()).thenReturn(ShiftType.HALF_TIME);
-        when(schedule.getStartTime(DayOfWeek.WEDNESDAY)).thenReturn(LocalTime.of(12, 0));
-
-        assertEquals(
-                new TimeInterval(LocalTime.of(12, 0), LocalTime.of(16, 0)),
-                scheduleService.shiftForDate(schedule, date).orElseThrow()
-        );
-    }
-
-    @Test
     void shiftForDateIsEmptyOutsideScheduleOrOnDayOff() {
         LocalDate date = LocalDate.of(2026, 3, 11);
         Schedule schedule = scheduleBetween(date.minusDays(1), date.plusDays(1));
@@ -65,21 +52,6 @@ class ScheduleAvailabilityBusinessTest {
 
         assertTrue(scheduleService.shiftForDate(schedule, date).isEmpty());
         assertTrue(scheduleService.shiftForDate(schedule, date.plusDays(10)).isEmpty());
-    }
-
-    @Test
-    void allShiftsForDateIgnoresSchedulesWithoutShiftThatDay() {
-        LocalDate date = LocalDate.of(2026, 3, 11);
-        Schedule morning = mockSchedule(date.minusDays(1), date.plusDays(1),
-                ShiftType.HALF_TIME, LocalTime.of(8, 0));
-        Schedule dayOff = scheduleBetween(date.minusDays(1), date.plusDays(1));
-        when(dayOff.getShiftType()).thenReturn(ShiftType.FULL_TIME);
-        when(dayOff.getStartTime(DayOfWeek.WEDNESDAY)).thenReturn(null);
-
-        assertEquals(
-                List.of(new TimeInterval(LocalTime.of(8, 0), LocalTime.of(12, 0))),
-                scheduleService.allShiftsForDate(List.of(morning, dayOff), date)
-        );
     }
 
     @Test

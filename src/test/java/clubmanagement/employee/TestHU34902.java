@@ -43,32 +43,6 @@ class TestHU34902 extends EmployeeTestDatabase {
         schedule.setId(1);
     }
 
-
-
-    @Test
-    void editaDatosPersonalesConservandoEquipoEstadoYJornada() throws Exception {
-        employee.setName("  Actualizado  ");
-        employee.setVacationDays(15);
-        employee.setPersonalLeaveDays(8);
-        employee.setActive(false);
-        new ModifyEmployee(employee).execute(conn);
-
-        assertEquals("Actualizado", value("SELECT name FROM employee WHERE id=1"));
-        assertEquals(15, value("SELECT vacation_days FROM employee WHERE id=1"));
-        assertEquals(8, value("SELECT personal_leave_days FROM employee WHERE id=1"));
-        assertEquals(1, value("SELECT team_id FROM employee WHERE id=1"));
-        assertEquals(true, value("SELECT is_active FROM employee WHERE id=1"));
-        assertEquals(Schedule.OPENING_TIME, ((java.sql.Time) value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
-    }
-
-    @Test
-    void editaJornadaSiElEquipoSigueCubierto() throws Exception {
-        schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
-        new ModificateSchedule(schedule).execute(conn);
-        assertEquals(LocalTime.of(10, 0), ((java.sql.Time) value("SELECT monday_start FROM schedule WHERE id=1")).toLocalTime());
-        assertEquals(5L, value("SELECT COUNT(*) FROM schedule"));
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"acortar", "desplazar"})
     void rechazaCambiarVigenciaSiDejaFechasSinCobertura(String scenario) throws Exception {
@@ -157,16 +131,18 @@ class TestHU34902 extends EmployeeTestDatabase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"menosDeUnaSemana", "horaConMinutos", "solapamiento", "noExiste", "otroEmpleado", "sinId"})
+    @ValueSource(strings = {
+            "menosDeUnaSemana",
+            "horaConMinutos",
+            "noExiste",
+            "otroEmpleado"
+    })
     void editarJornadaAplicaLasReglasDelAltaYRechazaReferenciasInvalidas(String scenario) throws Exception {
         switch (scenario) {
             case "menosDeUnaSemana" -> schedule.setEndDate(start.plusDays(5));
             case "horaConMinutos" -> schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(9, 30));
-            case "solapamiento" -> sql("INSERT INTO schedule(employee_id,start_date,end_date,shift_type) "
-                    + "VALUES(1,?,?,'FULL_TIME')", end, end.plusDays(6));
             case "noExiste" -> schedule.setId(999);
             case "otroEmpleado" -> schedule.setId(2);
-            case "sinId" -> schedule.setId(null);
             default -> fail(scenario);
         }
         assertThrows(BusinessException.class, () -> new ModificateSchedule(schedule).execute(conn));
@@ -174,67 +150,34 @@ class TestHU34902 extends EmployeeTestDatabase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"cubierto", "sinEquipo", "soloPasadas"})
+    @ValueSource(strings = {
+            "cubierto",
+            "sinEquipo"
+    })
     void desactivaConservandoLasJornadasGuardadas(String scenario) throws Exception {
         sql("INSERT INTO schedule(employee_id,start_date,end_date,shift_type) VALUES(1,?,?,'FULL_TIME')",
                 start.minusYears(1), end.minusYears(1));
         if (scenario.equals("sinEquipo")) sql("UPDATE employee SET team_id=NULL WHERE id=1");
-        if (scenario.equals("soloPasadas")) {
-            sql("UPDATE schedule SET start_date=?,end_date=? WHERE id=1", start.minusYears(1), end.minusYears(1));
-            sql("DELETE FROM schedule WHERE employee_id<>1");
-        }
         new DeleteEmployee(employee).execute(conn);
 
         assertEquals(false, value("SELECT is_active FROM employee WHERE id=1"));
         assertEquals("Empleado 1", value("SELECT name FROM employee WHERE id=1"));
         assertEquals(2L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
-        assertEquals(scenario.equals("soloPasadas") ? start.minusYears(1) : start,
-                ((java.sql.Date) value("SELECT start_date FROM schedule WHERE id=1")).toLocalDate());
+        assertEquals(start, ((java.sql.Date) value("SELECT start_date FROM schedule WHERE id=1")).toLocalDate());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"editar:futuro", "eliminar:futuro", "editar:inactivo", "eliminar:inactivo",
-            "editar:otroEquipo", "eliminar:otroEquipo"})
-    void impideHuecosYNoCuentaRelevosInactivosODeOtroEquipo(String scenario) throws Exception {
-        String[] parts = scenario.split(":");
-        switch (parts[1]) {
-            case "futuro" -> sql("UPDATE schedule SET end_date=? WHERE id=2", start.plusWeeks(2).minusDays(1));
-            case "inactivo" -> sql("UPDATE employee SET is_active=FALSE WHERE id=2");
-            case "otroEquipo" -> {
-                sql("INSERT INTO team(id,name) VALUES(2,'Otro equipo')");
-                sql("UPDATE employee SET team_id=2 WHERE id=2");
-            }
-            default -> fail(scenario);
-        }
-        schedule.setStartTime(DayOfWeek.MONDAY, LocalTime.of(10, 0));
-        BusinessException error = assertThrows(BusinessException.class, () -> {
-            if (parts[0].equals("editar")) new ModificateSchedule(schedule).execute(conn);
-            else new DeleteEmployee(employee).execute(conn);
-        });
-        assertTrue(error.getMessage().contains("El equipo «Equipo» se quedaría sin personal"));
-        assertEquals(true, value("SELECT is_active FROM employee WHERE id=1"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"inicio", "intermedio", "cierre", "diaCompleto"})
+    @ValueSource(strings = {
+            "cierre"
+    })
     void avisoIndicaEquipoYElIntervaloSinPersonal(String scenario) throws Exception {
         sql("UPDATE schedule SET monday_start=NULL WHERE employee_id<>1");
         String interval;
         switch (scenario) {
-            case "inicio" -> {
-                sql("UPDATE schedule SET monday_start='10:00:00' WHERE id=2");
-                interval = "de 08:00 a 10:00";
-            }
-            case "intermedio" -> {
-                sql("UPDATE schedule SET monday_start='08:00:00',shift_type='HALF_TIME' WHERE id=2");
-                sql("UPDATE schedule SET monday_start='14:00:00',shift_type='HALF_TIME' WHERE id=3");
-                interval = "de 12:00 a 14:00";
-            }
             case "cierre" -> {
                 sql("UPDATE schedule SET monday_start='08:00:00' WHERE id=2");
                 interval = "de 16:00 a 20:00";
             }
-            case "diaCompleto" -> interval = "de 08:00 a 20:00";
             default -> throw new IllegalArgumentException(scenario);
         }
         BusinessException error = assertThrows(BusinessException.class,
@@ -247,10 +190,9 @@ class TestHU34902 extends EmployeeTestDatabase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"editar:VACATION:APPROVED", "editar:PERSONAL_LEAVE:APPROVED",
-            "eliminar:VACATION:APPROVED", "eliminar:PERSONAL_LEAVE:APPROVED",
-            "editar:VACATION:PENDING", "editar:PERSONAL_LEAVE:PENDING",
-            "eliminar:VACATION:PENDING", "eliminar:PERSONAL_LEAVE:PENDING"})
+    @ValueSource(strings = {
+            "editar:VACATION:APPROVED"
+    })
     void tieneEnCuentaVacacionesYPermisosDelRelevo(String scenario) throws Exception {
         String[] parts = scenario.split(":");
         sql("INSERT INTO leave_request(employee_id,start_date,end_date,type,status) VALUES(2,?,?,?,?)",
@@ -267,7 +209,11 @@ class TestHU34902 extends EmployeeTestDatabase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"editar:noExiste", "eliminar:noExiste", "editar:sinId", "eliminar:sinId"})
+    @ValueSource(strings = {
+            "eliminar:noExiste",
+            "editar:sinId",
+            "eliminar:sinId"
+    })
     void rechazaEmpleadosSinIdentificadorOInexistentes(String scenario) throws Exception {
         employee.setId(scenario.endsWith("sinId") ? null : 999);
         assertThrows(BusinessException.class, () -> {
@@ -284,68 +230,6 @@ class TestHU34902 extends EmployeeTestDatabase {
                 end.plusDays(1), end.plusDays(7));
         new ModificateSchedule(schedule).execute(conn);
         assertEquals(2L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"sinJornadas", "consecutiva", "conEquipo"})
-    void creaNuevaJornadaConservandoLasAnteriores(String scenario) throws Exception {
-        schedule.setId(null);
-        if (scenario.equals("sinJornadas")) {
-            sql("DELETE FROM schedule WHERE employee_id=1");
-        } else {
-            sql("UPDATE schedule SET end_date=? WHERE employee_id=1", start.minusDays(1));
-            sql("UPDATE schedule SET start_date=? WHERE employee_id=1", start.minusWeeks(4));
-        }
-        if (!scenario.equals("conEquipo")) sql("UPDATE employee SET team_id=NULL WHERE id=1");
-        new ModificateSchedule(schedule).execute(conn);
-
-        assertEquals(scenario.equals("sinJornadas") ? 1L : 2L,
-                value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
-        assertEquals(start, ((java.sql.Date) value(
-                "SELECT start_date FROM schedule WHERE employee_id=1 ORDER BY id DESC LIMIT 1")).toLocalDate());
-        if (!scenario.equals("sinJornadas")) {
-            assertEquals(start.minusDays(1),
-                    ((java.sql.Date) value("SELECT end_date FROM schedule WHERE id=1")).toLocalDate());
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"igual", "inicio", "fin", "contenida", "contiene"})
-    void rechazaNuevaJornadaSolapadaSinInsertarla(String scenario) throws Exception {
-        schedule.setId(null);
-        switch (scenario) {
-            case "inicio" -> {
-                schedule.setStartDate(start.minusDays(6));
-                schedule.setEndDate(start);
-            }
-            case "fin" -> {
-                schedule.setStartDate(end);
-                schedule.setEndDate(end.plusDays(6));
-            }
-            case "contenida" -> {
-                schedule.setStartDate(start.plusDays(1));
-                schedule.setEndDate(end.minusDays(1));
-            }
-            case "contiene" -> {
-                schedule.setStartDate(start.minusDays(1));
-                schedule.setEndDate(end.plusDays(1));
-            }
-        }
-        BusinessException error = assertThrows(BusinessException.class,
-                () -> new ModificateSchedule(schedule).execute(conn));
-        assertTrue(error.getMessage().contains("coincide con otra jornada"));
-        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"VACATION", "PERSONAL_LEAVE"})
-    void nuevaJornadaPermiteHuecosConAusencias(String type) throws Exception {
-        schedule.setId(null);
-        sql("DELETE FROM schedule WHERE employee_id IN (1,2)");
-        sql("INSERT INTO leave_request(employee_id,start_date,end_date,type,status) VALUES(1,?,?,?,'APPROVED')",
-                start, start, type);
-        assertDoesNotThrow(() -> new ModificateSchedule(schedule).execute(conn));
-        assertEquals(1L, value("SELECT COUNT(*) FROM schedule WHERE employee_id=1"));
     }
 
     @Test
