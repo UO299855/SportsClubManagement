@@ -28,6 +28,14 @@
 		
 		<slf4j.version>2.0.19</slf4j.version>
 		
+		<lombok.version>1.18.48</lombok.version>
+		
+		<!-- Empty by default so that runs without the JaCoCo agent (e.g. PIT) do not inherit an unresolved argLine; JaCoCo overrides it -->
+		<surefireArgLine></surefireArgLine>
+
+		<pitest.version>1.30.2</pitest.version>
+		<pitest.junit5.version>1.2.3</pitest.junit5.version>
+		
 	</properties>
 
 	<dependencies>
@@ -101,7 +109,7 @@
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
-			<version>1.18.48</version>
+			<version>${lombok.version}</version>
 			<scope>provided</scope>
 		</dependency>
 		<dependency>
@@ -172,7 +180,7 @@
 				<version>${surefire.version}</version>
 				<configuration>
 					<!-- Sets the VM argument line used when unit tests are run under JaCoCo -->
-					<argLine>${surefireArgLine}</argLine>
+					<argLine>@{surefireArgLine}</argLine>
 					<systemPropertyVariables>
 						<ips.datasource.url>jdbc:h2:mem:ips-tests;MODE=MySQL;DB_CLOSE_DELAY=-1</ips.datasource.url>
 					</systemPropertyVariables>
@@ -216,6 +224,46 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+
+			<!-- PIT mutation testing. Run on demand (not bound to the build lifecycle):
+			     mvn test-compile org.pitest:pitest-maven:mutationCoverage
+			     Report: target/pit-reports/index.html
+			     The Swing/JavaFX user interface (clubmanagement.ui) is not unit tested, so it is not mutated. -->
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>${pitest.version}</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>${pitest.junit5.version}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<targetClasses>
+						<param>clubmanagement.model.*</param>
+						<param>clubmanagement.db.*</param>
+						<param>clubmanagement.util.*</param>
+						<param>clubmanagement.factory.*</param>
+					</targetClasses>
+					<targetTests>
+						<param>clubmanagement.*</param>
+					</targetTests>
+					<jvmArgs>
+						<jvmArg>-Dips.datasource.url=jdbc:h2:mem:ips-tests;MODE=MySQL;DB_CLOSE_DELAY=-1</jvmArg>
+						<jvmArg>-Djava.awt.headless=true</jvmArg>
+					</jvmArgs>
+					<outputFormats>
+						<param>HTML</param>
+						<param>XML</param>
+						<param>CSV</param>
+					</outputFormats>
+					<timestampedReports>false</timestampedReports>
+					<threads>2</threads>
+					<timeoutConstant>10000</timeoutConstant>
+				</configuration>
 			</plugin>
 
 			<!-- reports test estandar de maven -->
@@ -302,6 +350,14 @@
                 <configuration>
                     <source>17</source>
                     <target>17</target>
+                    <!-- Explicit so that Lombok also runs on JDK 23+, which no longer discovers processors on the classpath -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
 
