@@ -8,18 +8,14 @@ import clubmanagement.model.service.incident.IncidentService;
 
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ArrayListHandler;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * HU 34905 - Gestionar el estado de mis incidencias asignadas.
  *
  * Sigue el estilo de los tests de la HU 34904: JUnit parametrizado,
- * un proceso Java por escenario y base H2 aislada.
+ * un escenario por ejecucion sobre una base H2 en memoria recreada.
  *
  * Los tests de persistencia verifican comentarios e historial por separado;
  * la visualizacion conjunta en Swing requiere ademas una prueba de UI.
@@ -38,9 +34,6 @@ public class TestHU34905 {
     private static final int ASSIGNEE = 2;      // Ana (primer turno disponible)
     private static final int OUTSIDER = 1;      // Admin, no participa
     private static final String ORIGINAL = "Fuga de agua original";
-
-    @TempDir
-    Path directory;
 
     @ParameterizedTest(name = "HU34905 - {0}")
     @ValueSource(strings = {
@@ -93,68 +86,17 @@ public class TestHU34905 {
             "invalidReadDoesNotChangeDatabase"
     })
     void hu34905(String scenario) throws Exception {
-        Path resources = directory.resolve("src/main/resources");
-        Files.createDirectories(resources.resolve("config"));
-        Files.createDirectories(resources.resolve("sqlScripts"));
-        Files.createDirectories(resources.resolve("queries"));
-
-        Files.writeString(resources.resolve("config/db.properties"),
-                "datasource.driver=org.h2.Driver\n"
-                        + "datasource.url=jdbc:h2:mem:hu34905;"
-                        + "MODE=MySQL;DB_CLOSE_DELAY=-1\n");
-
-        Files.copy(Path.of("src/main/resources/sqlScripts/reset.sql"),
-                resources.resolve("sqlScripts/reset.sql"));
-        Files.copy(Path.of("src/main/resources/sqlScripts/triggers.sql"),
-                resources.resolve("sqlScripts/triggers.sql"));
-
-        try (var stream = Files.list(Path.of("src/main/resources/queries"))) {
-            for (Path source : stream
-                    .filter(p -> p.toString().endsWith(".properties"))
-                    .toList()) {
-                Files.copy(source, resources.resolve("queries")
-                        .resolve(source.getFileName()));
-            }
-        }
-
-        Path output = directory.resolve("output.txt");
-        String javaExecutable = Path.of(System.getProperty("java.home"), "bin", "java")
-                .toString();
-        String cp = System.getProperty("surefire.test.class.path",
-                System.getProperty("java.class.path"));
-        String absoluteCp = Arrays.stream(cp.split(java.io.File.pathSeparator))
-                .map(p -> Path.of(p).toAbsolutePath().toString())
-                .collect(java.util.stream.Collectors.joining(
-                        java.io.File.pathSeparator));
-
-        Process process = new ProcessBuilder(
-                javaExecutable, "-Djava.awt.headless=true", "-cp", absoluteCp,
-                TestHU34905.class.getName(), scenario)
-                .directory(directory.toFile())
-                .redirectErrorStream(true)
-                .redirectOutput(output.toFile())
-                .start();
-
-        try {
-            boolean finished = process.waitFor(45, TimeUnit.SECONDS);
-            assertTrue(finished, "Timeout en " + scenario + ":\n"
-                    + Files.readString(output));
-            assertEquals(0, process.exitValue(),
-                    "Error en " + scenario + ":\n" + Files.readString(output));
-        } finally {
-            if (process.isAlive()) {
-                process.destroyForcibly().waitFor();
-            }
-        }
+        run(scenario);
     }
 
-    public static void main(String[] args) throws Exception {
+    /** Ejecuta el escenario en el mismo proceso, con la BD H2 en memoria recreada. */
+    static void run(String scenario) throws Exception {
         AppDatabase db = new AppDatabase();
         db.createDatabase(false);
         seed(db);
         IncidentService service = Factories.service.forIncident();
 
-        switch (args[0]) {
+        switch (scenario) {
             case "closeSuccess" -> {
                 int id = newIncident(service);
                 service.closeIncident(id, ASSIGNEE, "  Reparada la fuga  ");
@@ -675,7 +617,7 @@ public class TestHU34905 {
             }
 
             default -> throw new IllegalArgumentException(
-                    "Escenario desconocido: " + args[0]);
+                    "Escenario desconocido: " + scenario);
         }
     }
 

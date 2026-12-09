@@ -14,16 +14,12 @@ import clubmanagement.ui.admin.employee.ModifyEmployeeAndSchedulesPanel;
 import clubmanagement.ui.contract.AbstractSectionPanel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -111,39 +107,8 @@ class TestHU34902 extends EmployeeTestDatabase {
     }
 
     @Test
-    void revierteDatosPersonalesYJornadaSiFallaLaCobertura(@TempDir Path directory) throws Exception {
-        // El servicio real se ejecuta en otro proceso con una BD aislada, como en las HU de incidencias.
-        Path resources = directory.resolve("src/main/resources");
-        Files.createDirectories(resources.resolve("config"));
-        Files.createDirectories(resources.resolve("sqlScripts"));
-        Files.createDirectories(resources.resolve("queries"));
-        Files.writeString(resources.resolve("config/db.properties"),
-                "datasource.driver=org.h2.Driver\n"
-                        + "datasource.url=jdbc:h2:mem:hu34902;MODE=MySQL;DB_CLOSE_DELAY=-1\n");
-        Files.copy(Path.of("src/main/resources/sqlScripts/reset.sql"), resources.resolve("sqlScripts/reset.sql"));
-        Files.copy(Path.of("src/main/resources/sqlScripts/triggers.sql"), resources.resolve("sqlScripts/triggers.sql"));
-        try (var files = Files.list(Path.of("src/main/resources/queries"))) {
-            for (Path source : files.filter(p -> p.toString().endsWith(".properties")).toList()) {
-                Files.copy(source, resources.resolve("queries").resolve(source.getFileName()));
-            }
-        }
-        String classpath = java.util.Arrays.stream(System.getProperty("surefire.test.class.path",
-                        System.getProperty("java.class.path")).split(java.io.File.pathSeparator))
-                .map(p -> Path.of(p).toAbsolutePath().toString())
-                .collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator));
-        Path output = directory.resolve("output.txt");
-        Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp", classpath, TestHU34902.class.getName())
-                .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(output.toFile()).start();
-        try {
-            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "La prueba de rollback no ha terminado.");
-            assertEquals(0, process.exitValue(), Files.readString(output));
-        } finally {
-            if (process.isAlive()) process.destroyForcibly().waitFor();
-        }
-    }
-
-    public static void main(String[] args) throws Exception {
+    void revierteDatosPersonalesYJornadaSiFallaLaCobertura() throws Exception {
+        // El servicio real usa la BD global (AppDatabase), que se recrea aquí en memoria.
         AppDatabase database = new AppDatabase();
         database.createDatabase(false);
         TestHU34902 test = new TestHU34902();

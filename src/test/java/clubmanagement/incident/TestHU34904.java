@@ -12,28 +12,21 @@ import clubmanagement.model.service.incident.IncidentService;
 
 import org.apache.commons.dbutils.QueryRunner;
 import org.apache.commons.dbutils.handlers.ArrayListHandler;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Pruebas de integración de la HU 34904.
- * Cada escenario se ejecuta en otro proceso para aislar la BD H2.
+ * Cada escenario se ejecuta en el mismo proceso sobre una BD H2 en memoria recreada.
  * Las pruebas verifican las reglas de negocio.
  */
 public class TestHU34904 {
-
-    @TempDir
-    Path directory;
 
     @ParameterizedTest(name = "HU34904 - {0}")
     @ValueSource(strings = {
@@ -74,105 +67,11 @@ public class TestHU34904 {
             "rollbackDuplicateOnCommentFailure"
     })
     void hu34904(String scenario) throws Exception {
-
-        Path resources = directory.resolve("src/main/resources");
-
-        Files.createDirectories(resources.resolve("config"));
-        Files.createDirectories(resources.resolve("sqlScripts"));
-        Files.createDirectories(resources.resolve("queries"));
-
-        Files.writeString(
-                resources.resolve("config/db.properties"),
-                "datasource.driver=org.h2.Driver\n"
-                        + "datasource.url=jdbc:h2:mem:hu34904;"
-                        + "MODE=MySQL;DB_CLOSE_DELAY=-1\n"
-        );
-
-        Files.copy(
-                Path.of("src/main/resources/sqlScripts/reset.sql"),
-                resources.resolve("sqlScripts/reset.sql")
-        );
-        Files.copy(
-                Path.of("src/main/resources/sqlScripts/triggers.sql"),
-                resources.resolve("sqlScripts/triggers.sql")
-        );
-
-        try (var files = Files.list(
-                Path.of("src/main/resources/queries"))) {
-
-            for (Path source : files
-                    .filter(p -> p.toString().endsWith(".properties"))
-                    .toList()) {
-
-                Files.copy(
-                        source,
-                        resources.resolve("queries")
-                                .resolve(source.getFileName())
-                );
-            }
-        }
-
-        Path output = directory.resolve("output.txt");
-
-        String javaExecutable = Path.of(
-                System.getProperty("java.home"),
-                "bin",
-                "java"
-        ).toString();
-
-        String cp = System.getProperty(
-                "surefire.test.class.path",
-                System.getProperty("java.class.path")
-        );
-
-        String absoluteClasspath = java.util.Arrays.stream(
-                        cp.split(java.io.File.pathSeparator)
-                )
-                .map(p -> Path.of(p).toAbsolutePath().toString())
-                .collect(java.util.stream.Collectors.joining(
-                        java.io.File.pathSeparator
-                ));
-
-        Process process = new ProcessBuilder(
-                javaExecutable,
-                "-Djava.awt.headless=true",
-                "-cp",
-                absoluteClasspath,
-                TestHU34904.class.getName(),
-                scenario
-        )
-                .directory(directory.toFile())
-                .redirectErrorStream(true)
-                .redirectOutput(output.toFile())
-                .start();
-
-        try {
-            boolean finished = process.waitFor(
-                    30,
-                    TimeUnit.SECONDS
-            );
-
-            assertTrue(
-                    finished,
-                    "Timeout en " + scenario + ":\n"
-                            + Files.readString(output)
-            );
-
-            assertEquals(
-                    0,
-                    process.exitValue(),
-                    "Error en " + scenario + ":\n"
-                            + Files.readString(output)
-            );
-
-        } finally {
-            if (process.isAlive()) {
-                process.destroyForcibly().waitFor();
-            }
-        }
+        run(scenario);
     }
 
-    public static void main(String[] args) throws Exception {
+    /** Ejecuta el escenario en el mismo proceso, con la BD H2 en memoria recreada. */
+    static void run(String scenario) throws Exception {
 
         AppDatabase db = new AppDatabase();
 
@@ -181,7 +80,7 @@ public class TestHU34904 {
 
         IncidentService service = Factories.service.forIncident();
 
-        switch (args[0]) {
+        switch (scenario) {
 
             // CREACIÓN E HISTORIAL
             case "createAndHistory" -> {
@@ -957,7 +856,7 @@ public class TestHU34904 {
             }
 
             default -> throw new IllegalArgumentException(
-                    "Escenario desconocido: " + args[0]
+                    "Escenario desconocido: " + scenario
             );
         }
     }
