@@ -55,6 +55,7 @@ The club manages shared facilities such as swimming pools, gyms and sports court
 - [Architecture](#architecture)
 - [Data model](#data-model)
 - [Tests](#tests)
+- [Cite us](#cite-us)
 - [License](#license)
 
 ## Features
@@ -217,6 +218,24 @@ mvn test
 ```
 
 The Maven configuration uses an in-memory H2 database for tests. The authentication tests cover password hashing, employee, member and auditor sign-in, inactive or anonymised accounts, credential creation and duplicate usernames. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
+
+## Cite us
+
+If you use this software, please cite it as below (the same metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows a
+*Cite this repository* button with it):
+
+> Fernández-Junquera Fernández, A., Ortín Rodenas, J., Gota Ortín, J., & Martín Rivera, B. (2026). *Sports Club Management* (version 3.0.1) [Computer software]. https://github.com/UO299855/SportsClubManagement
+
+```bibtex
+@software{FernandezJunquera2026SportsClubManagement,
+  author  = {Fernández-Junquera Fernández, Andrés and Ortín Rodenas, Javier and Gota Ortín, Jorge and Martín Rivera, Bruno},
+  title   = {{Sports Club Management}},
+  version = {3.0.1},
+  year    = {2026},
+  url     = {https://github.com/UO299855/SportsClubManagement},
+  license = {MIT}
+}
+```
 
 ## License
 

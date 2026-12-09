@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "Sports Club Management: a desktop application for sports club management"
+type: software
+authors:
+  - family-names: "Fernández-Junquera Fernández"
+    given-names: "Andrés"
+    affiliation: "University of Oviedo"
+  - family-names: "Ortín Rodenas"
+    given-names: "Javier"
+    affiliation: "University of Oviedo"
+  - family-names: "Gota Ortín"
+    given-names: "Jorge"
+    affiliation: "University of Oviedo"
+  - family-names: "Martín Rivera"
+    given-names: "Bruno"
+    affiliation: "University of Oviedo"
+repository-code: "https://github.com/UO299855/SportsClubManagement"
+license: MIT
+version: "3.0.1"
+date-released: "2026-12-09"
+keywords:
+  - sports club management
+  - facility booking
+  - Java
+  - Swing
+  - H2
