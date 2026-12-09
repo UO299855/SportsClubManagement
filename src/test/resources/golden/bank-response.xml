@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BankResponse version="1.0">
+  <BatchId>5</BatchId>
+  <OriginalMessageId>LOTE-5</OriginalMessageId>
+  <ResponseDate>2026-03-05</ResponseDate>
+  <Return>
+    <ReceiptId>11</ReceiptId>
+    <EndToEndId>REC-11</EndToEndId>
+    <MemberId>7</MemberId>
+    <MemberName>Ana &lt;A&gt;</MemberName>
+    <Iban>ES1234567890123456789012</Iban>
+    <Amount>12.50</Amount>
+    <Concept>Cuota &amp; más</Concept>
+    <ValueDate>2026-03-10</ValueDate>
+    <EmissionDate>2026-03-01</EmissionDate>
+    <ReasonCode>AC01</ReasonCode>
+    <Reason>Cuenta &quot;inválida&quot;</Reason>
+  </Return>
+  <Return>
+    <ReceiptId>12</ReceiptId>
+    <EndToEndId>REC-12</EndToEndId>
+    <MemberId>9</MemberId>
+    <MemberName></MemberName>
+    <Iban></Iban>
+    <Amount>0.01</Amount>
+    <Concept></Concept>
+    <ValueDate>2026-03-11</ValueDate>
+    <EmissionDate>2026-03-02</EmissionDate>
+    <ReasonCode>MS03</ReasonCode>
+    <Reason>It&apos;s</Reason>
+  </Return>
+</BankResponse>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BankResponse version="1.0">
+  <BatchId>6</BatchId>
+  <OriginalMessageId>LOTE-6</OriginalMessageId>
+  <ResponseDate>2026-03-05</ResponseDate>
+</BankResponse>

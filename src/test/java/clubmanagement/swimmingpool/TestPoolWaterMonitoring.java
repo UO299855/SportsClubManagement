@@ -39,6 +39,32 @@ class TestPoolWaterMonitoring {
         assertTrue(new MakesSense(measurement).execute());
     }
 
+    @Test
+    void makesSenseHonoursTheAbsoluteLimitOfEveryParameter() {
+        java.util.Map<String, java.util.function.BiConsumer<WaterMeasurement, BigDecimal>> setters =
+                new java.util.LinkedHashMap<>();
+        setters.put("ph", WaterMeasurement::setPh);
+        setters.put("freeChlorine", WaterMeasurement::setFreeChlorine);
+        setters.put("alkalinity", WaterMeasurement::setAlkalinity);
+        setters.put("cyanuricAcid", WaterMeasurement::setCyanuricAcid);
+        setters.put("calciumHardness", WaterMeasurement::setCalciumHardness);
+
+        setters.forEach((name, setter) -> {
+            boolean isPh = name.equals("ph");
+            // pH must be in (0, 14]; the other parameters in [0, 10000].
+            String lowestInvalid = isPh ? "0" : "-0.01";
+            String lowestValid = isPh ? "0.01" : "0";
+            String highestValid = isPh ? "14" : "10000";
+            String highestInvalid = isPh ? "14.01" : "10000.01";
+            for (String[] c : new String[][] {{lowestInvalid, "false"}, {lowestValid, "true"},
+                    {highestValid, "true"}, {highestInvalid, "false"}}) {
+                WaterMeasurement measurement = validMeasurement();
+                setter.accept(measurement, new BigDecimal(c[0]));
+                assertEquals(Boolean.parseBoolean(c[1]), new MakesSense(measurement).execute(), name + " = " + c[0]);
+            }
+        });
+    }
+
     @ParameterizedTest(name = "acepta el límite {0}")
     @ValueSource(strings = {
             "phMínimo",
