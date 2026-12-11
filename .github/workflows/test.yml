@@ -35,6 +35,26 @@ jobs:
       - name: Build and run all tests
         run: mvn verify -Dmaven.test.failure.ignore=true -U --no-transfer-progress
 
+      # Imprime el resumen de cobertura de JaCoCo en la consola y en el resumen del job
+      - name: Print JaCoCo coverage report
+        if: always()
+        run: |
+          if [ -f target/site/jacoco-ut/jacoco.csv ]; then
+            python3 .github/scripts/report-summary.py coverage | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No JaCoCo report found"
+          fi
+
+      - name: Publish JaCoCo coverage report to an artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: |
+             target/site/jacoco-ut/
+             target/coverage-reports/jacoco-ut.exec
+          if-no-files-found: warn
+
       - name: Publish surefire test report
         if: always()
         uses: mikepenz/action-junit-report@v6.5.0
@@ -54,3 +74,37 @@ jobs:
              target/reports/surefire.html
 
       # No ejecuta sonar, esto ya ha sido realizado en samples-test-java
+
+  # Mutation testing con PIT. Es lento, por lo que se ejecuta en un job aparte, en paralelo a los tests
+  mutation:
+    runs-on: ubuntu-latest
+    if: (github.event_name != 'pull_request' && ! github.event.pull_request.head.repo.fork) || (github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || startsWith(github.head_ref, 'dependabot/')))
+    steps:
+      - name: Checkout GitHub repo
+        uses: actions/checkout@v7
+      - name: Select Java Version
+        uses: actions/setup-java@v6.0.1
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'maven'
+
+      - name: Run PIT mutation testing
+        run: mvn test-compile org.pitest:pitest-maven:mutationCoverage -U --no-transfer-progress
+
+      - name: Print PIT mutation report
+        if: always()
+        run: |
+          if [ -f target/pit-reports/mutations.csv ]; then
+            python3 .github/scripts/report-summary.py mutation | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No PIT report found"
+          fi
+
+      - name: Publish PIT mutation report to an artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pit-report
+          path: target/pit-reports/
+          if-no-files-found: warn

@@ -55,6 +55,7 @@ The club manages shared facilities such as swimming pools, gyms and sports court
 - [Architecture](#architecture)
 - [Data model](#data-model)
 - [Tests](#tests)
+- [Cite us](#cite-us)
 - [License](#license)
 
 ## Features
@@ -217,6 +218,36 @@ mvn test
 ```
 
 The Maven configuration uses an in-memory H2 database for tests. The authentication tests cover password hashing, employee, member and auditor sign-in, inactive or anonymised accounts, credential creation and duplicate usernames. Results are generated in `target/surefire-reports` and the coverage report in `target/site/jacoco-ut`.
+
+### Coverage and mutation testing
+
+- **JaCoCo** runs with `mvn test`; the HTML report is in `target/site/jacoco-ut/index.html`. The CI workflow prints a summary of it in the build log and publishes the full report as the `coverage-report` artifact.
+- **PIT** (mutation testing) is run on demand, because it is slow:
+
+  ```bash
+  mvn test-compile org.pitest:pitest-maven:mutationCoverage
+  ```
+
+  The report is in `target/pit-reports/index.html`. It mutates `model`, `db`, `util` and `factory`; the Swing/JavaFX interface is not unit tested and is excluded. CI runs it in a separate `mutation` job and publishes the `pit-report` artifact.
+- Tests run in the same JVM (no per-scenario subprocesses) so that both tools can measure them. Keep new tests that way.
+
+## Cite us
+
+If you use this software, please cite it as below (the same metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows a
+*Cite this repository* button with it):
+
+> Fernández-Junquera Fernández, A., Ortín Rodenas, J., Gota Ortín, J., & Martín Rivera, B. (2026). *Sports Club Management* (version 3.0.1) [Computer software]. https://github.com/UO299855/SportsClubManagement
+
+```bibtex
+@software{FernandezJunquera2026SportsClubManagement,
+  author  = {Fernández-Junquera Fernández, Andrés and Ortín Rodenas, Javier and Gota Ortín, Jorge and Martín Rivera, Bruno},
+  title   = {{Sports Club Management}},
+  version = {3.0.1},
+  year    = {2026},
+  url     = {https://github.com/UO299855/SportsClubManagement},
+  license = {MIT}
+}
+```
 
 ## License
 

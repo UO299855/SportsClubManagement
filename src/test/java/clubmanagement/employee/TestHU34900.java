@@ -22,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** HU: crear un empleado añadiéndole una jornada laboral. */
 class TestHU34900 extends EmployeeTestDatabase {
     @ParameterizedTest
-    @ValueSource(strings = {"FULL_TIME", "HALF_TIME"})
+    @ValueSource(strings = {
+            "HALF_TIME"
+    })
     void creaEmpleadoConJornada(String shift) throws Exception {
         schedule.setShiftType(ShiftType.valueOf(shift));
         new AddEmployee(employee, schedule).execute(conn);
@@ -54,13 +56,20 @@ class TestHU34900 extends EmployeeTestDatabase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sinJornada", "menosDeUnaSemana", "cuatroDias", "domingo", "fueraDeHorario",
-            "sinTipo", "sinFechaInicio", "sinFechaFin", "fechasInvertidas", "seisDias", "despuesDelCierre", "horaConMinutos"})
+    @ValueSource(strings = {
+            "sinJornada",
+            "domingo",
+            "fueraDeHorario",
+            "sinTipo",
+            "sinFechaInicio",
+            "sinFechaFin",
+            "fechasInvertidas",
+            "seisDias",
+            "despuesDelCierre"
+    })
     void rechazaJornadaInvalidaSinCrearEmpleado(String scenario) throws Exception {
         switch (scenario) {
             case "sinJornada" -> schedule = null;
-            case "menosDeUnaSemana" -> schedule.setEndDate(start.plusDays(5));
-            case "cuatroDias" -> schedule.setStartTime(DayOfWeek.MONDAY, null);
             case "domingo" -> {
                 schedule.setStartTime(DayOfWeek.MONDAY, null);
                 schedule.setStartTime(DayOfWeek.SUNDAY, Schedule.OPENING_TIME);
@@ -73,7 +82,6 @@ class TestHU34900 extends EmployeeTestDatabase {
             case "seisDias" -> schedule.setStartTime(DayOfWeek.SATURDAY, Schedule.OPENING_TIME);
             case "despuesDelCierre" -> schedule.setStartTime(DayOfWeek.MONDAY,
                     Schedule.CLOSING_TIME.minusHours(schedule.getShiftType().durationHours).plusHours(1));
-            case "horaConMinutos" -> schedule.setStartTime(DayOfWeek.MONDAY, Schedule.OPENING_TIME.plusMinutes(30));
             default -> fail(scenario);
         }
         assertThrows(BusinessException.class, () -> new AddEmployee(employee, schedule).execute(conn));

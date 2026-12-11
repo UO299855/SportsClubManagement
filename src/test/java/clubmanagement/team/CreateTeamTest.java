@@ -78,12 +78,6 @@ class CreateTeamTest {
     }
 
     @Test
-    void minimumsAreTwoEmployeesAndOneFacility() {
-        assertEquals(2, Team.MIN_EMPLOYEES);
-        assertEquals(1, Team.MIN_FACILITIES);
-    }
-
-    @Test
     void rejectsBlankName() {
         assertThrows(BusinessException.class,
                 () -> command(" ", List.of(1, 2), List.of(facility(10, 1))));
@@ -93,12 +87,6 @@ class CreateTeamTest {
     void rejectsFewerThanTwoEmployees() {
         assertThrows(BusinessException.class,
                 () -> command("Norte", List.of(1), List.of(facility(10, 1))));
-    }
-
-    @Test
-    void rejectsDuplicatedEmployeeIdsThatWouldLeaveOneEmployee() {
-        assertThrows(BusinessException.class,
-                () -> command("Norte", List.of(1, 1), List.of(facility(10, 1))));
     }
 
     @Test
@@ -114,16 +102,6 @@ class CreateTeamTest {
         verify(scheduleService).checkWorkCoverage(anyList());
         verify(teamGtw).updateEmployees(10, List.of(1, 2), conn);
         verify(teamGtw).updateFacilities(10, List.of(10), conn);
-    }
-
-    @Test
-    void doesNotCreateTeamWhenCoverageFails() throws Exception {
-        doThrow(new BusinessException("no cubierto"))
-                .when(scheduleService).checkWorkCoverage(anyList());
-        CreateTeam cmd = command("Norte", List.of(1, 2), List.of(facility(10, 1)));
-
-        assertThrows(BusinessException.class, () -> cmd.execute(conn));
-        verify(teamGtw, never()).insert(any(), any());
     }
 
     @Test

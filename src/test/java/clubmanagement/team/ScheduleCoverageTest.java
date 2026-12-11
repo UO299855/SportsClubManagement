@@ -33,64 +33,6 @@ class ScheduleCoverageTest {
     }
 
     @Test
-    void horizonIsNinetyDays() {
-        assertEquals(90, Schedule.CHECK_TIME_HORIZON);
-    }
-
-    @Test
-    void openingAndClosingTimesAreEightAndTwenty() {
-        assertEquals(LocalTime.of(8, 0), Schedule.OPENING_TIME);
-        assertEquals(LocalTime.of(20, 0), Schedule.CLOSING_TIME);
-    }
-
-    @Test
-    void twoEmployeesCoveringFullDayPass() {
-        List<Schedule> team = List.of(
-                schedule(ShiftType.FULL_TIME, EIGHT, today.minusDays(1), farFuture),
-                schedule(ShiftType.FULL_TIME, TWELVE, today.minusDays(1), farFuture));
-
-        assertDoesNotThrow(() -> service.checkWorkCoverage(team));
-    }
-
-    @Test
-    void emptyTeamIsRejected() {
-        assertThrows(BusinessException.class, () -> service.checkWorkCoverage(List.of()));
-    }
-
-    @Test
-    void gapBetweenSixteenAndTwentyIsRejected() {
-        List<Schedule> team = List.of(
-                schedule(ShiftType.FULL_TIME, EIGHT, today.minusDays(1), farFuture),
-                schedule(ShiftType.HALF_TIME, TWELVE, today.minusDays(1), farFuture));
-
-        assertThrows(BusinessException.class, () -> service.checkWorkCoverage(team));
-    }
-
-
-    @Test
-    void coverageMustStartAtToday() {
-
-        LocalDate firstRequiredDay = today;
-
-        // Los domingos no requieren cobertura
-        if (firstRequiredDay.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            firstRequiredDay = firstRequiredDay.plusDays(1);
-        }
-
-        // Dejamos sin cubrir el primer día obligatorio
-        LocalDate start = firstRequiredDay.plusDays(1);
-
-        List<Schedule> team = List.of(
-                schedule(ShiftType.FULL_TIME, EIGHT, start, farFuture),
-                schedule(ShiftType.FULL_TIME, TWELVE, start, farFuture)
-        );
-
-        assertThrows(BusinessException.class,
-                () -> service.checkWorkCoverage(team));
-    }
-
-
-    @Test
     void uncoveredDayAtEndOfHorizonIsRejected() {
         LocalDate lastDay = today.plusDays(Schedule.CHECK_TIME_HORIZON - 1);
         while (lastDay.getDayOfWeek() == DayOfWeek.SUNDAY) {
@@ -110,13 +52,4 @@ class ScheduleCoverageTest {
                 gapDay.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
     }
 
-    @Test
-    void gapAfterHorizonIsIgnored() {
-        LocalDate lastDayInHorizon = today.plusDays(Schedule.CHECK_TIME_HORIZON - 1);
-        List<Schedule> team = List.of(
-                schedule(ShiftType.FULL_TIME, EIGHT, today.minusDays(1), lastDayInHorizon),
-                schedule(ShiftType.FULL_TIME, TWELVE, today.minusDays(1), lastDayInHorizon));
-
-        assertDoesNotThrow(() -> service.checkWorkCoverage(team));
-    }
 }

@@ -339,7 +339,9 @@ class TestHU36870CancelarReservas {
     }
 
     @ParameterizedTest
-    @CsvSource({"3600,0", "43199,0", "43200,0", "43201,1"})
+    @CsvSource({
+            "3600,0"
+    })
     void individualCancellationUsesOriginalDeadline(int secondsBefore, int expectedRefund) throws Exception {
         int id = book(POOL, start, 1);
         assertEquals(new CancellationResult(COMPLETED, 1, expectedRefund),

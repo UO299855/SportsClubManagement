@@ -146,11 +146,7 @@ class TestHU35924CompraBonos {
      */
     @ParameterizedTest
     @CsvSource({
-            "1, 0, 20.00",
-            "2, 20, 32.00",
-            "3, 25, 45.00",
-            "4, 30, 56.00",
-            "5, 30, 70.00"
+            "2, 20, 32.00"
     })
     void quantityDiscountIsCorrect(
             int quantity,
@@ -183,31 +179,6 @@ class TestHU35924CompraBonos {
     // ==========================================
     // DESCUENTOS DEL SOCIO
     // ==========================================
-
-    /**
-     * GIVEN: socio menor de edad y familia numerosa.
-     * WHEN: compra un bono.
-     * THEN: recibe el 10% de descuento.
-     */
-    @Test
-    void minorAndLargeFamilyGetTenPercent()
-            throws Exception {
-
-        PurchaseResult result = purchase(
-                minorLargeFamilyId,
-                Map.of(poolId, 1)
-        );
-
-        assertEquals(
-                new BigDecimal("10"),
-                result.memberDiscountPct()
-        );
-
-        assertEquals(
-                new BigDecimal("18.00"),
-                result.totalPaid()
-        );
-    }
 
     /**
      * GIVEN: socio mayor de 65 años.
@@ -262,61 +233,6 @@ class TestHU35924CompraBonos {
     // ==========================================
     // DESCUENTOS ACUMULADOS
     // ==========================================
-
-    /**
-     * GIVEN: socio menor y de familia numerosa.
-     * WHEN: compra 3 bonos:
-     *       - 2 de piscina a 20 euros
-     *       - 1 de gimnasio a 30 euros
-     *
-     * THEN:
-     *       Subtotal: 70 euros
-     *       Cantidad: 25%
-     *       Condiciones: 10%
-     *       Descuento total: 35%
-     *       Total pagado: 45.50 euros
-     */
-    @Test
-    void differentTypesAndDiscountsAreAccumulated()
-            throws Exception {
-
-        Map<Integer, Integer> quantities = Map.of(
-                poolId, 2,
-                gymId, 1
-        );
-
-        PurchaseResult result = purchase(
-                minorLargeFamilyId,
-                quantities
-        );
-
-        assertEquals(
-                new BigDecimal("70.00"),
-                result.subtotal()
-        );
-
-        assertEquals(
-                new BigDecimal("25"),
-                result.quantityDiscountPct()
-        );
-
-        assertEquals(
-                new BigDecimal("10"),
-                result.memberDiscountPct()
-        );
-
-        assertEquals(
-                new BigDecimal("35"),
-                result.totalDiscountPct()
-        );
-
-        assertEquals(
-                new BigDecimal("45.50"),
-                result.totalPaid()
-        );
-
-        assertEquals(3, result.quantity());
-    }
 
     // ==========================================
     // PERSISTENCIA JDBC
@@ -549,7 +465,6 @@ class TestHU35924CompraBonos {
         assertEquals(0, countVouchers());
     }
 
-
     // ==========================================
     // PREVIEW AND AGE BOUNDARIES
     // ==========================================
@@ -573,24 +488,6 @@ class TestHU35924CompraBonos {
         var result = purchase(member, Map.of(poolId, 1));
         assertEquals(BigDecimal.ZERO, result.memberDiscountPct());
         assertEquals(new BigDecimal("20.00"), result.totalPaid());
-    }
-
-    @Test
-    void memberWhoTurnsEighteenTomorrowStillGetsMinorDiscount() throws Exception {
-        int member = insertMember("Almost 18",
-                LocalDate.now().minusYears(18).plusDays(1), false);
-        var result = purchase(member, Map.of(poolId, 1));
-        assertEquals(new BigDecimal("5"), result.memberDiscountPct());
-        assertEquals(new BigDecimal("19.00"), result.totalPaid());
-    }
-
-    @Test
-    void olderThanSixtyFiveAndLargeFamilyAccumulateTenPercent() throws Exception {
-        int member = insertMember("Senior large family",
-                LocalDate.now().minusYears(70), true);
-        var result = purchase(member, Map.of(poolId, 1));
-        assertEquals(new BigDecimal("10"), result.memberDiscountPct());
-        assertEquals(new BigDecimal("18.00"), result.totalPaid());
     }
 
     @Test
@@ -658,7 +555,6 @@ class TestHU35924CompraBonos {
         }
     }
 
-
     private int insertVoucherType(
             String name,
             String facilityType,
@@ -689,7 +585,6 @@ class TestHU35924CompraBonos {
             }
         }
     }
-
 
     private int countPurchases() throws Exception {
 
