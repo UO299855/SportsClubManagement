@@ -33,7 +33,7 @@
 		<!-- Empty by default so that runs without the JaCoCo agent (e.g. PIT) do not inherit an unresolved argLine; JaCoCo overrides it -->
 		<surefireArgLine></surefireArgLine>
 
-		<pitest.version>1.30.2</pitest.version>
+		<pitest.version>1.31.1</pitest.version>
 		<pitest.junit5.version>1.2.3</pitest.junit5.version>
 		
 	</properties>
